@@ -19,5 +19,8 @@ export function safeLandingPath(target: string | null | undefined, host?: string
   if (!path || !path.startsWith('/') || path.startsWith('//') || path.includes('\\')) {
     return DEFAULT_LANDING_PATH;
   }
+  // Trang goc chi chuyen tiep sang Hub. Dang nhap xong ma quay ve trang goc thi Next.js gap hai lan chuyen
+  // huong lien tiep, gui lai form dang nhap va bao loi (27/11/2026), nen di thang toi Hub.
+  if (path.split(/[?#]/)[0] === '/') return DEFAULT_LANDING_PATH;
   return path;
 }
