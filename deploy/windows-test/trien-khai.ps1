@@ -53,7 +53,8 @@ if ($LASTEXITCODE -ge 8) { Stop-WithError "Chep ma nguon loi (robocopy $LASTEXIT
 Copy-Item "$Source\.env.example" "$repo\.env.example" -ErrorAction SilentlyContinue
 
 Write-Step 'pnpm install (web, worker, db)'
-Invoke-Native $pnpm @('install', '--frozen-lockfile', '--filter', '@seedgw/web...', '--filter', '@seedgw/worker...', '--filter', '@seedgw/db...') -WorkingDirectory $repo
+# Dung copy thay vi hardlink tu store cua Administrator de tai khoan dich vu NetworkService luon doc duoc node_modules.
+Invoke-Native $pnpm @('install', '--frozen-lockfile', '--config.package-import-method=copy', '--filter', '@seedgw/web...', '--filter', '@seedgw/worker...', '--filter', '@seedgw/db...') -WorkingDirectory $repo
 
 Write-Step 'next build'
 # Gia tri tam chi cho buoc build, giong Dockerfile. Bien that nap tu seedgw.env khi chay.
