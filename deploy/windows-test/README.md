@@ -110,6 +110,18 @@ Giới hạn:
 
 Chuyển sang tên miền khi cần đưa ra Internet: làm mục dưới, chạy `cap-https.ps1`, rồi `doi-dia-chi.ps1 -Url https://seedgwtest.vinaseed.com.vn`.
 
+## Đồng bộ mã nguồn với GitHub
+
+Từ 30/11/2026 thư mục `C:\inetpub\wwwroot\SeedGW-main` là kho git theo nhánh `main` của `Vinaseed-SeedGW/SeedGW`. Sửa code xong thì commit và đẩy lên `main` ngay. Lịch **SeedGW dong bo git** chạy 30 phút một lần (`dong-bo-git.ps1`): kéo commit mới từ GitHub về, rồi đẩy commit của máy này lên. Script không tự commit thay đổi đang làm dở, không đẩy đè, không đụng nhánh `production`. Đang ở nhánh khác, đang rebase hoặc xung đột thì bỏ qua lần đó và ghi vào `C:\SeedGW\logs\dong-bo-git.log`.
+
+Lịch chạy bằng tài khoản đang đăng nhập máy, dùng thông tin đăng nhập GitHub đã lưu trong Git Credential Manager. Đăng nhập GitHub một lần (cửa sổ trình duyệt hiện ra, người quản trị tự đăng nhập):
+
+```powershell
+git -C C:\inetpub\wwwroot\SeedGW-main push origin main
+```
+
+Đồng bộ mã nguồn không tự triển khai lên máy chủ. Muốn chạy bản mới thì chạy `trien-khai.ps1 -Source C:\inetpub\wwwroot\SeedGW-main`.
+
 ## Ra Internet và HTTPS (đi thẳng vào máy, không qua Cloudflare proxy)
 
 Chốt 27/11/2026: ảnh check-in là ảnh cá nhân, nên người dùng kết nối **thẳng** vào máy này; dữ liệu mã hoá từ điện thoại hoặc trình duyệt tới IIS, không đi qua bên thứ ba. Đăng nhập web chỉ chạy qua HTTPS (cookie có cờ Secure). Từ 30/11/2026 máy này là máy chủ chính thức (quyết định 35), tên miền là `https://seedgw.vinaseed.com.vn`, app bản SeedGW (production) trỏ về đây.
