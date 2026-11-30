@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { EXTERNAL_API_ENDPOINTS } from '@seedgw/contracts/external-api';
 import {
   FAST_SYNC_STATUS_LABEL,
   type FastOverview,
@@ -71,6 +72,14 @@ export default async function ConnectionsPage() {
   const canManage = can(user, 'admin.connection.manage');
   const overview = await getFastOverview();
   const { stats } = overview;
+  const externalStatus = {
+    hubKeyReady: (process.env.COMPANY_HUB_API_KEY?.trim().length ?? 0) >= 16,
+    fastWebhookReady: (process.env.FAST_WEBHOOK_SECRET?.trim().length ?? 0) >= 16,
+    vietmapGeocodeReady: Boolean(process.env.VIETMAP_API_KEY?.trim()),
+    vietmapTileReady: Boolean(
+      process.env.MAP_TILE_URL?.trim() && process.env.MAP_TILE_API_KEY?.trim(),
+    ),
+  };
 
   return (
     <>
@@ -188,6 +197,85 @@ export default async function ConnectionsPage() {
           </Section>
         </div>
       ) : null}
+
+      <div className="mt-4 max-w-5xl">
+        <Section title="Đầu chờ API kết nối Hub Công ty, FAST và Vietmap">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <KeyBadge
+              label="API Hub Công ty"
+              envName="COMPANY_HUB_API_KEY"
+              ready={externalStatus.hubKeyReady}
+            />
+            <KeyBadge
+              label="Webhook FAST"
+              envName="FAST_WEBHOOK_SECRET"
+              ready={externalStatus.fastWebhookReady}
+            />
+            <KeyBadge
+              label="Vietmap địa chỉ"
+              envName="VIETMAP_API_KEY"
+              ready={externalStatus.vietmapGeocodeReady}
+            />
+            <KeyBadge
+              label="Vietmap bản đồ nền"
+              envName="MAP_TILE_API_KEY"
+              ready={externalStatus.vietmapTileReady}
+            />
+          </div>
+          <p className="mt-3 text-sm text-text-muted">
+            Khi cần nối Hub trung tâm công ty hoặc webhook FAST, đặt khoá ngẫu nhiên ít nhất 32 ký
+            tự trong tệp biến môi trường máy chủ (seedgw.env) rồi khởi động lại web. Chưa đặt khoá
+            thì API tự khoá (trả HTTP 503).
+          </p>
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="text-text-muted">
+                <tr>
+                  <th className="py-1.5 pr-3 font-normal">Phương thức</th>
+                  <th className="py-1.5 pr-3 font-normal">Đường dẫn</th>
+                  <th className="py-1.5 pr-3 font-normal">Khoá xác thực</th>
+                  <th className="py-1.5 font-normal">Mục đích</th>
+                </tr>
+              </thead>
+              <tbody>
+                {EXTERNAL_API_ENDPOINTS.map((endpoint) => (
+                  <tr
+                    key={`${endpoint.method}-${endpoint.path}`}
+                    className="border-t border-border align-top"
+                  >
+                    <td className="py-2 pr-3 font-bold whitespace-nowrap">{endpoint.method}</td>
+                    <td className="py-2 pr-3 whitespace-nowrap">
+                      <code>{endpoint.path}</code>
+                    </td>
+                    <td className="py-2 pr-3 whitespace-nowrap">
+                      <code>{endpoint.authEnv}</code>
+                    </td>
+                    <td className="py-2 text-text-muted">{endpoint.summary}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Section>
+      </div>
     </>
+  );
+}
+
+function KeyBadge({ label, envName, ready }: { label: string; envName: string; ready: boolean }) {
+  return (
+    <div className="rounded-md border border-border bg-surface-subtle p-3 text-sm">
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-bold text-text">{label}</span>
+        <span
+          className={`rounded-sm px-1.5 py-0.5 text-xs font-bold whitespace-nowrap ${
+            ready ? 'bg-brand-soft text-brand' : 'border border-border bg-surface text-text-muted'
+          }`}
+        >
+          {ready ? 'Đã bật' : 'Đầu chờ'}
+        </span>
+      </div>
+      <code className="mt-1 block text-xs text-text-muted">{envName}</code>
+    </div>
   );
 }
