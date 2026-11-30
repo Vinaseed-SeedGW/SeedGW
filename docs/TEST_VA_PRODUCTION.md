@@ -7,7 +7,7 @@ Chốt 26/11/2026. Một kho mã duy nhất, hai nhánh, hai thư mục trên m�
 | Dùng để | Thử bản sửa lỗi, tính năng mới | Người dùng làm việc hằng ngày |
 | Nhánh git | `main` | `production` |
 | Thư mục trên máy | `SEEDGW\Test` (kho mã chính) | `SEEDGW\Production` (git worktree) |
-| Máy chủ | Máy chủ thử (`deploy/staging`) | Máy ảo Ubuntu sau IIS 10.10.8.35 (`deploy/production`) |
+| Máy chủ | Máy chủ thử (`deploy/staging`) | Windows Server 2022 CDSV2 10.10.8.44, cài thẳng, IIS (`deploy/windows-test`, quyết định 35 ngày 30/11/2026) |
 | Địa chỉ | Máy chủ thử | `https://seedgw.vinaseed.com.vn` |
 | App | **SeedGW Thử**, mã gói `vn.vinaseed.seedgw.test` | **SeedGW**, mã gói `vn.vinaseed.seedgw` |
 | Kênh cập nhật app | `thu-nghiem`, môi trường EAS `preview` | `production`, môi trường EAS `production` |
