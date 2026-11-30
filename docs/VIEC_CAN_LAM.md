@@ -370,7 +370,7 @@ Cần trả lời: chọn phương án nào, có làm trang Tài khoản của t
 | Quy định                  | Đang đặt                                       |
 | ------------------------- | ---------------------------------------------- |
 | Khoá khi nhập sai         | Khoá 5 phút sau 10 lần sai trong 15 phút       |
-| Mật khẩu                  | Ít nhất 8 ký tự, có chữ và số, không chứa mã NV |
+| Mật khẩu                  | Ít nhất 8 ký tự (đổi 30/11/2026)               |
 | Đăng nhập thay            | Tối đa 30 phút, chỉ Quản trị hệ thống          |
 | Nhập Excel                | Mỗi lần tối đa 1.000 dòng, còn lỗi thì không ghi |
 | Phiên đăng nhập web       | 12 giờ                                         |

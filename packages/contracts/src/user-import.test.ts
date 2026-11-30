@@ -67,12 +67,16 @@ describe('validateUserImportRows', () => {
     expect(results.flatMap((result) => result.errors)).toEqual([]);
   });
 
-  it('bat buoc mat khau dung quy tac va khong chua ma nhan vien', () => {
+  it('mat khau chi can toi thieu 8 ky tu', () => {
     const [empty] = validateUserImportRows([row({ password: '' })], LOOKUPS);
     expect(empty?.value).toBeNull();
     expect(empty?.errors[0]).toContain('ít nhất 8 ký tự');
-    const [withCode] = validateUserImportRows([row({ password: 'nv100abcd' })], LOOKUPS);
-    expect(withCode?.errors).toEqual(['Mật khẩu không được chứa mã nhân viên']);
+    const [short] = validateUserImportRows([row({ password: '1234567' })], LOOKUPS);
+    expect(short?.errors[0]).toContain('ít nhất 8 ký tự');
+    for (const password of ['12345678', 'abcdefgh', 'nv100abcd']) {
+      const [result] = validateUserImportRows([row({ password })], LOOKUPS);
+      expect(result?.errors).toEqual([]);
+    }
   });
 
   it('khong nhan ngay sai lich', () => {

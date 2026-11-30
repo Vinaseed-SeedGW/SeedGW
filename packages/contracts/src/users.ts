@@ -106,13 +106,6 @@ const userAssignmentFields = {
     .max(20, 'Chọn tối đa 20 vai trò'),
 };
 
-export const PASSWORD_HAS_EMPLOYEE_CODE = 'Mật khẩu không được chứa mã nhân viên';
-
-export function passwordHasEmployeeCode(password: string, employeeCode: string): boolean {
-  const code = employeeCode.trim().toUpperCase();
-  return code.length > 0 && password.toUpperCase().includes(code);
-}
-
 // 25/11/2026: quản trị tự đặt mật khẩu khi tạo hoặc đặt lại, không sinh mật khẩu ngẫu nhiên.
 const adminPasswordFields = {
   password: passwordPolicy,
@@ -130,11 +123,7 @@ export const createUserInput = z
     ...userAssignmentFields,
     ...adminPasswordFields,
   })
-  .refine((value) => value.password === value.confirmPassword, PASSWORD_MISMATCH)
-  .refine((value) => !passwordHasEmployeeCode(value.password, value.employeeCode), {
-    path: ['password'],
-    message: PASSWORD_HAS_EMPLOYEE_CODE,
-  });
+  .refine((value) => value.password === value.confirmPassword, PASSWORD_MISMATCH);
 export type CreateUserInput = z.infer<typeof createUserInput>;
 
 export const updateUserInput = z.object({

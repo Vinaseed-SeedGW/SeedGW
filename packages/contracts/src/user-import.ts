@@ -1,12 +1,7 @@
 import { z } from 'zod';
 import { parseDisplayDate } from './format';
 import { passwordPolicy } from './auth';
-import {
-  employeeCodeField,
-  PASSWORD_HAS_EMPLOYEE_CODE,
-  passwordHasEmployeeCode,
-  userProfileFields,
-} from './users';
+import { employeeCodeField, userProfileFields } from './users';
 
 export const MAX_IMPORT_ROWS = 1000;
 // Thap hon gioi han 1 MB mac dinh cua Server Action.
@@ -154,9 +149,6 @@ export function validateUserImportRows(
     }
     if (managerCode && !countByCode.has(managerCode) && !lookups.managerCodes.has(managerCode)) {
       errors.push(`Mã quản lý ${managerCode} không tồn tại`);
-    }
-    if (passwordHasEmployeeCode(raw.password, employeeCode)) {
-      errors.push(PASSWORD_HAS_EMPLOYEE_CODE);
     }
     if (cycles.has(employeeCode)) {
       errors.push('Quản lý trực tiếp tạo thành vòng lặp');

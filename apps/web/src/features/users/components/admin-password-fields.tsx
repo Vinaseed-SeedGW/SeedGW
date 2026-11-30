@@ -1,6 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
+import { PASSWORD_HINT } from '@seedgw/contracts/auth';
 import { Form } from '@seedgw/ui/form';
 
 /** Ô mật khẩu do quản trị đặt, dùng chung cho Tạo tài khoản và Đặt lại mật khẩu. */
@@ -11,11 +12,7 @@ export function AdminPasswordFields() {
 
   return (
     <>
-      <Form.Field
-        name="password"
-        label="Mật khẩu"
-        hint="Ít nhất 8 ký tự, có chữ cái và chữ số, không chứa mã nhân viên."
-      >
+      <Form.Field name="password" label="Mật khẩu" hint={PASSWORD_HINT}>
         <Form.Input type={type} autoComplete="new-password" />
       </Form.Field>
       <Form.Field name="confirmPassword" label="Nhập lại mật khẩu">

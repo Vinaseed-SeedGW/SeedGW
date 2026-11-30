@@ -6,8 +6,6 @@ import { auditChanges, type AuditChanges } from '@seedgw/contracts/audit';
 import type { ChangePasswordInput } from '@seedgw/contracts/auth';
 import { formatDateOnly } from '@seedgw/contracts/format';
 import {
-  PASSWORD_HAS_EMPLOYEE_CODE,
-  passwordHasEmployeeCode,
   type CreatedUser,
   type CreateUserInput,
   type SetUserPasswordInput,
@@ -395,11 +393,6 @@ export async function setUserPassword(
   });
   if (!target) return null;
   assertWithinActor(actor, target.roles);
-  if (passwordHasEmployeeCode(input.password, target.employeeCode)) {
-    throw new DomainError('VALIDATION', PASSWORD_HAS_EMPLOYEE_CODE, {
-      password: PASSWORD_HAS_EMPLOYEE_CODE,
-    });
-  }
 
   const passwordHash = await hashPassword(input.password);
   await db.user.update({
@@ -425,11 +418,6 @@ export async function changeOwnPassword(
   if (!(await verify(record.passwordHash, input.currentPassword))) {
     throw new DomainError('VALIDATION', 'Mật khẩu hiện tại không đúng', {
       currentPassword: 'Mật khẩu hiện tại không đúng',
-    });
-  }
-  if (input.newPassword.toUpperCase().includes(user.employeeCode)) {
-    throw new DomainError('VALIDATION', PASSWORD_HAS_EMPLOYEE_CODE, {
-      newPassword: 'Mật khẩu không được chứa mã nhân viên',
     });
   }
 

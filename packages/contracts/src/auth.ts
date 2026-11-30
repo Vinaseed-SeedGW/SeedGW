@@ -11,13 +11,14 @@ export const loginInput = z.object({
 });
 export type LoginInput = z.infer<typeof loginInput>;
 
-// Gioi han do dai de tranh ton CPU khi bam mat khau qua dai.
+// 30/11/2026: chỉ yêu cầu tối thiểu 8 ký tự (theo yêu cầu), bỏ bắt có chữ, số và cấm chứa mã nhân viên.
+// Giới hạn độ dài để tránh tốn CPU khi băm mật khẩu quá dài.
+export const PASSWORD_MIN_LENGTH = 8;
+export const PASSWORD_HINT = `Ít nhất ${PASSWORD_MIN_LENGTH} ký tự.`;
 export const passwordPolicy = z
   .string()
-  .min(8, 'Mật khẩu cần ít nhất 8 ký tự')
-  .max(128, 'Mật khẩu tối đa 128 ký tự')
-  .regex(/\p{L}/u, 'Mật khẩu cần có ít nhất một chữ cái')
-  .regex(/\d/, 'Mật khẩu cần có ít nhất một chữ số');
+  .min(PASSWORD_MIN_LENGTH, `Mật khẩu cần ít nhất ${PASSWORD_MIN_LENGTH} ký tự`)
+  .max(128, 'Mật khẩu tối đa 128 ký tự');
 
 export const changePasswordInput = z
   .object({
