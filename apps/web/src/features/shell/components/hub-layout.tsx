@@ -7,6 +7,7 @@ import { LogoutButton } from '@/features/auth/components/logout-button';
 import { NotificationBell } from '@/features/notifications/components/notification-bell';
 import { GlobalSearch } from '@/features/shell/components/global-search';
 import { ImpersonationBanner } from '@/features/shell/components/impersonation-banner';
+import { SystemFeaturesButton } from '@/features/shell/components/system-features-button';
 import type { SearchPage } from '@seedgw/contracts/search';
 import { SupportLauncher } from '@/features/support/components/support-launcher';
 
@@ -27,6 +28,7 @@ export function HubLayout({ userName, searchPages, children }: HubLayoutProps) {
         </Link>
         <div className="flex min-w-0 items-center gap-4">
           <GlobalSearch pages={searchPages} />
+          <SystemFeaturesButton />
           <NotificationBell />
           <span className="hidden truncate sm:inline">{userName}</span>
           <LogoutButton />

@@ -146,9 +146,15 @@ export const ROUTE_RULES: readonly RouteRule[] = [
   { path: '/quan-tri/ket-noi', permission: 'admin.connection.read', department: 'quan-tri' },
   { path: '/quan-tri/nhat-ky', permission: 'admin.audit-log.read', department: 'quan-tri' },
   { path: '/quan-tri/loi-he-thong', permission: 'admin.error-log.read', department: 'quan-tri' },
+  { path: '/quan-tri/tinh-nang', permission: 'admin.role.manage', department: 'quan-tri' },
 ];
 
 type PermissionSet = ReadonlySet<string>;
+
+// Chi vai tro Quan tri he thong (admin) moi thay nut va mo duoc trang danh muc tinh nang he thong.
+export function isSystemAdmin(roleCodes: readonly string[], permissions: PermissionSet): boolean {
+  return roleCodes.includes(SYSTEM_ROLE_CODE) && permissions.has('admin.role.manage');
+}
 
 // Trang thao tac khong nam tren menu va khong duoc chon lam trang dich.
 export function isActionPath(path: string): boolean {

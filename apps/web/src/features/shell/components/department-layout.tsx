@@ -9,6 +9,7 @@ import { DepartmentBreadcrumb } from '@/features/shell/components/department-bre
 import { NotificationBell } from '@/features/notifications/components/notification-bell';
 import { GlobalSearch } from '@/features/shell/components/global-search';
 import { ImpersonationBanner } from '@/features/shell/components/impersonation-banner';
+import { SystemFeaturesButton } from '@/features/shell/components/system-features-button';
 import { listSearchPages } from '@/features/shell/search-pages';
 import { getNavCounts } from '@/features/shell/nav-counts';
 import { DEPARTMENT_NAV, navItemPages } from '@/features/shell/navigation';
@@ -99,6 +100,7 @@ export async function DepartmentLayout({ slug, children }: DepartmentLayoutProps
             ))}
           </AppShell.DeptSwitcher>
           <GlobalSearch pages={listSearchPages(user.permissions)} />
+          <SystemFeaturesButton />
           <NotificationBell />
           <span className="hidden flex-none sm:inline">{user.fullName}</span>
           <LogoutButton />

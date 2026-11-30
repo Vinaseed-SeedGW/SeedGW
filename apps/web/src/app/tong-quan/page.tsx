@@ -17,6 +17,7 @@ import { LogoutButton } from '@/features/auth/components/logout-button';
 import { DateRangeFilter } from '@/features/shell/components/date-range-filter';
 import { NotificationBell } from '@/features/notifications/components/notification-bell';
 import { GlobalSearch } from '@/features/shell/components/global-search';
+import { SystemFeaturesButton } from '@/features/shell/components/system-features-button';
 import { listSearchPages } from '@/features/shell/search-pages';
 import { can, requirePermission } from '@/server/auth/can';
 import { getExecutiveOverview } from '@/server/queries/executive';
@@ -84,6 +85,7 @@ export default async function ExecutivePage({ searchParams }: PageProps) {
         </Link>
         <div className="flex min-w-0 items-center gap-3 sm:gap-4">
           <GlobalSearch pages={listSearchPages(user.permissions)} />
+          <SystemFeaturesButton />
           <NotificationBell />
           <Link href="/hub" className="hidden font-bold text-brand hover:underline sm:inline">
             Về Hub
@@ -113,8 +115,7 @@ export default async function ExecutivePage({ searchParams }: PageProps) {
         </nav>
         <p className="mt-1 text-sm text-text-muted">
           {periodTitle(input, seasons)}, trong phạm vi bạn được xem
-          {input.regionId ? ', tính theo tỉnh của đại lý' : ''}. Thực bán và công nợ có khi nối
-          FAST.
+          {input.regionId ? ', tính theo tỉnh của đại lý' : ''}.
         </p>
         <Suspense key={JSON.stringify(input)} fallback={<OverviewSkeleton />}>
           <Overview

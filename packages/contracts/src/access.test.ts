@@ -9,6 +9,7 @@ import {
   canAccessDepartment,
   canAccessPath,
   departmentLanding,
+  isSystemAdmin,
   permissionForPath,
   roleExceedsActor,
   scopeWhere,
@@ -33,6 +34,7 @@ const PAGE_PROBES = [
   '/quan-tri/tai-khoan',
   '/quan-tri/dai-ly/nhap-excel',
   '/quan-tri/ket-noi',
+  '/quan-tri/tinh-nang',
 ] as const;
 
 // Ma tran mong doi viet tay de phat hien khi quyen cua vai tro bi doi ngoai y muon.
@@ -114,7 +116,11 @@ describe('quyen danh rieng', () => {
       for (const code of RESERVED_PERMISSIONS) {
         expect(role.permissions.includes(code)).toBe(role.code === SYSTEM_ROLE_CODE);
       }
+      expect(isSystemAdmin([role.code], permissionsOf(role.code))).toBe(
+        role.code === SYSTEM_ROLE_CODE,
+      );
     }
+    expect(isSystemAdmin([SYSTEM_ROLE_CODE], new Set())).toBe(false);
   });
 });
 
