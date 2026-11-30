@@ -80,6 +80,197 @@
   }
 }
 
+@keyframes seedgw-rice-breath {
+  0%,
+  100% {
+    transform: scale(1.035) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.06) translate3d(-0.6%, -0.35%, 0);
+  }
+}
+
+@keyframes seedgw-paddy-foreground-sway {
+  0%,
+  100% {
+    transform: scale(1.06) skewX(-1.4deg) translate3d(-5px, 0, 0);
+  }
+  38% {
+    transform: scale(1.065) skewX(2.1deg) translate3d(8px, 0, 0);
+  }
+  68% {
+    transform: scale(1.06) skewX(-0.4deg) translate3d(-2px, 0, 0);
+  }
+}
+
+@keyframes seedgw-paddy-mid-sway {
+  0%,
+  100% {
+    transform: scale(1.045) skewX(0.8deg) translate3d(3px, 0, 0);
+  }
+  50% {
+    transform: scale(1.055) skewX(-1.1deg) translate3d(-4px, 0, 0);
+  }
+}
+
+@keyframes seedgw-wind-wave {
+  0% {
+    transform: translateX(-35%) skewX(-14deg);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.45;
+  }
+  65% {
+    opacity: 0.35;
+  }
+  100% {
+    transform: translateX(135%) skewX(-14deg);
+    opacity: 0;
+  }
+}
+
+@keyframes seedgw-sway-a {
+  0%,
+  100% {
+    transform: rotate(-2.4deg) skewX(-0.8deg);
+  }
+  42% {
+    transform: rotate(3.8deg) skewX(1.4deg);
+  }
+  70% {
+    transform: rotate(1.1deg) skewX(0.3deg);
+  }
+}
+
+@keyframes seedgw-sway-b {
+  0%,
+  100% {
+    transform: rotate(1.6deg) skewX(0.5deg);
+  }
+  48% {
+    transform: rotate(-3.4deg) skewX(-1.3deg);
+  }
+  78% {
+    transform: rotate(3.2deg) skewX(1.1deg);
+  }
+}
+
+@keyframes seedgw-sway-c {
+  0%,
+  100% {
+    transform: rotate(-1.8deg);
+  }
+  38% {
+    transform: rotate(4.4deg) skewX(1.5deg);
+  }
+  72% {
+    transform: rotate(-0.6deg);
+  }
+}
+
+@keyframes seedgw-mote-drift {
+  0% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.7;
+  }
+  80% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate3d(90px, -28px, 0);
+    opacity: 0;
+  }
+}
+
+/* Chuyen dong gio dong lua (song lua va bong lua dung dua) */
+.rice-bg-breath {
+  animation: seedgw-rice-breath 20s ease-in-out infinite;
+  will-change: transform;
+}
+
+.rice-photo-mid-sway {
+  transform-origin: 50% 68%;
+  mask-image: linear-gradient(to bottom, transparent 26%, black 44%, black 66%, transparent 82%);
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 26%,
+    black 44%,
+    black 66%,
+    transparent 82%
+  );
+  animation: seedgw-paddy-mid-sway 8.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+.rice-photo-foreground-sway {
+  transform-origin: bottom center;
+  mask-image: linear-gradient(to top, black 0%, black 22%, transparent 45%);
+  -webkit-mask-image: linear-gradient(to top, black 0%, black 22%, transparent 45%);
+  animation: seedgw-paddy-foreground-sway 6.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+.rice-field-scrim {
+  background: linear-gradient(
+    180deg,
+    rgb(0 45 27 / 0.14) 0%,
+    rgb(0 45 27 / 0.06) 44%,
+    rgb(0 45 27 / 0.28) 100%
+  );
+}
+
+.rice-wind-wave {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgb(252 244 211 / 0.16) 42%,
+    rgb(255 255 255 / 0.22) 52%,
+    rgb(120 154 61 / 0.12) 64%,
+    transparent 100%
+  );
+  animation: seedgw-wind-wave 9.5s ease-in-out infinite;
+}
+
+.rice-wind-wave-delayed {
+  animation-delay: 4.75s;
+}
+
+.rice-sway-a {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: seedgw-sway-a 5.4s ease-in-out infinite;
+}
+
+.rice-sway-b {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: seedgw-sway-b 6.6s ease-in-out infinite;
+}
+
+.rice-sway-c {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: seedgw-sway-c 7.4s ease-in-out infinite;
+}
+
+.rice-mote {
+  background: radial-gradient(circle, rgb(252 244 211 / 0.9) 0%, transparent 70%);
+  animation: seedgw-mote-drift 10s ease-in-out infinite;
+}
+
+.rice-login-card {
+  background: rgb(255 255 255 / 0.94);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgb(255 255 255 / 0.78);
+  box-shadow:
+    0 24px 56px -14px rgb(0 45 27 / 0.34),
+    0 6px 18px rgb(0 45 27 / 0.12);
+}
+
 /* Nen luoi diem kien truc hien dai (cam hung Base.vn / MISA.vn) */
 .tech-grid-canvas {
   background-color: var(--surface-subtle);
@@ -244,8 +435,21 @@
   .tech-float-slow,
   .tech-dash-flow,
   .tech-pulse-ring,
-  .tech-reveal {
+  .tech-reveal,
+  .rice-bg-breath,
+  .rice-photo-mid-sway,
+  .rice-photo-foreground-sway,
+  .rice-wind-wave,
+  .rice-sway-a,
+  .rice-sway-b,
+  .rice-sway-c,
+  .rice-mote {
     animation: none;
+  }
+
+  .rice-photo-mid-sway,
+  .rice-photo-foreground-sway {
+    display: none;
   }
 
   .tech-card:hover,
