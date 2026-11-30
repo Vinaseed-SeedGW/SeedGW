@@ -11,6 +11,8 @@ import {
   monthsInRange,
   periodRange,
   previousRange,
+  ratioPercent,
+  workdaysInRange,
 } from './dashboard';
 import { visitCutoffs } from './dealers';
 
@@ -269,5 +271,22 @@ describe('khoảng ngày tự nhập (25/11/2026)', () => {
     expect(coversWholeMonths('2026-09-01', '2026-10-31', '2026-11-17')).toBe(true);
     expect(coversWholeMonths('2026-10-05', '2026-10-31', '2026-11-17')).toBe(false);
     expect(coversWholeMonths('2026-10-01', '2026-10-20', '2026-11-17')).toBe(false);
+  });
+});
+
+describe('chỉ số check-in bổ sung (30/11/2026)', () => {
+  it('đếm ngày làm việc Thứ 2 tới Thứ 7 và không vượt hôm nay', () => {
+    // 23/11/2026 là Thứ 2, 29/11 là Chủ nhật, 30/11 là Thứ 2.
+    expect(workdaysInRange('2026-11-23', '2026-11-29', '2026-11-30')).toBe(6);
+    expect(workdaysInRange('2026-11-23', '2026-11-30', '2026-11-30')).toBe(7);
+    expect(workdaysInRange('2026-11-23', '2026-12-05', '2026-11-25')).toBe(3);
+    expect(workdaysInRange('2026-12-01', '2026-12-05', '2026-11-30')).toBe(0);
+  });
+
+  it('tính tỉ lệ phần trăm giữ 1 số lẻ và trả null khi mẫu số 0', () => {
+    expect(ratioPercent(95, 100)).toBe(95);
+    expect(ratioPercent(19, 20)).toBe(95);
+    expect(ratioPercent(2, 3)).toBe(66.7);
+    expect(ratioPercent(0, 0)).toBeNull();
   });
 });

@@ -1,13 +1,18 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense, type ReactNode } from 'react';
-import { CHECK_IN_PLACE_KIND_LABEL, formatKm } from '@seedgw/contracts/check-ins';
+import {
+  CHECK_IN_FLAG_LABEL,
+  CHECK_IN_PLACE_KIND_LABEL,
+  formatKm,
+} from '@seedgw/contracts/check-ins';
 import {
   CHART_BUCKET_TITLE,
   changePercent,
   periodTitle,
   dashboardUrlParams,
   kmSourceNote,
+  ratioPercent,
   type Coverage,
   type DashboardInput,
   type DashboardResult,
@@ -50,7 +55,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     <>
       <h1 className="text-2xl font-bold text-brand">Dashboard</h1>
       <p className="mt-1 text-text-muted">
-        Số liệu check-in, đại lý và chỉ tiêu trong phạm vi bạn được xem. Thực bán có khi nối FAST.
+        Số liệu check-in, kỷ luật thị trường, đại lý và chỉ tiêu trong phạm vi bạn được xem.
       </p>
       <Suspense fallback={<div className="mt-4 h-10 animate-pulse rounded-md bg-surface-subtle" />}>
         <Filters input={input} />
@@ -83,6 +88,16 @@ function DashboardSkeleton() {
       <div className="h-72 animate-pulse rounded-md bg-surface-subtle" />
     </div>
   );
+}
+
+function formatRate(value: number | null): string {
+  if (value === null) return 'Chưa có';
+  return `${String(value).replace('.', ',')}%`;
+}
+
+function formatDecimal(value: number | null): string {
+  if (value === null) return 'Chưa có';
+  return String(value).replace('.', ',');
 }
 
 function percent(value: Coverage): string {
@@ -203,7 +218,7 @@ async function DashboardBody({
             href={dealerHref(input, {})}
             label="Đại lý mới"
             value={formatNumber(data.newDealers)}
-            note="Đề xuất trên app được duyệt trong kỳ"
+            note={`Được duyệt trên ${formatNumber(data.growth.proposedDealers)} đề xuất trong kỳ`}
           />
           <TargetSummary
             data={data}
@@ -211,6 +226,8 @@ async function DashboardBody({
           />
         </div>
       </section>
+
+      <DisciplineSection input={input} data={data} />
 
       <section aria-labelledby="thi-truong" className="grid grid-cols-[minmax(0,1fr)] gap-3">
         <h2 id="thi-truong" className="text-lg font-bold text-brand">
@@ -224,7 +241,7 @@ async function DashboardBody({
               <VisitsChartLazy data={data.market.series} bucket={data.market.bucket} />
             )}
           </Panel>
-          <Panel title="Theo loại điểm">
+          <Panel title="Theo loại điểm và chất lượng">
             <dl className="grid gap-2">
               {(['DEALER', 'CUSTOMER', 'OTHER'] as const).map((kind) => (
                 <Row key={kind} label={CHECK_IN_PLACE_KIND_LABEL[kind]}>
@@ -236,8 +253,21 @@ async function DashboardBody({
                   </Link>
                 </Row>
               ))}
+              <Row label="Khách hàng mới trong kỳ">
+                <Link href="/kinh-doanh/khach-hang" className="font-bold text-brand">
+                  {formatNumber(data.growth.newCustomers)}
+                </Link>
+              </Row>
               <Row label="Km bình quân mỗi lượt">
                 {data.market.kmPerVisit === null ? 'Chưa có' : formatKm(data.market.kmPerVisit)}
+              </Row>
+              <Row label="Lượt có ghi chú thị trường">
+                {data.kpi.visits > 0
+                  ? `${formatRate(ratioPercent(data.quality.withNoteVisits, data.kpi.visits))} (${formatNumber(data.quality.withNoteVisits)})`
+                  : 'Chưa có'}
+              </Row>
+              <Row label="Ra thị trường trước 10:00 hôm nay">
+                {`${formatNumber(data.discipline.staffEarlyToday)}/${formatNumber(data.kpi.staffCheckedInToday)} người`}
               </Row>
               <Row label="Check-in có cờ nghi vấn">
                 <Link href={checkInHref(input, { 'co-co': '1' })} className="font-bold text-brand">
@@ -245,6 +275,18 @@ async function DashboardBody({
                 </Link>
               </Row>
             </dl>
+            {data.quality.byFlag.length > 0 ? (
+              <div className="mt-2 border-t border-border pt-3">
+                <p className="text-xs font-bold text-text-muted uppercase">Chi tiết cờ nghi vấn</p>
+                <dl className="mt-2 grid gap-1.5 text-sm">
+                  {data.quality.byFlag.map((row) => (
+                    <Row key={row.flag} label={CHECK_IN_FLAG_LABEL[row.flag]}>
+                      <span className="font-bold tabular-nums">{formatNumber(row.count)}</span>
+                    </Row>
+                  ))}
+                </dl>
+              </div>
+            ) : null}
           </Panel>
         </div>
       </section>
@@ -252,6 +294,63 @@ async function DashboardBody({
       <DealerSection input={input} data={data} />
       {data.staff ? <StaffSection data={data.staff} input={input} /> : null}
     </div>
+  );
+}
+
+function DisciplineSection({ input, data }: { input: DashboardInput; data: DashboardResult }) {
+  const { discipline, quality, growth } = data;
+  const validRate = ratioPercent(quality.validVisits, data.kpi.visits);
+  const onTimeRate = ratioPercent(discipline.routesOnTime, discipline.routesTotal);
+  const level1Rate = ratioPercent(growth.level1Healthy, growth.level1Active);
+
+  return (
+    <section aria-labelledby="ky-luat-check-in" className="grid grid-cols-[minmax(0,1fr)] gap-3">
+      <h2 id="ky-luat-check-in" className="text-lg font-bold text-brand">
+        Kỷ luật và chất lượng check-in
+      </h2>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Kpi
+          href={checkInHref(input)}
+          label="Cường độ đi thị trường"
+          value={
+            discipline.visitsPerFieldDay === null
+              ? 'Chưa có'
+              : `${formatDecimal(discipline.visitsPerFieldDay)} lượt/ngày`
+          }
+          note={
+            discipline.avgDaysPerStaff === null
+              ? `Kỳ có ${formatNumber(discipline.workdaysInPeriod)} ngày làm việc`
+              : `TB ${formatDecimal(discipline.avgDaysPerStaff)} trên ${formatNumber(discipline.workdaysInPeriod)} ngày làm việc (${formatNumber(discipline.activeStaff)} nhân viên)`
+          }
+        />
+        <Kpi
+          href={checkInHref(input, { 'co-co': '1' })}
+          label="Tỉ lệ check-in chuẩn"
+          value={formatRate(validRate)}
+          note={
+            data.kpi.visits > 0
+              ? `${formatNumber(quality.validVisits)} trên ${formatNumber(data.kpi.visits)} lượt không có cờ nghi vấn`
+              : 'Chưa có lượt check-in trong kỳ'
+          }
+        />
+        <Kpi
+          href="/kinh-doanh/tuyen-vieng-tham?tab=pham-vi"
+          label="Nộp tuyến đúng hạn"
+          value={formatRate(onTimeRate)}
+          note={
+            discipline.routesTotal > 0
+              ? `${formatNumber(discipline.routesOnTime)} trên ${formatNumber(discipline.routesTotal)} tuyến đã duyệt`
+              : 'Chưa có tuyến đã duyệt trong kỳ'
+          }
+        />
+        <Kpi
+          href={dealerHref({ ...input, level: 1 }, {})}
+          label="Đại lý Cấp 1 đúng chu kỳ"
+          value={formatRate(level1Rate)}
+          note={`${formatNumber(growth.level1Healthy)} trên ${formatNumber(growth.level1Active)} đại lý cấp 1 chưa quá mốc`}
+        />
+      </div>
+    </section>
   );
 }
 

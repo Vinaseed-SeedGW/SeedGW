@@ -1,12 +1,13 @@
 import 'server-only';
 import type { Prisma } from '@prisma/client';
-import type { CheckInPlaceKind } from '@seedgw/contracts/check-ins';
+import { checkInFlag, type CheckInFlag, type CheckInPlaceKind } from '@seedgw/contracts/check-ins';
 import {
   bucketSeries,
   lastYearRange,
   monthsInRange,
   coversWholeMonths,
   previousRange,
+  workdaysInRange,
   type DashboardInput,
   type DashboardRanking,
   type DashboardResult,
@@ -35,6 +36,10 @@ const RANKING_SIZE = 20;
 const NOT_CHECKED_IN_LIST_SIZE = 50;
 // Nhân viên đi thị trường là tài khoản vai trò Cán bộ nhân viên (duyệt K0); đổi theo khi có F3b.
 const FIELD_STAFF_ROLE = 'staff';
+
+function round1(value: number): number {
+  return Math.round(value * 10) / 10;
+}
 
 function round3(value: number): number {
   return Math.round(value * 1000) / 1000;
@@ -204,10 +209,37 @@ export async function readDashboard(
   );
   const coveredUnit = new Map(coveredByUnit.map((row) => [row.orgUnitId, row._count._all]));
 
-  // K4: so sánh, chỉ tiêu, tuyến, đại lý mới.
+  // K4: so sánh, chỉ tiêu, tuyến, đại lý mới và các chỉ số tập trung check-in (30/11/2026).
   const figuresOf = (range: { from: string; to: string }) =>
     periodFigures(scoped, checkInScope, dealerScope, range);
-  const [previous, lastYear, target, routes, newDealers] = await Promise.all([
+  const statsTo = input.to < today ? input.to : shiftIso(today, -1);
+  const tenAmToday = new Date(vietnamDayStart(today).getTime() + 10 * 3_600_000);
+  const proposalScope: Prisma.DealerProposalWhereInput = {
+    ...(unitIds ? { orgUnitId: { in: unitIds } } : {}),
+    ...(input.employeeCode ? { proposedBy: { employeeCode: input.employeeCode } } : {}),
+    ...(inProvinces ? { dealer: inProvinces } : {}),
+  };
+  const customerScope: Prisma.CustomerWhereInput = {
+    ...(unitIds ? { orgUnitId: { in: unitIds } } : {}),
+    ...(input.employeeCode ? { assignedUser: { employeeCode: input.employeeCode } } : {}),
+    ...(inProvinces ?? {}),
+  };
+
+  const [
+    previous,
+    lastYear,
+    target,
+    routes,
+    newDealers,
+    proposedDealers,
+    newCustomers,
+    level1NeverVisited,
+    pastStaffDays,
+    earlyTodayUsers,
+    routeSubmissions,
+    withNoteVisits,
+    byFlag,
+  ] = await Promise.all([
     figuresOf(previousRange(input.from, input.to)),
     figuresOf(lastYearRange(input.from, input.to)),
     // Chỉ tiêu giao theo đơn vị, nhân viên, không chia được theo tỉnh.
@@ -216,16 +248,59 @@ export async function readDashboard(
       : Promise.resolve(null),
     readRouteCompletion(scoped, input, unitIds, today, geo),
     scoped.dealerProposal.count({
+      where: { ...proposalScope, status: 'APPROVED', reviewedAt: { gte: from, lt: to } },
+    }),
+    scoped.dealerProposal.count({
+      where: { ...proposalScope, createdAt: { gte: from, lt: to } },
+    }),
+    scoped.customer.count({
+      where: { ...customerScope, createdAt: { gte: from, lt: to } },
+    }),
+    scoped.dealer.count({ where: { ...dealerScope, level: 1, lastVisitedAt: null } }),
+    input.from <= statsTo
+      ? scoped.dailyVisitStat.groupBy({
+          by: ['userId', 'day'],
+          where: { ...statsScope, day: { gte: utcDate(input.from), lte: utcDate(statsTo) } },
+        })
+      : Promise.resolve([]),
+    scoped.checkIn.groupBy({
+      by: ['userId'],
       where: {
-        status: 'APPROVED',
-        reviewedAt: { gte: from, lt: to },
-        ...(unitIds ? { orgUnitId: { in: unitIds } } : {}),
-        ...(input.employeeCode ? { proposedBy: { employeeCode: input.employeeCode } } : {}),
-        ...(inProvinces ? { dealer: inProvinces } : {}),
+        ...checkInScope,
+        capturedAt: { gte: vietnamDayStart(today), lt: tenAmToday },
       },
     }),
+    scoped.approvalRequest.groupBy({
+      by: ['isLate'],
+      where: {
+        kind: 'ROUTE_PLAN',
+        status: 'APPROVED',
+        periodStart: { lt: to },
+        periodEnd: { gte: from },
+        ...(unitIds ? { orgUnitId: { in: unitIds } } : {}),
+        ...(input.employeeCode ? { submittedBy: { employeeCode: input.employeeCode } } : {}),
+      },
+      _count: { _all: true },
+    }),
+    scoped.checkIn.count({ where: { ...inPeriod, note: { not: '' } } }),
+    flagged > 0 ? readFlagBreakdown(scoped, inPeriod) : Promise.resolve([]),
   ]);
   const coveredLevel = new Map(coveredByLevel.map((row) => [row.level, row._count._all]));
+  const activeStaffIds = new Set(pastStaffDays.map((row) => row.userId));
+  const includeToday = input.to >= today;
+  if (includeToday) {
+    for (const row of todayUsers) activeStaffIds.add(row.userId);
+  }
+  const staffDays = pastStaffDays.length + (includeToday ? todayUsers.length : 0);
+  const activeStaff = activeStaffIds.size;
+  let routesTotal = 0;
+  let routesOnTime = 0;
+  for (const row of routeSubmissions) {
+    routesTotal += row._count._all;
+    if (!row.isLate) routesOnTime += row._count._all;
+  }
+  const level1Active = activeByLevel.find((row) => row.level === 1)?._count._all ?? 0;
+  const level1Healthy = Math.max(0, level1Active - (overdueCounts[0] ?? 0) - level1NeverVisited);
 
   return {
     updatedAt: now.toISOString(),
@@ -233,6 +308,27 @@ export async function readDashboard(
     target,
     routes,
     newDealers,
+    discipline: {
+      staffDays,
+      activeStaff,
+      workdaysInPeriod: workdaysInRange(input.from, input.to, today),
+      avgDaysPerStaff: activeStaff > 0 ? round1(staffDays / activeStaff) : null,
+      visitsPerFieldDay: staffDays > 0 ? round1(visits / staffDays) : null,
+      staffEarlyToday: earlyTodayUsers.length,
+      routesTotal,
+      routesOnTime,
+    },
+    quality: {
+      validVisits: Math.max(0, visits - flagged),
+      withNoteVisits,
+      byFlag,
+    },
+    growth: {
+      level1Healthy,
+      level1Active,
+      proposedDealers,
+      newCustomers,
+    },
     kpi: {
       visits,
       coverage: { active: activeDealers, covered: coveredDealers },
@@ -621,4 +717,18 @@ async function readRouteCompletion(
 
 function shiftIso(date: string, days: number): string {
   return new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
+}
+
+/** Phân rã số lượt theo từng loại cờ nghi vấn, chỉ gọi khi trong kỳ có ít nhất 1 lượt bị gắn cờ. */
+async function readFlagBreakdown(
+  scoped: ScopedDb,
+  inPeriod: Prisma.CheckInWhereInput,
+): Promise<{ flag: CheckInFlag; count: number }[]> {
+  const rows = await Promise.all(
+    checkInFlag.options.map(async (flag) => ({
+      flag,
+      count: await scoped.checkIn.count({ where: { ...inPeriod, flags: { has: flag } } }),
+    })),
+  );
+  return rows.filter((row) => row.count > 0).sort((a, b) => b.count - a.count);
 }

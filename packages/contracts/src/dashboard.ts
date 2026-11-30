@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { CheckInPlaceKind } from './check-ins';
+import type { CheckInFlag, CheckInPlaceKind } from './check-ins';
 import type { DealerLevel } from './dealers';
 import { isoDateToDisplay, parseDisplayDate, vietnamToday } from './format';
 import type { ProvinceName } from './provinces';
@@ -356,9 +356,27 @@ export function changePercent(current: number, base: number): number | null {
   return Math.round(((current - base) / base) * 100);
 }
 
+/** Số ngày làm việc (Thứ 2 tới Thứ 7) trong khoảng ngày, không tính quá hôm nay. */
+export function workdaysInRange(from: string, to: string, today: string): number {
+  const end = to < today ? to : today;
+  if (from > end) return 0;
+  let count = 0;
+  for (let day = from; day <= end; day = shiftDays(day, 1)) {
+    const weekday = new Date(`${day}T00:00:00Z`).getUTCDay();
+    if (weekday !== 0) count += 1;
+  }
+  return count;
+}
+
+/** Tỉ lệ phần trăm giữ tối đa 1 số lẻ; null khi mẫu số bằng 0. */
+export function ratioPercent(part: number, whole: number): number | null {
+  if (whole <= 0) return null;
+  return Math.round((part / whole) * 1000) / 10;
+}
+
 export type DashboardResult = {
   updatedAt: string;
-  // K4 (23/11/2026): so kỳ trước và cùng kỳ năm trước, chỉ tiêu, tuyến, đại lý mới. Chưa có Thực bán.
+  // K4 (23/11/2026): so kỳ trước và cùng kỳ năm trước, chỉ tiêu, tuyến, đại lý mới.
   compare: { previous: PeriodFigures; lastYear: PeriodFigures };
   // Cộng chỉ tiêu các tháng trong kỳ; null khi kỳ không tính theo tháng hoặc chưa có chỉ tiêu.
   target: {
@@ -369,8 +387,32 @@ export type DashboardResult = {
   } | null;
   // Điểm trong tuyến đã duyệt tới hôm nay và số điểm đã check-in đúng ngày.
   routes: { planned: number; visited: number };
-  // Đại lý mới duyệt từ đề xuất trên app (M10) trong kỳ.
+  // Đại lý mới duyệt từ đề xuất (app và web) trong kỳ.
   newDealers: number;
+  // Kỷ luật đi thị trường tập trung check-in (30/11/2026).
+  discipline: {
+    staffDays: number;
+    activeStaff: number;
+    workdaysInPeriod: number;
+    avgDaysPerStaff: number | null;
+    visitsPerFieldDay: number | null;
+    staffEarlyToday: number;
+    routesTotal: number;
+    routesOnTime: number;
+  };
+  // Chất lượng và độ tin cậy lượt check-in (30/11/2026).
+  quality: {
+    validVisits: number;
+    withNoteVisits: number;
+    byFlag: { flag: CheckInFlag; count: number }[];
+  };
+  // Chăm sóc đại lý trọng điểm và mở rộng địa bàn (30/11/2026).
+  growth: {
+    level1Healthy: number;
+    level1Active: number;
+    proposedDealers: number;
+    newCustomers: number;
+  };
   kpi: {
     visits: number;
     coverage: Coverage;
