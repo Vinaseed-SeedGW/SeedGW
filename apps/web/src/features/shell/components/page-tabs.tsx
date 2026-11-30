@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { formatNumber } from '@seedgw/contracts/format';
+import { ScrollActiveTab } from './scroll-active-tab';
 
 // Hai cấp tab trong một trang: SectionTabs là các phần của một mục menu (gạch chân dưới tiêu đề), FilterTabs là
 // bộ lọc trong một phần (nút bo tròn, nhỏ hơn) để không lẫn với SectionTabs khi đứng ngay dưới.
@@ -10,8 +11,10 @@ type ItemProps = { href: string; active: boolean; count?: number; children: Reac
 
 function SectionRoot({ label, children }: RootProps) {
   return (
-    <nav aria-label={label} className="mt-3 overflow-x-auto border-b border-border">
-      <div className="flex min-w-max gap-1">{children}</div>
+    <nav aria-label={label} className="mt-3 border-b border-border">
+      <ScrollActiveTab>
+        <div className="flex min-w-max gap-1">{children}</div>
+      </ScrollActiveTab>
     </nav>
   );
 }
