@@ -59,6 +59,35 @@ pnpm install
 
 Bản cập nhật app (`eas update`) phải gửi từ đúng thư mục của nhánh tương ứng, vì gói cập nhật lấy code trong thư mục đang đứng.
 
+## Đồng bộ GitHub giữa nhiều máy
+
+Chốt 30/11/2026. GitHub là nơi gặp nhau của các máy. Mọi thứ chạy qua `scripts/git-dong-bo.sh`; tệp này không đẩy đè (`--force`) và không tự trộn khi hai bên lệch nhau.
+
+| Lúc nào | Việc | Cài ở |
+|---|---|---|
+| Mở phiên Claude Code | Kéo bản mới về `Test` và `Production` nếu nhập thẳng được | Hook `SessionStart`, `.claude/settings.json` |
+| Claude xong mỗi lượt | Đẩy commit chưa lên GitHub của nhánh đang mở, nhánh việc mới thì đưa lên kèm `-u` | Hook `Stop`, `.claude/settings.json` |
+| 30 phút một lần | Kéo về rồi đẩy lên, ghi nhật ký, hiện thông báo khi có vấn đề mới cần xử lý tay | Task Scheduler, `scripts/dong-bo-github.ps1` |
+
+Quy tắc kéo và đẩy:
+
+- Chỉ kéo khi nhập thẳng được (fast-forward). Tệp đang sửa dở bị đè thì git tự dừng, không mất gì.
+- Máy này và GitHub cùng có commit mới khác nhau thì để nguyên, ghi vào nhật ký. Lần làm việc sau Claude trộn tay và chạy `pnpm check`.
+- Nhánh `main` hoặc `production` không mở ở thư mục nào thì cập nhật thẳng theo GitHub.
+- Nhánh việc cũ đã merge không bị đẩy lại. Chỉ nhánh đang mở có commit riêng mới được đưa lên.
+- Mỗi lần đẩy `main` thì CI chạy và tự triển khai lên máy chủ thử. Máy chủ thử ngừng thì bước triển khai báo đỏ trên GitHub, code vẫn lên đủ.
+
+Cài trên mỗi máy, một lần, sau khi đã tạo hai thư mục như mục trên và đã đăng nhập GitHub (lần `git push` đầu tiên hiện cửa sổ đăng nhập):
+
+```powershell
+cd SEEDGW\Test
+powershell -ExecutionPolicy Bypass -File scripts\cai-lich-dong-bo.ps1
+```
+
+Đổi nhịp: thêm `-Phut 15`. Nhật ký ở `%LOCALAPPDATA%\SeedGW\dong-bo.log`. Chạy tay ngay: `Start-ScheduledTask -TaskName 'SeedGW - Dong bo GitHub'`. Gỡ lịch: `Unregister-ScheduledTask -TaskName 'SeedGW - Dong bo GitHub' -Confirm:$false`.
+
+Lịch không đánh thức máy. Máy tắt hoặc ngủ thì lần bị lỡ chạy ngay khi máy thức và đã đăng nhập. Lần trước chưa xong thì bỏ qua lần sau. Cùng một lỗi chỉ thông báo một lần.
+
 ## Việc cần làm một lần cho hai bản app
 
 - Firebase (dự án `seedgw-vinaseed`): thêm app Android `vn.vinaseed.seedgw.test`, tải tệp `google-services.json` mới (có cả hai app) lên biến dạng tệp `GOOGLE_SERVICES_JSON` của cả môi trường EAS `preview` và `production`.

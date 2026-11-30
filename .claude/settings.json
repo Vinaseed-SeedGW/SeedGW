@@ -1,0 +1,28 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/scripts/git-dong-bo.sh\" pull --hook=SessionStart",
+            "timeout": 60,
+            "statusMessage": "Kéo bản mới từ GitHub"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/scripts/git-dong-bo.sh\" push --hook=Stop",
+            "timeout": 60,
+            "statusMessage": "Đẩy commit mới lên GitHub"
+          }
+        ]
+      }
+    ]
+  }
+}
