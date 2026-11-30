@@ -29,8 +29,11 @@ if ($DatLich) {
     Copy-Item $PSCommandPath (Join-Path $dst 'dong-bo-git.ps1') -Force
     # Chay an bang wscript de khong hien cua so PowerShell moi 30 phut.
     $vbs = Join-Path $dst 'dong-bo-git.vbs'
-    $cmd = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File ""$dst\dong-bo-git.ps1"" -RepoPath ""$RepoPath"" -Branch $Branch"
-    Set-Content -Path $vbs -Encoding ASCII -Value "CreateObject(""WScript.Shell"").Run ""$($cmd.Replace('"', '""'))"", 0, True"
+    # Trong VBScript, dau ngoac kep ben trong chuoi phai viet doi.
+    $q = [string][char]34
+    $cmd = 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File {0}{1}\dong-bo-git.ps1{0} -RepoPath {0}{2}{0} -Branch {3}' -f $q, $dst, $RepoPath, $Branch
+    $vbsLine = 'CreateObject({0}WScript.Shell{0}).Run {0}{1}{0}, 0, True' -f $q, $cmd.Replace($q, $q + $q)
+    Set-Content -Path $vbs -Encoding ASCII -Value $vbsLine
     $action = New-ScheduledTaskAction -Execute 'wscript.exe' -Argument "`"$vbs`""
     $trigger = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes $Minutes)
     $settings = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 20) -StartWhenAvailable
