@@ -1,7 +1,7 @@
 import { canAccessPath } from '@seedgw/contracts/access';
 import { DEPARTMENTS } from '@seedgw/contracts/departments';
 import type { SearchPage } from '@seedgw/contracts/search';
-import { DEPARTMENT_NAV } from './navigation';
+import { DEPARTMENT_NAV, navItemPages } from './navigation';
 
 const PROPOSALS_PAGE: SearchPage = {
   href: '/kinh-doanh/dai-ly/de-xuat',
@@ -22,9 +22,10 @@ export function listSearchPages(permissions: ReadonlySet<string>): SearchPage[] 
   }
   for (const department of DEPARTMENTS) {
     for (const group of DEPARTMENT_NAV[department.slug]) {
-      for (const item of group.items) {
-        if (canAccessPath(permissions, item.href)) {
-          pages.push({ href: item.href, label: item.label, section: department.name });
+      // Gồm cả tab trong trang (ví dụ Đại lý trùng ở Quản trị, Đại lý) để vẫn tìm nhanh được.
+      for (const page of group.items.flatMap(navItemPages)) {
+        if (canAccessPath(permissions, page.href)) {
+          pages.push({ href: page.href, label: page.label, section: department.name });
         }
       }
     }

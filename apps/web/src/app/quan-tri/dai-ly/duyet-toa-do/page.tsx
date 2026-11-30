@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { Suspense } from 'react';
 import {
   dealerLocationUrlParams,
@@ -7,7 +6,9 @@ import {
   type ListDealerLocationProposalsInput,
 } from '@seedgw/contracts/dealer-locations';
 import { DataTableSkeleton } from '@seedgw/ui/data-table-skeleton';
+import { DealerAdminHeader } from '@/features/dealers/components/dealer-admin-tabs';
 import { DealerLocationsTable } from '@/features/dealers/components/dealer-locations-table';
+import { FilterTabs } from '@/features/shell/components/page-tabs';
 import { requirePermission } from '@/server/auth/can';
 import { listDealerLocationProposals } from '@/server/queries/dealer-locations';
 
@@ -26,26 +27,21 @@ export default async function DealerLocationsPage({ searchParams }: PageProps) {
 
   return (
     <>
-      <h1 className="text-2xl font-bold text-brand">Duyệt toạ độ đại lý</h1>
-      <p className="mt-1 max-w-3xl text-text-muted">
+      <DealerAdminHeader current="/quan-tri/dai-ly/duyet-toa-do">
         Lần check-in đầu tại đại lý chưa có toạ độ tạo một đề xuất. Xem ảnh và địa chỉ lúc chụp rồi
         duyệt; từ lượt check-in sau hệ thống so khoảng cách với toạ độ đã duyệt.
-      </p>
-      <nav aria-label="Trạng thái đề xuất" className="mt-4 flex gap-2 border-b border-border">
-        {TABS.map((tab) => {
-          const active = tab.value === input.tab;
-          return (
-            <Link
-              key={tab.value}
-              href={`/quan-tri/dai-ly/duyet-toa-do?tab=${tab.value}`}
-              aria-current={active ? 'page' : undefined}
-              className={`-mb-px border-b-2 px-3 py-2 font-bold ${active ? 'border-brand text-brand' : 'border-transparent text-text-muted hover:text-brand'}`}
-            >
-              {tab.label}
-            </Link>
-          );
-        })}
-      </nav>
+      </DealerAdminHeader>
+      <FilterTabs.Root label="Trạng thái đề xuất toạ độ">
+        {TABS.map((tab) => (
+          <FilterTabs.Item
+            key={tab.value}
+            href={`/quan-tri/dai-ly/duyet-toa-do?tab=${tab.value}`}
+            active={tab.value === input.tab}
+          >
+            {tab.label}
+          </FilterTabs.Item>
+        ))}
+      </FilterTabs.Root>
       <Suspense key={input.tab} fallback={<DataTableSkeleton columns={5} rows={6} />}>
         <ProposalResults input={input} />
       </Suspense>

@@ -1,0 +1,58 @@
+import Link from 'next/link';
+import type { ReactNode } from 'react';
+import { formatNumber } from '@seedgw/contracts/format';
+
+// Hai cấp tab trong một trang: SectionTabs là các phần của một mục menu (gạch chân dưới tiêu đề), FilterTabs là
+// bộ lọc trong một phần (nút bo tròn, nhỏ hơn) để không lẫn với SectionTabs khi đứng ngay dưới.
+
+type RootProps = { label: string; children: ReactNode };
+type ItemProps = { href: string; active: boolean; count?: number; children: ReactNode };
+
+function SectionRoot({ label, children }: RootProps) {
+  return (
+    <nav aria-label={label} className="mt-3 overflow-x-auto border-b border-border">
+      <div className="flex min-w-max gap-1">{children}</div>
+    </nav>
+  );
+}
+
+function SectionItem({ href, active, count = 0, children }: ItemProps) {
+  return (
+    <Link
+      href={href}
+      aria-current={active ? 'page' : undefined}
+      className={`-mb-px inline-flex items-center gap-1.5 border-b-2 px-3 py-2 font-bold whitespace-nowrap ${active ? 'border-brand text-brand' : 'border-transparent text-text-muted hover:text-brand'}`}
+    >
+      {children}
+      {count > 0 ? (
+        <span className="min-w-5 rounded-full bg-brand px-1.5 text-center text-xs leading-5 text-primary-foreground">
+          {count > 99 ? '99+' : formatNumber(count)}
+        </span>
+      ) : null}
+    </Link>
+  );
+}
+
+function FilterRoot({ label, children }: RootProps) {
+  return (
+    <nav aria-label={label} className="mt-4 flex flex-wrap gap-2">
+      {children}
+    </nav>
+  );
+}
+
+function FilterItem({ href, active, count, children }: ItemProps) {
+  return (
+    <Link
+      href={href}
+      aria-current={active ? 'page' : undefined}
+      className={`inline-flex h-8 items-center rounded-full border px-3 text-sm font-bold ${active ? 'border-brand bg-brand-soft text-brand' : 'border-border bg-surface text-text-muted hover:border-brand hover:text-brand'}`}
+    >
+      {children}
+      {count === undefined ? null : ` (${formatNumber(count)})`}
+    </Link>
+  );
+}
+
+export const SectionTabs = { Root: SectionRoot, Item: SectionItem };
+export const FilterTabs = { Root: FilterRoot, Item: FilterItem };

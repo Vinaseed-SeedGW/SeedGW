@@ -10,23 +10,10 @@ import { NotificationBell } from '@/features/notifications/components/notificati
 import { GlobalSearch } from '@/features/shell/components/global-search';
 import { ImpersonationBanner } from '@/features/shell/components/impersonation-banner';
 import { listSearchPages } from '@/features/shell/search-pages';
-import { DEPARTMENT_NAV } from '@/features/shell/navigation';
+import { getNavCounts } from '@/features/shell/nav-counts';
+import { DEPARTMENT_NAV, navItemPages } from '@/features/shell/navigation';
 import { SupportLauncher } from '@/features/support/components/support-launcher';
 import { requireDepartmentAccess } from '@/server/auth/can';
-import { getPendingApprovalCount } from '@/server/queries/approvals';
-import { getLocationProposalPendingCount } from '@/server/queries/dealer-locations';
-import { getDealerProposalPendingCount } from '@/server/queries/dealer-proposals';
-import { getSupportPendingCount } from '@/server/queries/support';
-import { getPendingDeviceUserCount } from '@/server/queries/users';
-
-// Mục có số việc đang chờ cạnh tên (A10b).
-const NAV_COUNTS: Partial<Record<string, () => Promise<number>>> = {
-  '/kinh-doanh/can-duyet': getPendingApprovalCount,
-  '/quan-tri/ho-tro': getSupportPendingCount,
-  '/quan-tri/dai-ly/dai-ly-moi': getDealerProposalPendingCount,
-  '/quan-tri/dai-ly/duyet-toa-do': getLocationProposalPendingCount,
-  '/quan-tri/tai-khoan': getPendingDeviceUserCount,
-};
 
 type DepartmentLayoutProps = {
   slug: DepartmentSlug;
@@ -38,18 +25,34 @@ const SWITCHER_LINK_CLASS = 'hover:bg-brand-soft block rounded-sm px-2.5 py-1.5 
 export async function DepartmentLayout({ slug, children }: DepartmentLayoutProps) {
   const user = await requireDepartmentAccess(slug);
   const current = DEPARTMENTS.find((department) => department.slug === slug);
+  // Mục có tab hiện khi mở được ít nhất một tab, bấm vào mở tab đầu tiên được phép; số chờ cộng của các tab.
   const groups = DEPARTMENT_NAV[slug]
     .map((group) => ({
       ...group,
-      items: group.items.filter((item) => canAccessPath(user.permissions, item.href)),
+      items: group.items.flatMap((item) => {
+        const allowed = navItemPages(item).filter((page) =>
+          canAccessPath(user.permissions, page.href),
+        );
+        const first = allowed[0];
+        return first
+          ? [{ ...item, href: first.href, allowed: allowed.map((page) => page.href) }]
+          : [];
+      }),
     }))
     .filter((group) => group.items.length > 0);
   const pages = groups.flatMap((group) => group.items.map(({ href, label }) => ({ href, label })));
+  const navCounts = await getNavCounts(
+    groups.flatMap((group) => group.items.flatMap((item) => item.allowed)),
+  );
   const counts = new Map(
-    await Promise.all(
-      pages
-        .filter((page) => NAV_COUNTS[page.href])
-        .map(async (page) => [page.href, (await NAV_COUNTS[page.href]?.()) ?? 0] as const),
+    groups.flatMap((group) =>
+      group.items.map(
+        (item) =>
+          [
+            item.href,
+            item.allowed.reduce((sum, href) => sum + (navCounts.get(href) ?? 0), 0),
+          ] as const,
+      ),
     ),
   );
   const otherDepartments = DEPARTMENTS.filter(

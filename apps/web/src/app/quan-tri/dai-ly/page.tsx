@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { DealerAdminTabs } from '@/features/dealers/components/dealer-admin-tabs';
 import { DealerListPage } from '@/features/dealers/components/dealer-pages';
 import { RematchAssigneesButton } from '@/features/dealers/components/rematch-assignees-button';
 import { can } from '@/server/auth/can';
@@ -20,6 +21,7 @@ export default async function QuanTriDealersPage({ searchParams }: PageProps) {
       basePath="/quan-tri/dai-ly"
       searchParams={searchParams}
       description="Danh mục đại lý. Nhập từ hệ thống cũ, gán nhân viên và đơn vị phụ trách hàng loạt."
+      tabs={<DealerAdminTabs current="/quan-tri/dai-ly" />}
       actions={
         canManage || canAdd ? (
           <div className="flex flex-wrap items-center gap-2">

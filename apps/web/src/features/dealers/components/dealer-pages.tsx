@@ -31,6 +31,8 @@ type ListProps = {
   searchParams: SearchParams;
   description: string;
   actions?: ReactNode;
+  /** Tab các phần của mục (Quản trị, Đại lý), đặt dưới tiêu đề. */
+  tabs?: ReactNode;
 };
 
 /** Trang danh sách đại lý dùng chung cho Kinh doanh và Quản trị. */
@@ -40,6 +42,7 @@ export async function DealerListPage({
   searchParams,
   description,
   actions,
+  tabs,
 }: ListProps) {
   await requirePermission(entry);
   const input = dealersUrlParams.parse(await searchParams);
@@ -50,7 +53,8 @@ export async function DealerListPage({
         <h1 className="text-2xl font-bold text-brand">Đại lý</h1>
         {actions}
       </div>
-      <p className="mt-1 text-text-muted">{description}</p>
+      {tabs}
+      <p className={`${tabs ? 'mt-3' : 'mt-1'} text-text-muted`}>{description}</p>
       <Suspense fallback={<DataTableSkeleton columns={7} rows={8} />}>
         <DealerResults input={input} entry={entry} basePath={basePath} />
       </Suspense>

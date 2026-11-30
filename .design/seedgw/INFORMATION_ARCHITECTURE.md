@@ -74,11 +74,12 @@ Trang có dấu `*` là bổ sung so với plan trước.
     - Cơ cấu tổ chức `/quan-tri/co-cau-to-chuc`
     - Đồng ý dữ liệu `/quan-tri/dong-y` (25/11/2026: tình trạng đồng ý chia sẻ vị trí của từng tài khoản trong phạm vi, lọc `?trang-thai=da-dong-y|da-rut|chua-tra-loi ?q=`, xuất Excel, mở giấy xác nhận)
   - Danh mục
-    - Đại lý `/quan-tri/dai-ly`, hồ sơ: `/quan-tri/dai-ly/[id]`, nhập từ hệ thống cũ: `/quan-tri/dai-ly/nhap-excel`, đồng bộ: `/quan-tri/dai-ly/dong-bo-fast` (nút Đồng bộ FAST, lịch sử, dòng lỗi, gửi lại)
-    - Đại lý trùng `/quan-tri/dai-ly/trung` (tab: Nghi trùng số điện thoại, Số dùng chung, Trùng mã số thuế; A7b)
-    - Số điện thoại sai `/quan-tri/dai-ly/so-dien-thoai` (lọc theo nhóm: số rác, thiếu số, dư số, khác; A7b)
-    - Đại lý mới `/quan-tri/dai-ly/dai-ly-moi` (M10, 20/11/2026; tab: Chờ duyệt · Đã xử lý; đề xuất từ app kèm ảnh, vị trí lúc chụp, đại lý có thể trùng theo số điện thoại, mã số thuế, trong 100 m; Duyệt tạo đại lý, Trùng gắn lượt check-in vào đại lý có sẵn, Từ chối kèm lý do; số chờ duyệt trên menu)
-    - Duyệt toạ độ `/quan-tri/dai-ly/duyet-toa-do` (tab: Chờ duyệt · Đã xử lý; đề xuất toạ độ từ lần check-in đầu tại đại lý chưa có toạ độ, kèm ảnh, địa chỉ lúc chụp, cùng phố hay khác phố)
+    - Đại lý: **một mục trên menu, các phần là tab** dưới tiêu đề Đại lý (30/11/2026, thay 5 mục riêng). Mỗi tab giữ đường dẫn và quyền riêng, chỉ hiện tab người dùng mở được; số việc chờ hiện trên tab và cộng vào mục Đại lý trên menu. Bộ lọc trong từng tab là nút bo tròn, khác kiểu với tab.
+      - Danh sách `/quan-tri/dai-ly`, hồ sơ: `/quan-tri/dai-ly/[id]`, nhập từ hệ thống cũ: `/quan-tri/dai-ly/nhap-excel`, đồng bộ: `/quan-tri/dai-ly/dong-bo-fast` (nút Đồng bộ FAST, lịch sử, dòng lỗi, gửi lại)
+      - Đại lý mới `/quan-tri/dai-ly/dai-ly-moi` (M10, 20/11/2026; lọc: Chờ duyệt, Đã xử lý; đề xuất từ app kèm ảnh, vị trí lúc chụp, đại lý có thể trùng theo số điện thoại, mã số thuế, trong 100 m; Duyệt tạo đại lý, Trùng gắn lượt check-in vào đại lý có sẵn, Từ chối kèm lý do; số chờ duyệt trên tab)
+      - Duyệt toạ độ `/quan-tri/dai-ly/duyet-toa-do` (lọc: Chờ duyệt, Đã xử lý; đề xuất toạ độ từ lần check-in đầu tại đại lý chưa có toạ độ, kèm ảnh, địa chỉ lúc chụp, cùng phố hay khác phố)
+      - Đại lý trùng `/quan-tri/dai-ly/trung` (lọc: Nghi trùng số điện thoại, Số dùng chung, Trùng mã số thuế; A7b)
+      - Số điện thoại sai `/quan-tri/dai-ly/so-dien-thoai` (lọc theo nhóm: số rác, thiếu số, dư số, khác; A7b)
   - Quy định
     - Lịch vụ* `/quan-tri/lich-vu` (Đông Xuân, Hè Thu, Vụ Mùa… dùng làm kỳ báo cáo)
     - Vùng và tỉnh `/quan-tri/vung-tinh` (K7, 23/11/2026; 34 tỉnh, vùng canh tác của từng tỉnh, số đại lý, đơn vị phụ trách; tỉnh phụ trách của đơn vị sửa ở Cơ cấu tổ chức)
@@ -233,7 +234,7 @@ Quy tắc tính:
    - Từ lượt check-in đầu ngày, app ghi hành trình 5 giây một lần cho tới khi bấm Kết thúc ngày hoặc tới giờ tự dừng.
 2. Nhân viên nhập Ghi chú (bắt buộc nếu không tại đại lý) → lưu trên máy → gửi khi có mạng.
    - Đại lý, khách hàng ngoài bán kính → bắt nhập lý do, gắn cờ, vẫn ghi nhận.
-   - Đại lý chưa có toạ độ → so tên phố trong địa chỉ lúc chụp với địa chỉ trong danh mục, khác phố thì gắn cờ; lần check-in đầu tạo đề xuất toạ độ, Quản trị đơn vị duyệt ở Quản trị › Duyệt toạ độ.
+   - Đại lý chưa có toạ độ → so tên phố trong địa chỉ lúc chụp với địa chỉ trong danh mục, khác phố thì gắn cờ; lần check-in đầu tạo đề xuất toạ độ, Quản trị đơn vị duyệt ở Quản trị › Đại lý, tab Duyệt toạ độ.
    - Gõ tên tay đúng tên một đại lý mình phụ trách → máy chủ tự gắn đại lý.
 3. Máy chủ lấy địa chỉ và tính km từ điểm check-in trước trong cùng ngày, theo đường đi thực tế và theo GPS.
 4. Nhân viên xem lịch sử của mình trên app; quản lý xem nhân viên mình quản lý ở Báo cáo ghé thăm.

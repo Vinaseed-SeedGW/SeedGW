@@ -3,16 +3,12 @@ import {
   FileCheck,
   CalendarDays,
   ClipboardCheck,
-  Combine,
   FileChartColumn,
-  HousePlus,
   LayoutDashboard,
   LifeBuoy,
   Map as MapIcon,
   MapPin,
-  MapPinCheck,
   Network,
-  PhoneOff,
   Plug,
   Route,
   ScrollText,
@@ -26,8 +22,19 @@ import {
 } from 'lucide-react';
 import type { DepartmentSlug } from '@seedgw/contracts/departments';
 
-export type NavItem = { label: string; href: string; icon: LucideIcon };
+export type NavTab = { label: string; href: string };
+/** `tabs`: trang con hiện thành tab trong trang của mục, không hiện riêng trên menu. */
+export type NavItem = { label: string; href: string; icon: LucideIcon; tabs?: NavTab[] };
 export type NavGroup = { label?: string; items: NavItem[] };
+
+// 30/11/2026: gộp 5 mục Danh mục về một mục Đại lý có tab, menu gọn hơn. Đường dẫn và quyền từng trang giữ nguyên.
+export const DEALER_ADMIN_TABS: NavTab[] = [
+  { label: 'Danh sách', href: '/quan-tri/dai-ly' },
+  { label: 'Đại lý mới', href: '/quan-tri/dai-ly/dai-ly-moi' },
+  { label: 'Duyệt toạ độ', href: '/quan-tri/dai-ly/duyet-toa-do' },
+  { label: 'Đại lý trùng', href: '/quan-tri/dai-ly/trung' },
+  { label: 'Số điện thoại sai', href: '/quan-tri/dai-ly/so-dien-thoai' },
+];
 
 export const DEPARTMENT_NAV: Record<DepartmentSlug, NavGroup[]> = {
   'kinh-doanh': [
@@ -74,13 +81,7 @@ export const DEPARTMENT_NAV: Record<DepartmentSlug, NavGroup[]> = {
     },
     {
       label: 'Danh mục',
-      items: [
-        { label: 'Đại lý', href: '/quan-tri/dai-ly', icon: Store },
-        { label: 'Đại lý mới', href: '/quan-tri/dai-ly/dai-ly-moi', icon: HousePlus },
-        { label: 'Duyệt toạ độ', href: '/quan-tri/dai-ly/duyet-toa-do', icon: MapPinCheck },
-        { label: 'Đại lý trùng', href: '/quan-tri/dai-ly/trung', icon: Combine },
-        { label: 'Số điện thoại sai', href: '/quan-tri/dai-ly/so-dien-thoai', icon: PhoneOff },
-      ],
+      items: [{ label: 'Đại lý', href: '/quan-tri/dai-ly', icon: Store, tabs: DEALER_ADMIN_TABS }],
     },
     {
       label: 'Quy định',
@@ -101,6 +102,14 @@ export const DEPARTMENT_NAV: Record<DepartmentSlug, NavGroup[]> = {
   ],
 };
 
-export function findNavItem(slug: DepartmentSlug, href: string): NavItem | undefined {
-  return DEPARTMENT_NAV[slug].flatMap((group) => group.items).find((item) => item.href === href);
+/** Mọi trang của một mục menu: trang chính và các tab. */
+export function navItemPages(item: NavItem): NavTab[] {
+  const tabs = (item.tabs ?? []).filter((tab) => tab.href !== item.href);
+  return [{ label: item.label, href: item.href }, ...tabs];
+}
+
+export function findNavItem(slug: DepartmentSlug, href: string): NavTab | undefined {
+  return DEPARTMENT_NAV[slug]
+    .flatMap((group) => group.items.flatMap(navItemPages))
+    .find((page) => page.href === href);
 }
