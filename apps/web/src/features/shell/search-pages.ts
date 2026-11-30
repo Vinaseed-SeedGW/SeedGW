@@ -17,8 +17,8 @@ export function listSearchPages(permissions: ReadonlySet<string>): SearchPage[] 
     { href: '/dong-y-cua-toi', label: 'Đồng ý của tôi', section: 'Chung' },
     { href: '/kiem-chung-dong-y', label: 'Kiểm chứng đồng ý', section: 'Chung' },
   ];
-  if (canAccessPath(permissions, '/tong-quan')) {
-    pages.push({ href: '/tong-quan', label: 'Tổng quan điều hành', section: 'Chung' });
+  if (canAccessPath(permissions, '/dashboard')) {
+    pages.push({ href: '/dashboard', label: 'Dashboard', section: 'Chung' });
   }
   for (const department of DEPARTMENTS) {
     for (const group of DEPARTMENT_NAV[department.slug]) {

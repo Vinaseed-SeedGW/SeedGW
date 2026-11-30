@@ -25,8 +25,7 @@ function permissionsOf(roleCode: string): ReadonlySet<string> {
 }
 
 const PAGE_PROBES = [
-  '/tong-quan',
-  '/kinh-doanh/dashboard',
+  '/dashboard',
   '/kinh-doanh/dai-ly',
   '/kinh-doanh/check-in',
   '/kinh-doanh/bao-cao',
@@ -41,7 +40,7 @@ const PAGE_PROBES = [
 const EXPECTED_PAGES: Record<string, ReadonlyArray<(typeof PAGE_PROBES)[number]>> = {
   admin: PAGE_PROBES,
   operations: [
-    '/kinh-doanh/dashboard',
+    '/dashboard',
     '/kinh-doanh/dai-ly',
     '/kinh-doanh/check-in',
     '/kinh-doanh/bao-cao',
@@ -49,19 +48,13 @@ const EXPECTED_PAGES: Record<string, ReadonlyArray<(typeof PAGE_PROBES)[number]>
     '/quan-tri/tai-khoan',
   ],
   'unit-leader': [
-    '/tong-quan',
-    '/kinh-doanh/dashboard',
+    '/dashboard',
     '/kinh-doanh/dai-ly',
     '/kinh-doanh/check-in',
     '/kinh-doanh/bao-cao',
   ],
-  manager: [
-    '/kinh-doanh/dashboard',
-    '/kinh-doanh/dai-ly',
-    '/kinh-doanh/check-in',
-    '/kinh-doanh/bao-cao',
-  ],
-  staff: ['/kinh-doanh/dashboard', '/kinh-doanh/dai-ly', '/kinh-doanh/check-in'],
+  manager: ['/dashboard', '/kinh-doanh/dai-ly', '/kinh-doanh/check-in', '/kinh-doanh/bao-cao'],
+  staff: ['/dashboard', '/kinh-doanh/dai-ly', '/kinh-doanh/check-in'],
 };
 
 const EXPECTED_DEPARTMENTS: Record<string, readonly string[]> = {
@@ -197,7 +190,7 @@ describe('permissionForPath', () => {
 describe('departmentLanding', () => {
   it('theo vai tro', () => {
     expect(departmentLanding('kinh-doanh', ['staff'], permissionsOf('staff'))).toBe(
-      '/kinh-doanh/dashboard',
+      '/kinh-doanh/check-in',
     );
     expect(departmentLanding('kinh-doanh', ['operations'], permissionsOf('operations'))).toBe(
       '/kinh-doanh/check-in',

@@ -66,9 +66,9 @@ export default async function HubPage() {
             </Link>
           );
         })}
-        <Can permission="executive.overview.read">
+        <Can permission="sales.dashboard.read">
           <Link
-            href="/tong-quan"
+            href="/dashboard"
             className="group flex flex-col rounded-lg bg-brand p-5 text-primary-foreground transition-colors duration-150 hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
           >
             <span className="flex items-start justify-between gap-3">
@@ -77,9 +77,10 @@ export default async function HubPage() {
               </span>
               <ChevronRight size={20} className="mt-1" aria-hidden />
             </span>
-            <span className="mt-4 text-lg font-bold">Tổng quan điều hành</span>
+            <span className="mt-4 text-lg font-bold">Dashboard</span>
             <span className="mt-1 text-sm">
-              Độ phủ, lượt ghé thăm, so sánh đơn vị và mục Cần chú ý trên một màn hình.
+              Lượt ghé thăm, kỷ luật check-in, độ phủ đại lý, tiến độ tuyến và xếp hạng trong phạm
+              vi của bạn.
             </span>
           </Link>
         </Can>

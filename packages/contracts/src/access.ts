@@ -72,9 +72,8 @@ type RouteRule = {
 
 // Thu tu theo menu, trang dich du phong la muc dau tien nguoi dung co quyen.
 export const ROUTE_RULES: readonly RouteRule[] = [
-  { path: '/tong-quan', permission: 'executive.overview.read', department: null },
+  { path: '/dashboard', permission: 'sales.dashboard.read', department: null },
 
-  { path: '/kinh-doanh/dashboard', permission: 'sales.dashboard.read', department: 'kinh-doanh' },
   { path: '/kinh-doanh/can-duyet', permission: 'sales.approval.read', department: 'kinh-doanh' },
   { path: '/kinh-doanh/chi-tieu', permission: 'sales.target.read', department: 'kinh-doanh' },
   { path: '/kinh-doanh/dai-ly', permission: 'sales.dealer.read', department: 'kinh-doanh' },
@@ -198,7 +197,7 @@ const DEPARTMENT_LANDING: Record<
   { fallback: string; byRole: Record<string, string> }
 > = {
   'kinh-doanh': {
-    fallback: '/kinh-doanh/dashboard',
+    fallback: '/kinh-doanh/check-in',
     byRole: { operations: '/kinh-doanh/check-in' },
   },
   'quan-tri': {

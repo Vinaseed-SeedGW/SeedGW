@@ -5,7 +5,6 @@ import {
   ClipboardCheck,
   FileChartColumn,
   Layers,
-  LayoutDashboard,
   LifeBuoy,
   Map as MapIcon,
   MapPin,
@@ -40,11 +39,8 @@ export const DEALER_ADMIN_TABS: NavTab[] = [
 export const DEPARTMENT_NAV: Record<DepartmentSlug, NavGroup[]> = {
   'kinh-doanh': [
     {
-      label: 'Tổng quan',
-      items: [
-        { label: 'Dashboard', href: '/kinh-doanh/dashboard', icon: LayoutDashboard },
-        { label: 'Cần duyệt', href: '/kinh-doanh/can-duyet', icon: ClipboardCheck },
-      ],
+      label: 'Phê duyệt',
+      items: [{ label: 'Cần duyệt', href: '/kinh-doanh/can-duyet', icon: ClipboardCheck }],
     },
     {
       label: 'Đối tác',
