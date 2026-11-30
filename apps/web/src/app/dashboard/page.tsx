@@ -1,3 +1,18 @@
+import {
+  Activity,
+  Award,
+  BarChart3,
+  CheckCircle2,
+  Clock,
+  FileChartColumn,
+  MapPin,
+  Navigation,
+  Route,
+  ShieldCheck,
+  Store,
+  Users,
+  type LucideIcon,
+} from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense, type ReactNode } from 'react';
@@ -65,7 +80,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     <div className="flex min-h-dvh flex-col">
       <SkipLink />
       <ImpersonationBanner />
-      <header className="flex h-16 flex-none items-center justify-between gap-4 border-b border-border px-4 sm:px-6">
+      <header className="tech-header sticky top-0 z-30 flex h-16 flex-none items-center justify-between gap-4 border-b border-border px-4 sm:px-6">
         <Link href="/hub" aria-label="Về Hub" className="flex-none">
           <Logo variant="color" size="m" />
         </Link>
@@ -79,27 +94,39 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           <LogoutButton />
         </div>
       </header>
-      <main id={MAIN_CONTENT_ID} tabIndex={-1} className="flex-1 px-4 py-6 outline-none sm:px-6">
+      <main
+        id={MAIN_CONTENT_ID}
+        tabIndex={-1}
+        className="tech-grid-canvas flex-1 px-4 py-6 outline-none sm:px-6 sm:py-7"
+      >
         <div className="mx-auto max-w-360">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <div>
-              <h1 className="text-2xl font-bold text-brand">Dashboard</h1>
-              <p className="mt-1 text-text-muted">
-                Số liệu check-in, kỷ luật thị trường, đại lý và chỉ tiêu trong phạm vi bạn được xem.
-              </p>
+          <section className="tech-panel tech-reveal rounded-xl p-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <span className="inline-flex items-center gap-2 rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-bold text-brand">
+                  <span className="tech-live-dot flex-none" />
+                  <span>Trung tâm số liệu thị trường</span>
+                </span>
+                <h1 className="mt-2 text-2xl font-bold text-brand">Dashboard</h1>
+                <p className="mt-1 text-sm text-text-muted">
+                  Số liệu check-in, kỷ luật thị trường, đại lý và chỉ tiêu trong phạm vi bạn được
+                  xem.
+                </p>
+              </div>
+              <Link
+                href="/kinh-doanh/bao-cao"
+                className="inline-flex h-9.5 items-center gap-2 rounded-lg border border-brand bg-brand-soft px-3.5 text-sm font-bold text-brand transition-colors hover:bg-brand hover:text-primary-foreground"
+              >
+                <FileChartColumn size={16} aria-hidden />
+                <span>Mở Báo cáo chi tiết</span>
+              </Link>
             </div>
-            <Link
-              href="/kinh-doanh/bao-cao"
-              className="text-sm font-bold text-brand hover:underline"
+            <Suspense
+              fallback={<div className="mt-4 h-10 animate-pulse rounded-md bg-surface-subtle" />}
             >
-              Mở Báo cáo chi tiết
-            </Link>
-          </div>
-          <Suspense
-            fallback={<div className="mt-4 h-10 animate-pulse rounded-md bg-surface-subtle" />}
-          >
-            <Filters input={input} />
-          </Suspense>
+              <Filters input={input} />
+            </Suspense>
+          </section>
           <Suspense key={JSON.stringify(input)} fallback={<DashboardSkeleton />}>
             <DashboardBody input={input} seasons={seasons} />
           </Suspense>
@@ -197,6 +224,7 @@ async function DashboardBody({
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Kpi
             href={checkInHref(input)}
+            icon={MapPin}
             label="Lượt ghé thăm"
             value={formatNumber(data.kpi.visits)}
             note={targetNote(data.kpi.visits, data.target?.visitCountTarget, 'lượt')}
@@ -210,8 +238,10 @@ async function DashboardBody({
           />
           <Kpi
             href={dealerHref(input, {})}
+            icon={Store}
             label="Độ phủ đại lý"
             value={percent(data.kpi.coverage)}
+            progress={ratioPercent(data.kpi.coverage.covered, data.kpi.coverage.active)}
             note={`${formatNumber(data.kpi.coverage.covered)} trên ${formatNumber(data.kpi.coverage.active)} đại lý`}
             extra={
               <>
@@ -234,24 +264,29 @@ async function DashboardBody({
           />
           <Kpi
             href={checkInHref({ ...input, from: vietnamToday(), to: vietnamToday() })}
+            icon={Users}
             label="Nhân viên đã check-in hôm nay"
             value={`${formatNumber(data.kpi.staffCheckedInToday)}/${formatNumber(data.kpi.staffTotal)}`}
+            progress={ratioPercent(data.kpi.staffCheckedInToday, data.kpi.staffTotal)}
             note="Trên tổng số NVKD đang hoạt động"
           />
           <Kpi
             href={checkInHref(input)}
+            icon={Navigation}
             label="Tổng km đi thị trường"
             value={formatKm(data.kpi.km)}
             note={kmSourceNote(data.kpi.kmSource)}
           />
           <Kpi
             href={`/kinh-doanh/tuyen-vieng-tham?tab=pham-vi`}
+            icon={Route}
             label="Tỉ lệ hoàn thành tuyến"
             value={
               data.routes.planned > 0
                 ? `${Math.round((data.routes.visited / data.routes.planned) * 100)}%`
                 : 'Chưa có'
             }
+            progress={ratioPercent(data.routes.visited, data.routes.planned)}
             note={
               data.routes.planned > 0
                 ? `${formatNumber(data.routes.visited)} trên ${formatNumber(data.routes.planned)} điểm trong tuyến đã duyệt`
@@ -260,6 +295,7 @@ async function DashboardBody({
           />
           <Kpi
             href={dealerHref(input, {})}
+            icon={BarChart3}
             label="Đại lý mới"
             value={formatNumber(data.newDealers)}
             note={`Được duyệt trên ${formatNumber(data.growth.proposedDealers)} đề xuất trong kỳ`}
@@ -355,6 +391,7 @@ function DisciplineSection({ input, data }: { input: DashboardInput; data: Dashb
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Kpi
           href={checkInHref(input)}
+          icon={Activity}
           label="Cường độ đi thị trường"
           value={
             discipline.visitsPerFieldDay === null
@@ -369,8 +406,10 @@ function DisciplineSection({ input, data }: { input: DashboardInput; data: Dashb
         />
         <Kpi
           href={checkInHref(input, { 'co-co': '1' })}
+          icon={ShieldCheck}
           label="Tỉ lệ check-in chuẩn"
           value={formatRate(validRate)}
+          progress={validRate}
           note={
             data.kpi.visits > 0
               ? `${formatNumber(quality.validVisits)} trên ${formatNumber(data.kpi.visits)} lượt không có cờ nghi vấn`
@@ -379,8 +418,10 @@ function DisciplineSection({ input, data }: { input: DashboardInput; data: Dashb
         />
         <Kpi
           href="/kinh-doanh/tuyen-vieng-tham?tab=pham-vi"
+          icon={Clock}
           label="Nộp tuyến đúng hạn"
           value={formatRate(onTimeRate)}
+          progress={onTimeRate}
           note={
             discipline.routesTotal > 0
               ? `${formatNumber(discipline.routesOnTime)} trên ${formatNumber(discipline.routesTotal)} tuyến đã duyệt`
@@ -389,8 +430,10 @@ function DisciplineSection({ input, data }: { input: DashboardInput; data: Dashb
         />
         <Kpi
           href={dealerHref({ ...input, level: 1 }, {})}
+          icon={Award}
           label="Đại lý Cấp 1 đúng chu kỳ"
           value={formatRate(level1Rate)}
+          progress={level1Rate}
           note={`${formatNumber(growth.level1Healthy)} trên ${formatNumber(growth.level1Active)} đại lý cấp 1 chưa quá mốc`}
         />
       </div>
@@ -556,24 +599,46 @@ function StaffSection({
 
 function Kpi({
   href,
+  icon: Icon,
   label,
   value,
+  progress,
   note,
   extra,
 }: {
   href: string;
+  icon?: LucideIcon;
   label: string;
   value: string;
+  progress?: number | null;
   note?: string | null;
   extra?: ReactNode;
 }) {
+  const clamped =
+    progress !== null && progress !== undefined ? Math.max(0, Math.min(100, progress)) : null;
+
   return (
     <Link
       href={href}
-      className="grid min-w-0 content-start gap-1 rounded-md border border-border bg-surface p-4 break-words hover:border-brand hover:bg-brand-soft"
+      className="tech-card group grid min-w-0 content-start gap-1.5 rounded-xl p-4.5 break-words"
     >
-      <span className="text-sm text-text-muted">{label}</span>
-      <span className="text-2xl font-bold text-brand">{value}</span>
+      <span className="flex items-start justify-between gap-2">
+        <span className="text-sm text-text-muted">{label}</span>
+        {Icon ? (
+          <span className="inline-flex size-8 flex-none items-center justify-center rounded-lg bg-brand-soft text-brand transition-colors group-hover:bg-brand group-hover:text-primary-foreground">
+            <Icon size={16} aria-hidden />
+          </span>
+        ) : null}
+      </span>
+      <span className="text-2xl font-bold text-brand tabular-nums">{value}</span>
+      {clamped !== null ? (
+        <span className="h-1.5 w-full overflow-hidden rounded-full bg-surface-subtle" aria-hidden>
+          <span
+            className="block h-full rounded-full bg-brand transition-all duration-300"
+            style={{ width: `${clamped}%` }}
+          />
+        </span>
+      ) : null}
       {note ? <span className="text-sm text-text-muted">{note}</span> : null}
       {extra}
     </Link>
@@ -582,8 +647,8 @@ function Kpi({
 
 function Panel({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-3 rounded-md border border-border bg-surface p-4">
-      <h3 className="font-bold">{title}</h3>
+    <div className="tech-panel grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-3 rounded-xl p-5">
+      <h3 className="font-bold text-text">{title}</h3>
       {children}
     </div>
   );
@@ -605,7 +670,7 @@ function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
         <thead>
           <tr className="border-b border-border text-left text-text-muted">
             {head.map((cell) => (
-              <th key={cell} scope="col" className="py-1.5 pr-3 font-normal">
+              <th key={cell} scope="col" className="py-2 pr-3 font-normal">
                 {cell}
               </th>
             ))}
@@ -613,9 +678,12 @@ function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
         </thead>
         <tbody>
           {rows.map((row, index) => (
-            <tr key={index} className="border-b border-border last:border-b-0">
+            <tr
+              key={index}
+              className="border-b border-border transition-colors last:border-b-0 hover:bg-brand-soft/40"
+            >
               {row.map((cell, cellIndex) => (
-                <td key={cellIndex} className="py-1.5 pr-3">
+                <td key={cellIndex} className="py-2 pr-3">
                   {cell}
                 </td>
               ))}
@@ -698,8 +766,13 @@ function AreaNote() {
 /** Chỉ tiêu đang so: tháng nào, từ đâu. Kỳ không tính theo tháng thì nhắc chọn kỳ khác. */
 function TargetSummary({ data, byArea }: { data: DashboardResult; byArea: boolean }) {
   return (
-    <div className="grid content-start gap-1 rounded-md border border-border bg-surface p-4">
-      <span className="text-sm text-text-muted">Chỉ tiêu</span>
+    <div className="tech-panel grid content-start gap-1.5 rounded-xl p-4.5">
+      <span className="flex items-start justify-between gap-2">
+        <span className="text-sm text-text-muted">Chỉ tiêu</span>
+        <span className="inline-flex size-8 flex-none items-center justify-center rounded-lg bg-brand-soft text-brand">
+          <CheckCircle2 size={16} aria-hidden />
+        </span>
+      </span>
       {data.target ? (
         <>
           <span className="text-lg font-bold text-brand">

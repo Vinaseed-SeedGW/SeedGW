@@ -1,0 +1,256 @@
+/*
+ * Ngon ngu thiet ke cong nghe, hien dai va than thien cho SeedGW (30/11/2026).
+ * Chi dung token mau goc trong tokens.css, ton trong prefers-reduced-motion.
+ */
+
+@keyframes seedgw-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes seedgw-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes seedgw-float-slow {
+  0%,
+  100% {
+    transform: translateY(0) translateX(0);
+  }
+  50% {
+    transform: translateY(-4px) translateX(3px);
+  }
+}
+
+@keyframes seedgw-pulse-beacon {
+  0% {
+    box-shadow: 0 0 0 0 rgb(120 154 61 / 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 8px rgb(120 154 61 / 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgb(120 154 61 / 0);
+  }
+}
+
+@keyframes seedgw-pulse-ring {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.7;
+  }
+  70% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+}
+
+@keyframes seedgw-dash-flow {
+  from {
+    stroke-dashoffset: 36;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes seedgw-orb-drift {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(12px, -10px) scale(1.06);
+  }
+}
+
+/* Nen luoi diem kien truc hien dai (cam hung Base.vn / MISA.vn) */
+.tech-grid-canvas {
+  background-color: var(--surface-subtle);
+  background-image:
+    radial-gradient(circle at 12% 0%, rgb(0 91 54 / 0.06), transparent 36%),
+    radial-gradient(circle at 88% 8%, rgb(120 154 61 / 0.07), transparent 32%),
+    radial-gradient(rgb(0 91 54 / 0.1) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    100% 100%,
+    22px 22px;
+}
+
+/* Thanh tren kinh mo bam dinh */
+.tech-header {
+  background: var(--surface-glass);
+  backdrop-filter: blur(12px);
+  box-shadow: var(--shadow-header);
+}
+
+/* Be mat hero xanh cong nghe sau, giu logo tren vung xanh sach */
+.tech-hero-surface {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(
+    135deg,
+    var(--brand-hover) 0%,
+    var(--brand) 52%,
+    var(--vs-green-90) 100%
+  );
+  box-shadow: var(--shadow-hero);
+}
+
+.tech-hero-grid {
+  background-image:
+    linear-gradient(rgb(255 255 255 / 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.06) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.tech-orb-1 {
+  background: radial-gradient(circle, rgb(120 154 61 / 0.34) 0%, transparent 70%);
+  animation: seedgw-orb-drift 11s ease-in-out infinite;
+}
+
+.tech-orb-2 {
+  background: radial-gradient(circle, rgb(232 185 9 / 0.2) 0%, transparent 70%);
+  animation: seedgw-orb-drift 14s ease-in-out infinite reverse;
+}
+
+/* The tinh nang & KPI co do sau va tuong tac muot */
+.tech-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-card);
+  transition:
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.tech-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--brand);
+  box-shadow: var(--shadow-card-hover);
+}
+
+.tech-card-featured {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(
+    140deg,
+    var(--brand-hover) 0%,
+    var(--brand) 60%,
+    var(--vs-green-90) 100%
+  );
+  box-shadow: var(--shadow-hero);
+  transition:
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tech-card-featured:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 22px 44px -14px rgb(0 65 39 / 0.42);
+}
+
+.tech-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-card);
+}
+
+.tech-glass-pill {
+  background: var(--brand-glass);
+  border: 1px solid var(--brand-glass-border);
+  backdrop-filter: blur(8px);
+}
+
+.tech-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: var(--vs-olive);
+  animation: seedgw-pulse-beacon 2.4s infinite;
+}
+
+.tech-live-dot-gold {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: var(--warning);
+  animation: seedgw-pulse-beacon 2.4s infinite;
+}
+
+.tech-float {
+  animation: seedgw-float 6s ease-in-out infinite;
+}
+
+.tech-float-slow {
+  animation: seedgw-float-slow 8s ease-in-out infinite;
+}
+
+.tech-dash-flow {
+  stroke-dasharray: 6 6;
+  animation: seedgw-dash-flow 2.8s linear infinite;
+}
+
+.tech-pulse-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: seedgw-pulse-ring 2.6s ease-out infinite;
+}
+
+.tech-reveal {
+  animation: seedgw-fade-up 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.tech-delay-1 {
+  animation-delay: 60ms;
+}
+
+.tech-delay-2 {
+  animation-delay: 120ms;
+}
+
+.tech-delay-3 {
+  animation-delay: 180ms;
+}
+
+.tech-delay-4 {
+  animation-delay: 240ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tech-orb-1,
+  .tech-orb-2,
+  .tech-live-dot,
+  .tech-live-dot-gold,
+  .tech-float,
+  .tech-float-slow,
+  .tech-dash-flow,
+  .tech-pulse-ring,
+  .tech-reveal {
+    animation: none;
+  }
+
+  .tech-card:hover,
+  .tech-card-featured:hover,
+  .app-nav-item:hover {
+    transform: none;
+  }
+}

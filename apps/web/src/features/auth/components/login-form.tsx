@@ -1,20 +1,23 @@
 'use client';
 
+import { ArrowRight, Eye, EyeOff, LoaderCircle } from 'lucide-react';
 import { useActionState, useState } from 'react';
 import { loginAction } from '@/server/actions/auth';
 
-const LABEL_CLASS = 'mb-1 block text-sm font-bold';
-const INPUT_CLASS = 'border-input h-9.5 w-full rounded-md border bg-surface px-2.5';
+const LABEL_CLASS = 'mb-1.5 block text-sm font-bold text-text';
+const INPUT_CLASS =
+  'h-10.5 w-full rounded-lg border border-input bg-surface px-3 text-sm transition-colors outline-none focus:border-brand focus:ring-2 focus:ring-brand-soft';
 
 export function LoginForm({ callbackUrl }: { callbackUrl?: string }) {
   const [result, submit, pending] = useActionState(loginAction, null);
   // Giu ma nhan vien sau khi dang nhap sai, React tu xoa cac o khong kiem soat.
   const [employeeCode, setEmployeeCode] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
 
   return (
-    <form action={submit}>
+    <form action={submit} className="mt-5">
       {callbackUrl ? <input type="hidden" name="callbackUrl" value={callbackUrl} /> : null}
-      <div className="mt-3.5">
+      <div>
         <label htmlFor="employeeCode" className={LABEL_CLASS}>
           Mã nhân viên
         </label>
@@ -22,36 +25,59 @@ export function LoginForm({ callbackUrl }: { callbackUrl?: string }) {
           id="employeeCode"
           name="employeeCode"
           autoComplete="username"
-          placeholder="Nhập mã nhân viên"
+          placeholder="Ví dụ KD001"
           value={employeeCode}
           onChange={(event) => setEmployeeCode(event.target.value)}
           className={INPUT_CLASS}
         />
       </div>
-      <div className="mt-3.5">
+      <div className="mt-4">
         <label htmlFor="password" className={LABEL_CLASS}>
           Mật khẩu
         </label>
-        <input
-          id="password"
-          name="password"
-          type="password"
-          autoComplete="current-password"
-          placeholder="Nhập mật khẩu"
-          className={INPUT_CLASS}
-        />
+        <div className="relative">
+          <input
+            id="password"
+            name="password"
+            type={showPassword ? 'text' : 'password'}
+            autoComplete="current-password"
+            placeholder="Nhập mật khẩu"
+            className={`${INPUT_CLASS} pr-10`}
+          />
+          <button
+            type="button"
+            onClick={() => setShowPassword((prev) => !prev)}
+            aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+            className="absolute top-1/2 right-1.5 inline-flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-text-muted hover:bg-surface-subtle hover:text-brand"
+          >
+            {showPassword ? <EyeOff size={17} aria-hidden /> : <Eye size={17} aria-hidden />}
+          </button>
+        </div>
       </div>
       {result && !result.ok ? (
-        <p role="alert" className="mt-3.5 rounded-md bg-danger-soft px-2.5 py-2 text-danger">
+        <p
+          role="alert"
+          className="mt-4 rounded-lg border border-danger/30 bg-danger-soft px-3 py-2 text-sm text-danger"
+        >
           {result.message}
         </p>
       ) : null}
       <button
         type="submit"
         disabled={pending}
-        className="mt-5 h-9.5 w-full rounded-md bg-brand font-bold text-primary-foreground hover:bg-brand-hover disabled:opacity-70"
+        className="mt-6 inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-brand font-bold text-primary-foreground shadow-sm transition-colors hover:bg-brand-hover disabled:opacity-70"
       >
-        {pending ? 'Đang đăng nhập...' : 'Đăng nhập'}
+        {pending ? (
+          <>
+            <LoaderCircle size={18} className="animate-spin" aria-hidden />
+            <span>Đang đăng nhập...</span>
+          </>
+        ) : (
+          <>
+            <span>Đăng nhập</span>
+            <ArrowRight size={17} aria-hidden />
+          </>
+        )}
       </button>
     </form>
   );

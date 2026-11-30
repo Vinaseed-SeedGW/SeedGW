@@ -44,7 +44,7 @@ function Main({ children }: SlotProps) {
 
 function Header({ children }: SlotProps) {
   return (
-    <header className="sticky top-0 z-30 flex h-14 flex-none items-center gap-3 border-b border-border bg-surface px-5">
+    <header className="tech-header sticky top-0 z-30 flex h-14 flex-none items-center gap-3 border-b border-border px-5">
       <ShellMenuButton />
       {children}
     </header>
@@ -67,7 +67,7 @@ function Content({ children }: SlotProps) {
     <main
       id={MAIN_CONTENT_ID}
       tabIndex={-1}
-      className="min-w-0 flex-1 px-5 pt-4.5 pb-6 outline-none"
+      className="min-w-0 flex-1 bg-surface-subtle/50 px-5 pt-5 pb-8 outline-none"
     >
       {children}
     </main>
