@@ -15,6 +15,38 @@ import { getScopedDb } from '@/server/auth/scoped-db';
 
 const SUPPORT_CODE = /^HT-\d{4}-\d{1,5}$/i;
 
+const DEALER_HIT_SELECT = {
+  id: true,
+  name: true,
+  code: true,
+  legacyCode: true,
+  provinceName: true,
+} as const;
+const CUSTOMER_HIT_SELECT = { id: true, name: true, code: true, provinceName: true } as const;
+const USER_HIT_SELECT = {
+  id: true,
+  employeeCode: true,
+  fullName: true,
+  orgUnit: { select: { name: true } },
+} as const;
+
+/**
+ * 30/11/2026: lấy trước kết quả khớp đúng chữ gõ (giữ dấu), rồi mới bù bằng kết quả khớp khi bỏ dấu. Chỉ tìm bỏ dấu
+ * thì "THỬ" khớp cả "Thương", "Thu" và kết quả đúng bị đẩy khỏi 5 dòng đầu khi có hàng chục nghìn đại lý.
+ */
+async function findRanked<T extends { id: string }>(
+  exact: (take: number) => Promise<T[]>,
+  loose: (take: number, excludeIds: string[]) => Promise<T[]>,
+): Promise<T[]> {
+  const first = await exact(SEARCH_LIMIT_PER_GROUP);
+  if (first.length >= SEARCH_LIMIT_PER_GROUP) return first;
+  const rest = await loose(
+    SEARCH_LIMIT_PER_GROUP - first.length,
+    first.map((row) => row.id),
+  );
+  return [...first, ...rest];
+}
+
 /** D3: tìm đại lý, khách hàng, tài khoản, mã yêu cầu hỗ trợ trong phạm vi của người tìm. */
 export async function globalSearchAction(raw: unknown): Promise<ActionResult<SearchHit[]>> {
   try {
@@ -24,6 +56,7 @@ export async function globalSearchAction(raw: unknown): Promise<ActionResult<Sea
     const search = normalizeSearchText(parsed.data);
     if (search.length < SEARCH_MIN_LENGTH) return { ok: true, data: [] };
     const contains = { contains: escapeLikePattern(search) };
+    const typed = { contains: escapeLikePattern(parsed.data.trim()), mode: 'insensitive' as const };
     const scoped = await getScopedDb();
 
     const dealerBase = can(user, 'sales.dealer.read')
@@ -35,33 +68,58 @@ export async function globalSearchAction(raw: unknown): Promise<ActionResult<Sea
 
     const [dealers, customers, users, supports] = await Promise.all([
       dealerBase
-        ? scoped.dealer.findMany({
-            where: { searchText: contains },
-            orderBy: [{ status: 'asc' }, { name: 'asc' }],
-            take: SEARCH_LIMIT_PER_GROUP,
-            select: { id: true, name: true, code: true, legacyCode: true, provinceName: true },
-          })
+        ? findRanked(
+            (take) =>
+              scoped.dealer.findMany({
+                where: { OR: [{ name: typed }, { code: typed }, { legacyCode: typed }] },
+                orderBy: [{ status: 'asc' }, { name: 'asc' }],
+                take,
+                select: DEALER_HIT_SELECT,
+              }),
+            (take, excludeIds) =>
+              scoped.dealer.findMany({
+                where: { searchText: contains, id: { notIn: excludeIds } },
+                orderBy: [{ status: 'asc' }, { name: 'asc' }],
+                take,
+                select: DEALER_HIT_SELECT,
+              }),
+          )
         : [],
       can(user, 'sales.customer.read')
-        ? scoped.customer.findMany({
-            where: { searchText: contains },
-            orderBy: { name: 'asc' },
-            take: SEARCH_LIMIT_PER_GROUP,
-            select: { id: true, name: true, code: true, provinceName: true },
-          })
+        ? findRanked(
+            (take) =>
+              scoped.customer.findMany({
+                where: { OR: [{ name: typed }, { code: typed }] },
+                orderBy: { name: 'asc' },
+                take,
+                select: CUSTOMER_HIT_SELECT,
+              }),
+            (take, excludeIds) =>
+              scoped.customer.findMany({
+                where: { searchText: contains, id: { notIn: excludeIds } },
+                orderBy: { name: 'asc' },
+                take,
+                select: CUSTOMER_HIT_SELECT,
+              }),
+          )
         : [],
       can(user, 'admin.user.read')
-        ? scoped.user.findMany({
-            where: { searchText: contains },
-            orderBy: { employeeCode: 'asc' },
-            take: SEARCH_LIMIT_PER_GROUP,
-            select: {
-              id: true,
-              employeeCode: true,
-              fullName: true,
-              orgUnit: { select: { name: true } },
-            },
-          })
+        ? findRanked(
+            (take) =>
+              scoped.user.findMany({
+                where: { OR: [{ fullName: typed }, { employeeCode: typed }] },
+                orderBy: { employeeCode: 'asc' },
+                take,
+                select: USER_HIT_SELECT,
+              }),
+            (take, excludeIds) =>
+              scoped.user.findMany({
+                where: { searchText: contains, id: { notIn: excludeIds } },
+                orderBy: { employeeCode: 'asc' },
+                take,
+                select: USER_HIT_SELECT,
+              }),
+          )
         : [],
       supportCode && can(user, 'support.request.manage')
         ? scoped.supportRequest.findMany({
