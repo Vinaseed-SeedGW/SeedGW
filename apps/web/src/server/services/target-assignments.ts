@@ -21,7 +21,7 @@ import { db } from '@seedgw/db/client';
 import { getAssignableOrgUnitIds, getScopedDb } from '@/server/auth/scoped-db';
 import { DomainError } from './domain-error';
 import { buildWorkbookBase64, readFirstSheet } from './excel';
-import { progressByUser } from './sales-targets';
+import { EMPTY_TARGET_PROGRESS, progressByUser } from './sales-targets';
 
 // Giao chỉ tiêu từ trên xuống (K3). Người giao chỉ thấy và giao cho đơn vị, nhân viên trong phạm vi của mình.
 
@@ -34,6 +34,8 @@ const ASSIGNMENT_SELECT = {
   userId: true,
   visitCountTarget: true,
   dealerCoverageTarget: true,
+  fieldDaysTarget: true,
+  routeCompletionTarget: true,
   note: true,
   updatedAt: true,
   assignedBy: { select: { fullName: true } },
@@ -69,12 +71,14 @@ async function scopedUnits(): Promise<{ all: Unit[]; assignable: Unit[] }> {
   return { all, assignable: assignable ? all.filter((unit) => assignable.has(unit.id)) : all };
 }
 
-/** Lượt ghé thăm và số đại lý khác nhau trong tháng của check-in thuộc đơn vị và các đơn vị con. */
+/** Lượt ghé thăm, đại lý, TB ngày đi thị trường và % tuyến của check-in thuộc đơn vị và đơn vị con. */
 async function unitProgress(
   units: readonly Unit[],
   all: readonly Unit[],
   month: string,
-): Promise<Map<string, { visitCount: number; dealerCoverage: number }>> {
+  staff: ReadonlyArray<{ id: string; orgUnitId: string | null }>,
+  userProgress: ReadonlyMap<string, AssignmentRow['progress']>,
+): Promise<Map<string, AssignmentRow['progress']>> {
   const { start, end } = monthBoundsUtc(month);
   const where = { capturedAt: { gte: start, lte: end }, orgUnitId: { not: null } };
   const [visits, pairs] = await Promise.all([
@@ -84,7 +88,7 @@ async function unitProgress(
       where: { ...where, dealerId: { not: null } },
     }),
   ]);
-  const result = new Map<string, { visitCount: number; dealerCoverage: number }>();
+  const result = new Map<string, AssignmentRow['progress']>();
   for (const unit of units) {
     const tree = collectDescendantIds(all, unit.id);
     tree.add(unit.id);
@@ -94,7 +98,25 @@ async function unitProgress(
       if (row.orgUnitId && tree.has(row.orgUnitId)) visitCount += row._count._all;
     for (const row of pairs)
       if (row.orgUnitId && row.dealerId && tree.has(row.orgUnitId)) dealers.add(row.dealerId);
-    result.set(unit.id, { visitCount, dealerCoverage: dealers.size });
+    const members = staff.filter((member) => member.orgUnitId && tree.has(member.orgUnitId));
+    const activeFieldDays = members
+      .map((member) => userProgress.get(member.id)?.fieldDays ?? 0)
+      .filter((days) => days > 0);
+    const routeRates = members
+      .map((member) => userProgress.get(member.id)?.routeCompletionPercent ?? null)
+      .filter((rate): rate is number => rate !== null);
+    result.set(unit.id, {
+      visitCount,
+      dealerCoverage: dealers.size,
+      fieldDays:
+        activeFieldDays.length > 0
+          ? Math.round(activeFieldDays.reduce((s, d) => s + d, 0) / activeFieldDays.length)
+          : 0,
+      routeCompletionPercent:
+        routeRates.length > 0
+          ? Math.round(routeRates.reduce((s, r) => s + r, 0) / routeRates.length)
+          : null,
+    });
   }
   return result;
 }
@@ -106,17 +128,23 @@ export async function listAssignments(month: string): Promise<AssignmentsResult>
     scopedStaff(),
     scoped.assignedSalesTarget.findMany({ where: { month }, select: ASSIGNMENT_SELECT }),
   ]);
-  const [selfTargets, userProgress, unitResults] = await Promise.all([
+  const [selfTargets, userProgress] = await Promise.all([
     db.monthlySalesTarget.findMany({
       where: { month, userId: { in: staff.map((user) => user.id) }, approvedAt: { not: null } },
-      select: { userId: true, approvedVisitCount: true, approvedDealerCoverage: true },
+      select: {
+        userId: true,
+        approvedVisitCount: true,
+        approvedDealerCoverage: true,
+        approvedFieldDays: true,
+        approvedRouteCompletion: true,
+      },
     }),
     progressByUser(
       staff.map((user) => user.id),
       month,
     ),
-    unitProgress(assignable, all, month),
   ]);
+  const unitResults = await unitProgress(assignable, all, month, staff, userProgress);
   const unitAssignment = new Map(
     assignments.filter((row) => row.kind === 'UNIT').map((row) => [row.orgUnitId, row]),
   );
@@ -134,6 +162,8 @@ export async function listAssignments(month: string): Promise<AssignmentsResult>
           id: row.id,
           visitCountTarget: row.visitCountTarget,
           dealerCoverageTarget: row.dealerCoverageTarget,
+          fieldDaysTarget: row.fieldDaysTarget,
+          routeCompletionTarget: row.routeCompletionTarget,
           note: row.note,
           assignedByName: row.assignedBy.fullName,
           updatedAt: row.updatedAt.toISOString(),
@@ -151,7 +181,7 @@ export async function listAssignments(month: string): Promise<AssignmentsResult>
       orgUnitName: unit.parentId ? (unitNames.get(unit.parentId) ?? null) : null,
       assignment: assignmentOf(unitAssignment.get(unit.id)),
       selfTarget: null,
-      progress: unitResults.get(unit.id) ?? { visitCount: 0, dealerCoverage: 0 },
+      progress: unitResults.get(unit.id) ?? { ...EMPTY_TARGET_PROGRESS },
     })),
     users: staff.map((user) => {
       const self = selfByUser.get(user.id);
@@ -167,9 +197,11 @@ export async function listAssignments(month: string): Promise<AssignmentsResult>
             ? {
                 visitCountTarget: self.approvedVisitCount,
                 dealerCoverageTarget: self.approvedDealerCoverage,
+                fieldDaysTarget: self.approvedFieldDays ?? 0,
+                routeCompletionTarget: self.approvedRouteCompletion ?? 0,
               }
             : null,
-        progress: userProgress.get(user.id) ?? { visitCount: 0, dealerCoverage: 0 },
+        progress: userProgress.get(user.id) ?? { ...EMPTY_TARGET_PROGRESS },
       };
     }),
   };
@@ -204,15 +236,38 @@ async function resolveAssignee(kind: TargetAssigneeKind, id: string): Promise<As
 
 export type AssignOutcome = { id: string; label: string; created: boolean; changes: AuditChanges };
 
-function valuesText(values: { visitCountTarget: number; dealerCoverageTarget: number }): string {
-  return `${formatNumber(values.visitCountTarget)} lượt ghé thăm, ${formatNumber(values.dealerCoverageTarget)} đại lý`;
+function valuesText(values: {
+  visitCountTarget: number;
+  dealerCoverageTarget: number;
+  fieldDaysTarget: number;
+  routeCompletionTarget: number;
+}): string {
+  const parts = [
+    `${formatNumber(values.visitCountTarget)} lượt ghé thăm`,
+    `${formatNumber(values.dealerCoverageTarget)} đại lý`,
+  ];
+  if (values.fieldDaysTarget > 0) parts.push(`${formatNumber(values.fieldDaysTarget)} ngày`);
+  if (values.routeCompletionTarget > 0) {
+    parts.push(`${formatNumber(values.routeCompletionTarget)}% tuyến`);
+  }
+  return parts.join(', ');
 }
+
+type WriteTargetFields = Pick<
+  AssignTargetInput,
+  | 'month'
+  | 'visitCountTarget'
+  | 'dealerCoverageTarget'
+  | 'fieldDaysTarget'
+  | 'routeCompletionTarget'
+  | 'note'
+>;
 
 async function writeAssignment(
   tx: Prisma.TransactionClient,
   actorId: string,
   assignee: Assignee,
-  input: Pick<AssignTargetInput, 'month' | 'visitCountTarget' | 'dealerCoverageTarget' | 'note'>,
+  input: WriteTargetFields,
 ): Promise<AssignOutcome> {
   const where: Prisma.AssignedSalesTargetWhereInput =
     assignee.kind === 'UNIT'
@@ -220,11 +275,20 @@ async function writeAssignment(
       : { kind: 'USER', userId: assignee.id, month: input.month };
   const existing = await tx.assignedSalesTarget.findFirst({
     where,
-    select: { id: true, visitCountTarget: true, dealerCoverageTarget: true, note: true },
+    select: {
+      id: true,
+      visitCountTarget: true,
+      dealerCoverageTarget: true,
+      fieldDaysTarget: true,
+      routeCompletionTarget: true,
+      note: true,
+    },
   });
   const data = {
     visitCountTarget: input.visitCountTarget,
     dealerCoverageTarget: input.dealerCoverageTarget,
+    fieldDaysTarget: input.fieldDaysTarget,
+    routeCompletionTarget: input.routeCompletionTarget,
     note: input.note,
     assignedById: actorId,
   };
@@ -272,6 +336,8 @@ export async function removeAssignment(id: string): Promise<AssignOutcome> {
       month: true,
       visitCountTarget: true,
       dealerCoverageTarget: true,
+      fieldDaysTarget: true,
+      routeCompletionTarget: true,
       orgUnit: { select: { code: true, name: true } },
       user: { select: { employeeCode: true, fullName: true } },
     },
@@ -303,16 +369,28 @@ export async function buildAssignmentTemplate(month: string): Promise<ExportedFi
     name: row.name,
     visits: row.assignment?.visitCountTarget ?? '',
     dealers: row.assignment?.dealerCoverageTarget ?? '',
+    fieldDays: row.assignment?.fieldDaysTarget ? row.assignment.fieldDaysTarget : '',
+    routePct: row.assignment?.routeCompletionTarget ? row.assignment.routeCompletionTarget : '',
     note: row.assignment?.note ?? '',
   }));
-  const keys = ['month', 'kind', 'code', 'name', 'visits', 'dealers', 'note'] as const;
+  const keys = [
+    'month',
+    'kind',
+    'code',
+    'name',
+    'visits',
+    'dealers',
+    'fieldDays',
+    'routePct',
+    'note',
+  ] as const;
   return {
     fileName: `giao-chi-tieu-${month}.xlsx`,
     base64: await buildWorkbookBase64(
       'Giao chỉ tiêu',
       TARGET_IMPORT_COLUMNS.map((header, index) => ({
         header,
-        width: index === 3 ? 36 : 18,
+        width: index === 3 ? 36 : 20,
         value: (row: (typeof rows)[number]) => row[keys[index] ?? 'note'],
         // Mã và tháng giữ dạng chữ để Excel không đổi "11/2026" thành ngày.
         ...(index <= 2 ? { numberFormat: '@' as const } : {}),
@@ -322,14 +400,14 @@ export async function buildAssignmentTemplate(month: string): Promise<ExportedFi
   };
 }
 
-function toCount(text: string): number | null {
+function toCount(text: string, max = 1_000_000): number | null {
   const value = Number(text.replace(/[.\s]/g, '').replace(',', '.'));
-  return Number.isInteger(value) && value >= 0 && value <= 1_000_000 ? value : null;
+  return Number.isInteger(value) && value >= 0 && value <= max ? value : null;
 }
 
 /**
  * Nhập Excel: kiểm tra hết các dòng trước, có lỗi thì không ghi dòng nào (nhập lại sau khi sửa file).
- * Dòng để trống cả hai ô chỉ tiêu thì bỏ qua.
+ * Dòng để trống cả hai ô lượt và đại lý thì bỏ qua; hai cột ngày đi và % tuyến có thể để trống (= 0).
  */
 export async function importAssignments(
   actorId: string,
@@ -345,10 +423,7 @@ export async function importAssignments(
   const userByCode = new Map(staff.map((user) => [user.employeeCode.toUpperCase(), user]));
   const months = assignableMonths();
   const errors: TargetImportResult['errors'] = [];
-  const plan: {
-    assignee: Assignee;
-    input: Pick<AssignTargetInput, 'month' | 'visitCountTarget' | 'dealerCoverageTarget' | 'note'>;
-  }[] = [];
+  const plan: { assignee: Assignee; input: WriteTargetFields }[] = [];
   const seen = new Set<string>();
 
   for (const row of rows) {
@@ -359,6 +434,8 @@ export async function importAssignments(
       ,
       visitsText = '',
       dealersText = '',
+      fieldDaysText = '',
+      routePctText = '',
       note = '',
     ] = row.cells;
     if (!visitsText.trim() && !dealersText.trim()) continue;
@@ -379,8 +456,14 @@ export async function importAssignments(
     }
     const visits = toCount(visitsText);
     const dealers = toCount(dealersText);
+    const fieldDays = fieldDaysText.trim() ? toCount(fieldDaysText, 31) : 0;
+    const routePct = routePctText.trim() ? toCount(routePctText, 100) : 0;
     if (visits === null || dealers === null) {
       fail('Lượt ghé thăm và số đại lý được ghé là số nguyên từ 0 trở lên');
+      continue;
+    }
+    if (fieldDays === null || routePct === null) {
+      fail('Số ngày đi thị trường phải từ 0 tới 31, tỉ lệ hoàn thành tuyến từ 0 tới 100');
       continue;
     }
     const key = code.trim().toUpperCase();
@@ -418,6 +501,8 @@ export async function importAssignments(
         month,
         visitCountTarget: visits,
         dealerCoverageTarget: dealers,
+        fieldDaysTarget: fieldDays,
+        routeCompletionTarget: routePct,
         note: note.trim().slice(0, 500),
       },
     });

@@ -257,13 +257,21 @@ export async function applyApproved(
   if (kind === 'SALES_TARGET') {
     const target = await tx.monthlySalesTarget.findUniqueOrThrow({
       where: { id: subjectId },
-      select: { visitCountTarget: true, dealerCoverageTarget: true, salesKgTarget: true },
+      select: {
+        visitCountTarget: true,
+        dealerCoverageTarget: true,
+        fieldDaysTarget: true,
+        routeCompletionTarget: true,
+        salesKgTarget: true,
+      },
     });
     await tx.monthlySalesTarget.update({
       where: { id: subjectId },
       data: {
         approvedVisitCount: target.visitCountTarget,
         approvedDealerCoverage: target.dealerCoverageTarget,
+        approvedFieldDays: target.fieldDaysTarget,
+        approvedRouteCompletion: target.routeCompletionTarget,
         approvedSalesKg: target.salesKgTarget,
         approvedAt: now,
       },

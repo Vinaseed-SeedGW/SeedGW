@@ -22,6 +22,8 @@ describe('sales-targets contracts', () => {
       month: '2026-11',
       visitCountTarget: '40',
       dealerCoverageTarget: '25',
+      fieldDaysTarget: '18',
+      routeCompletionTarget: '85',
       salesKgTarget: '1500',
       note: '',
     });
@@ -31,6 +33,8 @@ describe('sales-targets contracts', () => {
       month: '2026-13',
       visitCountTarget: 0,
       dealerCoverageTarget: 10,
+      fieldDaysTarget: 35,
+      routeCompletionTarget: 120,
       salesKgTarget: 0,
       note: '',
     });

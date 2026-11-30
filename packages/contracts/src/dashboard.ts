@@ -382,6 +382,8 @@ export type DashboardResult = {
   target: {
     visitCountTarget: number;
     dealerCoverageTarget: number;
+    fieldDaysTarget: number;
+    routeCompletionTarget: number;
     source: TargetSource;
     months: string[];
   } | null;

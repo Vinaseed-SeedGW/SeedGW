@@ -2,7 +2,12 @@ import 'server-only';
 import type { Prisma } from '@prisma/client';
 import type { ApprovalStatus } from '@seedgw/contracts/approvals';
 import { auditChanges, type AuditChanges } from '@seedgw/contracts/audit';
-import { formatNumber } from '@seedgw/contracts/format';
+import {
+  formatNumber,
+  vietnamDayStart,
+  vietnamNextDayStart,
+  vietnamToday,
+} from '@seedgw/contracts/format';
 import {
   currentVnMonth,
   formatMonthLabel,
@@ -38,9 +43,29 @@ export type SalesTargetOutcome = {
 };
 
 function summaryOf(
-  values: Pick<SalesTargetSnapshot, 'visitCountTarget' | 'dealerCoverageTarget' | 'salesKgTarget'>,
+  values: Pick<
+    SalesTargetSnapshot,
+    | 'visitCountTarget'
+    | 'dealerCoverageTarget'
+    | 'fieldDaysTarget'
+    | 'routeCompletionTarget'
+    | 'salesKgTarget'
+  >,
 ) {
-  return `${formatNumber(values.visitCountTarget)} lượt ghé thăm, ${formatNumber(values.dealerCoverageTarget)} đại lý, ${formatNumber(values.salesKgTarget)} kg Thực bán`;
+  const parts = [
+    `${formatNumber(values.visitCountTarget)} lượt ghé thăm`,
+    `${formatNumber(values.dealerCoverageTarget)} đại lý`,
+  ];
+  if (values.fieldDaysTarget > 0) {
+    parts.push(`${formatNumber(values.fieldDaysTarget)} ngày đi thị trường`);
+  }
+  if (values.routeCompletionTarget > 0) {
+    parts.push(`${formatNumber(values.routeCompletionTarget)}% hoàn thành tuyến`);
+  }
+  if (values.salesKgTarget > 0) {
+    parts.push(`${formatNumber(values.salesKgTarget)} kg Thực bán`);
+  }
+  return parts.join(', ');
 }
 
 /**
@@ -77,6 +102,8 @@ export async function submitSalesTarget(
   const values = {
     visitCountTarget: input.visitCountTarget,
     dealerCoverageTarget: input.dealerCoverageTarget,
+    fieldDaysTarget: input.fieldDaysTarget,
+    routeCompletionTarget: input.routeCompletionTarget,
     salesKgTarget: input.salesKgTarget,
     note: input.note,
   };
@@ -91,6 +118,8 @@ export async function submitSalesTarget(
             id: true,
             visitCountTarget: true,
             dealerCoverageTarget: true,
+            fieldDaysTarget: true,
+            routeCompletionTarget: true,
             salesKgTarget: true,
             note: true,
           },
@@ -136,6 +165,8 @@ export async function submitSalesTarget(
                 month: formatMonthLabel(input.month),
                 visitCountTarget: existing.visitCountTarget,
                 dealerCoverageTarget: existing.dealerCoverageTarget,
+                fieldDaysTarget: existing.fieldDaysTarget,
+                routeCompletionTarget: existing.routeCompletionTarget,
                 salesKgTarget: existing.salesKgTarget,
                 note: existing.note || null,
               }
@@ -144,6 +175,8 @@ export async function submitSalesTarget(
             month: formatMonthLabel(input.month),
             visitCountTarget: values.visitCountTarget,
             dealerCoverageTarget: values.dealerCoverageTarget,
+            fieldDaysTarget: values.fieldDaysTarget,
+            routeCompletionTarget: values.routeCompletionTarget,
             salesKgTarget: values.salesKgTarget,
             note: values.note || null,
           },
@@ -161,26 +194,92 @@ export async function submitSalesTarget(
 
 // ---------- Kết quả thực tế ----------
 
-/** Lượt ghé thăm là số check-in; số đại lý được ghé là số đại lý khác nhau đã check-in trong tháng. */
+const VN_OFFSET_MS = 7 * 3_600_000;
+const DAY_MS = 86_400_000;
+
+function vnDay(date: Date): string {
+  return new Date(date.getTime() + VN_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+function shiftIso(day: string, delta: number): string {
+  return new Date(Date.parse(`${day}T00:00:00Z`) + delta * DAY_MS).toISOString().slice(0, 10);
+}
+
+export const EMPTY_TARGET_PROGRESS: TargetProgress = {
+  visitCount: 0,
+  dealerCoverage: 0,
+  fieldDays: 0,
+  routeCompletionPercent: null,
+};
+
+/**
+ * Kết quả thực tế trong tháng: lượt ghé thăm, số đại lý khác nhau, số ngày đi thị trường (từ bảng gộp
+ * daily_visit_stats + hôm nay) và % hoàn thành tuyến đã duyệt tới hôm nay.
+ */
 export async function progressByUser(
   userIds: readonly string[],
   month: string,
+  now = new Date(),
 ): Promise<Map<string, TargetProgress>> {
   const result = new Map<string, TargetProgress>();
   if (userIds.length === 0) return result;
   const { start, end } = monthBoundsUtc(month);
+  const fromIso = `${month}-01`;
+  const monthEndIso = vnDay(end);
+  const today = vietnamToday(now);
+  const routeEndIso = monthEndIso < today ? monthEndIso : today;
+  const statsToIso = monthEndIso < today ? monthEndIso : shiftIso(today, -1);
+  const includeToday = today >= fromIso && today <= monthEndIso;
   const where: Prisma.CheckInWhereInput = {
     userId: { in: [...userIds] },
     capturedAt: { gte: start, lte: end },
   };
-  const [visits, dealers] = await Promise.all([
+  const [visits, dealers, pastFieldDays, todayUsers, plans] = await Promise.all([
     db.checkIn.groupBy({ by: ['userId'], where, _count: { _all: true } }),
     db.checkIn.groupBy({
       by: ['userId', 'dealerId'],
       where: { ...where, dealerId: { not: null } },
     }),
+    fromIso <= statsToIso
+      ? db.dailyVisitStat.groupBy({
+          by: ['userId', 'day'],
+          where: {
+            userId: { in: [...userIds] },
+            day: {
+              gte: new Date(`${fromIso}T00:00:00Z`),
+              lte: new Date(`${statsToIso}T00:00:00Z`),
+            },
+          },
+        })
+      : Promise.resolve([]),
+    includeToday
+      ? db.checkIn.groupBy({
+          by: ['userId'],
+          where: {
+            userId: { in: [...userIds] },
+            capturedAt: { gte: vietnamDayStart(today), lt: vietnamNextDayStart(today) },
+          },
+        })
+      : Promise.resolve([]),
+    fromIso <= routeEndIso
+      ? db.routePlan.findMany({
+          where: {
+            userId: { in: [...userIds] },
+            approvedRevision: { not: null },
+            periodStart: { gte: shiftIso(fromIso, -6), lte: routeEndIso },
+          },
+          select: {
+            userId: true,
+            approvedRevision: true,
+            stops: {
+              where: { day: { gte: fromIso, lte: routeEndIso } },
+              select: { revision: true, day: true, dealerId: true },
+            },
+          },
+        })
+      : Promise.resolve([]),
   ]);
-  for (const id of userIds) result.set(id, { visitCount: 0, dealerCoverage: 0 });
+  for (const id of userIds) result.set(id, { ...EMPTY_TARGET_PROGRESS });
   for (const row of visits) {
     const entry = result.get(row.userId);
     if (entry) entry.visitCount = row._count._all;
@@ -188,6 +287,56 @@ export async function progressByUser(
   for (const row of dealers) {
     const entry = result.get(row.userId);
     if (entry) entry.dealerCoverage += 1;
+  }
+  const daysByUser = new Map<string, Set<string>>();
+  for (const row of pastFieldDays) {
+    const set = daysByUser.get(row.userId) ?? new Set<string>();
+    set.add(row.day.toISOString().slice(0, 10));
+    daysByUser.set(row.userId, set);
+  }
+  if (includeToday) {
+    for (const row of todayUsers) {
+      const set = daysByUser.get(row.userId) ?? new Set<string>();
+      set.add(today);
+      daysByUser.set(row.userId, set);
+    }
+  }
+  for (const [id, set] of daysByUser) {
+    const entry = result.get(id);
+    if (entry) entry.fieldDays = set.size;
+  }
+
+  const planned = plans.flatMap((plan) =>
+    plan.stops
+      .filter((stop) => stop.revision === plan.approvedRevision)
+      .map((stop) => ({ userId: plan.userId, day: stop.day, dealerId: stop.dealerId })),
+  );
+  if (planned.length > 0) {
+    const routeUserIds = [...new Set(planned.map((stop) => stop.userId))];
+    const routeCheckIns = await db.checkIn.findMany({
+      where: {
+        userId: { in: routeUserIds },
+        dealerId: { not: null },
+        capturedAt: { gte: vietnamDayStart(fromIso), lt: vietnamNextDayStart(routeEndIso) },
+      },
+      select: { userId: true, dealerId: true, capturedAt: true },
+    });
+    const done = new Set(
+      routeCheckIns.map((row) => `${row.userId}|${row.dealerId}|${vnDay(row.capturedAt)}`),
+    );
+    const counts = new Map<string, { planned: number; visited: number }>();
+    for (const stop of planned) {
+      const pair = counts.get(stop.userId) ?? { planned: 0, visited: 0 };
+      pair.planned += 1;
+      if (done.has(`${stop.userId}|${stop.dealerId}|${stop.day}`)) pair.visited += 1;
+      counts.set(stop.userId, pair);
+    }
+    for (const [id, pair] of counts) {
+      const entry = result.get(id);
+      if (entry && pair.planned > 0) {
+        entry.routeCompletionPercent = Math.round((pair.visited / pair.planned) * 100);
+      }
+    }
   }
   return result;
 }
@@ -198,10 +347,14 @@ const TARGET_SELECT = {
   month: true,
   visitCountTarget: true,
   dealerCoverageTarget: true,
+  fieldDaysTarget: true,
+  routeCompletionTarget: true,
   salesKgTarget: true,
   note: true,
   approvedVisitCount: true,
   approvedDealerCoverage: true,
+  approvedFieldDays: true,
+  approvedRouteCompletion: true,
   approvedSalesKg: true,
   approvedAt: true,
 } satisfies Prisma.MonthlySalesTargetSelect;
@@ -213,6 +366,8 @@ function proposedOf(record: TargetRecord): SalesTargetSnapshot {
     month: record.month,
     visitCountTarget: record.visitCountTarget,
     dealerCoverageTarget: record.dealerCoverageTarget,
+    fieldDaysTarget: record.fieldDaysTarget,
+    routeCompletionTarget: record.routeCompletionTarget,
     salesKgTarget: record.salesKgTarget,
     note: record.note,
   };
@@ -223,6 +378,8 @@ function approvedOf(record: TargetRecord): ApprovedTargetValues | null {
   return {
     visitCountTarget: record.approvedVisitCount,
     dealerCoverageTarget: record.approvedDealerCoverage ?? 0,
+    fieldDaysTarget: record.approvedFieldDays ?? 0,
+    routeCompletionTarget: record.approvedRouteCompletion ?? 0,
     salesKgTarget: record.approvedSalesKg ?? 0,
     approvedAt: record.approvedAt.toISOString(),
   };
@@ -268,6 +425,8 @@ export async function readMyTargets(
         month: true,
         visitCountTarget: true,
         dealerCoverageTarget: true,
+        fieldDaysTarget: true,
+        routeCompletionTarget: true,
         note: true,
         assignedBy: { select: { fullName: true } },
       },
@@ -277,7 +436,7 @@ export async function readMyTargets(
   const [requests, progressList] = await Promise.all([
     requestsFor(targets.map((target) => target.id)),
     // Tháng sau chưa có check-in nên không cần đếm.
-    Promise.all(months.slice(1).map((month) => progressByUser([userId], month))),
+    Promise.all(months.slice(1).map((month) => progressByUser([userId], month, now))),
   ]);
   const byMonth = new Map(targets.map((target) => [target.month, target]));
 
@@ -287,8 +446,8 @@ export async function readMyTargets(
       const request = record ? requests.get(record.id) : undefined;
       const progress =
         index === 0
-          ? { visitCount: 0, dealerCoverage: 0 }
-          : (progressList[index - 1]?.get(userId) ?? { visitCount: 0, dealerCoverage: 0 });
+          ? { ...EMPTY_TARGET_PROGRESS }
+          : (progressList[index - 1]?.get(userId) ?? { ...EMPTY_TARGET_PROGRESS });
       const assigned = assignedByMonth.get(month);
       return {
         month,
@@ -298,6 +457,8 @@ export async function readMyTargets(
           ? {
               visitCountTarget: assigned.visitCountTarget,
               dealerCoverageTarget: assigned.dealerCoverageTarget,
+              fieldDaysTarget: assigned.fieldDaysTarget,
+              routeCompletionTarget: assigned.routeCompletionTarget,
               note: assigned.note,
               assignedByName: assigned.assignedBy.fullName,
             }
@@ -376,7 +537,7 @@ export async function listScopeTargets(
         approved: approvedOf(row),
         approvalCode: request?.code ?? null,
         approvalStatus: request?.status ?? null,
-        progress: progress.get(row.userId) ?? { visitCount: 0, dealerCoverage: 0 },
+        progress: progress.get(row.userId) ?? { ...EMPTY_TARGET_PROGRESS },
       };
     }),
     total,
@@ -398,6 +559,6 @@ export async function readTargetApprovalView(
   return {
     proposed: proposedOf(record),
     approved: approvedOf(record),
-    progress: progress.get(record.userId) ?? { visitCount: 0, dealerCoverage: 0 },
+    progress: progress.get(record.userId) ?? { ...EMPTY_TARGET_PROGRESS },
   };
 }

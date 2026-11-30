@@ -41,7 +41,13 @@ function AssignedTarget({
   assigned: NonNullable<MyTargetMonth['assigned']>;
   progress: MyTargetMonth['progress'];
 }) {
-  const rows = [
+  const rows: {
+    label: string;
+    target: number;
+    actual: number | null;
+    unit: string;
+    isRate?: boolean;
+  }[] = [
     {
       label: 'Lượt ghé thăm',
       target: assigned.visitCountTarget,
@@ -54,6 +60,27 @@ function AssignedTarget({
       actual: progress.dealerCoverage,
       unit: 'đại lý',
     },
+    ...(assigned.fieldDaysTarget > 0
+      ? [
+          {
+            label: 'Số ngày đi thị trường',
+            target: assigned.fieldDaysTarget,
+            actual: progress.fieldDays,
+            unit: 'ngày',
+          },
+        ]
+      : []),
+    ...(assigned.routeCompletionTarget > 0
+      ? [
+          {
+            label: 'Tỉ lệ hoàn thành tuyến',
+            target: assigned.routeCompletionTarget,
+            actual: progress.routeCompletionPercent,
+            unit: '%',
+            isRate: true,
+          },
+        ]
+      : []),
   ];
   return (
     <div className="mt-2">
@@ -63,13 +90,20 @@ function AssignedTarget({
       </p>
       <dl className="mt-2 grid gap-3 sm:grid-cols-2">
         {rows.map((row) => {
-          const percent = targetPercent(row.actual, row.target);
+          const percent = row.actual === null ? null : targetPercent(row.actual, row.target);
           return (
             <div key={row.label}>
               <dt className="text-sm text-text-muted">{row.label}</dt>
               <dd className="font-bold">
-                {formatNumber(row.actual)} / {formatNumber(row.target)} {row.unit}
-                {percent !== null ? `, ${percent}%` : ''}
+                {row.actual === null
+                  ? `Chưa có tuyến / ${formatNumber(row.target)}%`
+                  : row.isRate
+                    ? `${formatNumber(row.actual)}% / ${formatNumber(row.target)}%${
+                        row.actual >= row.target ? ', đạt' : ', chưa đạt'
+                      }`
+                    : `${formatNumber(row.actual)} / ${formatNumber(row.target)} ${row.unit}${
+                        percent !== null ? `, ${percent}%` : ''
+                      }`}
               </dd>
               <PercentBar percent={percent} />
             </div>

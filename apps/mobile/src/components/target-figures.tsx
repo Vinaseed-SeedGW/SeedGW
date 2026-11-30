@@ -80,6 +80,8 @@ export function TargetValues({
     approved !== null &&
     (approved.visitCountTarget !== proposed.visitCountTarget ||
       approved.dealerCoverageTarget !== proposed.dealerCoverageTarget ||
+      approved.fieldDaysTarget !== proposed.fieldDaysTarget ||
+      approved.routeCompletionTarget !== proposed.routeCompletionTarget ||
       approved.salesKgTarget !== proposed.salesKgTarget);
   return (
     <View style={styles.values}>
@@ -95,6 +97,22 @@ export function TargetValues({
         target={approved?.dealerCoverageTarget ?? null}
         unit="đại lý"
       />
+      {approved && approved.fieldDaysTarget > 0 ? (
+        <ProgressRow
+          label="Số ngày đi thị trường"
+          actual={progress.fieldDays}
+          target={approved.fieldDaysTarget}
+          unit="ngày"
+        />
+      ) : null}
+      {approved && approved.routeCompletionTarget > 0 ? (
+        <ProgressRow
+          label="Tỉ lệ hoàn thành tuyến"
+          actual={progress.routeCompletionPercent ?? 0}
+          target={approved.routeCompletionTarget}
+          unit="%"
+        />
+      ) : null}
       {FEATURES.sales ? (
         <Text style={styles.muted}>
           Thực bán:{' '}
@@ -106,6 +124,10 @@ export function TargetValues({
           {approved === null ? 'Đề nghị' : 'Bản sửa đề nghị'}:{' '}
           {groupDigits(proposed.visitCountTarget)} lượt,{' '}
           {groupDigits(proposed.dealerCoverageTarget)} đại lý
+          {proposed.fieldDaysTarget > 0 ? `, ${groupDigits(proposed.fieldDaysTarget)} ngày` : ''}
+          {proposed.routeCompletionTarget > 0
+            ? `, ${groupDigits(proposed.routeCompletionTarget)}% tuyến`
+            : ''}
           {FEATURES.sales ? `, ${groupDigits(proposed.salesKgTarget)} kg` : ''}
         </Text>
       ) : null}
@@ -135,6 +157,22 @@ export function AssignedValues({
         target={assigned.dealerCoverageTarget}
         unit="đại lý"
       />
+      {assigned.fieldDaysTarget > 0 ? (
+        <ProgressRow
+          label="Số ngày đi thị trường"
+          actual={progress.fieldDays}
+          target={assigned.fieldDaysTarget}
+          unit="ngày"
+        />
+      ) : null}
+      {assigned.routeCompletionTarget > 0 ? (
+        <ProgressRow
+          label="Tỉ lệ hoàn thành tuyến"
+          actual={progress.routeCompletionPercent ?? 0}
+          target={assigned.routeCompletionTarget}
+          unit="%"
+        />
+      ) : null}
       <Text style={styles.muted}>
         {`Chỉ tiêu được giao bởi ${assigned.assignedByName}${assigned.note ? `. ${assigned.note}` : ''}`}
       </Text>

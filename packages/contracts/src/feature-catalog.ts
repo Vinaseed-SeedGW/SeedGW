@@ -148,14 +148,15 @@ export function getSystemFeatures(): readonly SystemFeatureItem[] {
     {
       id: 'sales-targets',
       code: 'K3, K3a',
-      name: 'Chỉ tiêu tháng (lượt ghé thăm và đại lý được ghé)',
+      name: 'Chỉ tiêu tháng (lượt, đại lý, ngày đi thị trường, % tuyến)',
       area: 'SALES',
       status: flagStatus('salesTargets'),
       platform: 'BOTH',
       summary:
-        'Giao chỉ tiêu tháng cho đơn vị, nhân viên (nhập tay hoặc Excel) hoặc nhân viên tự đăng ký duyệt. Chỉ tiêu Thực bán đang ẩn riêng.',
+        'Giao chỉ tiêu tháng cho đơn vị, nhân viên (nhập tay hoặc Excel) hoặc nhân viên tự đăng ký duyệt: lượt ghé thăm, số đại lý được ghé, số ngày đi thị trường và tỉ lệ hoàn thành tuyến (%).',
       href: FEATURES.salesTargets ? '/kinh-doanh/chi-tieu' : undefined,
       flagKey: 'salesTargets',
+      note: 'Đã bổ sung chỉ tiêu số ngày đi thị trường và % hoàn thành tuyến ngày 30/11/2026.',
     },
     {
       id: 'dealers-web-proposals',

@@ -292,6 +292,19 @@ async function DashboardBody({
                 ? `${formatNumber(data.routes.visited)} trên ${formatNumber(data.routes.planned)} điểm trong tuyến đã duyệt`
                 : 'Không có tuyến đã duyệt trong kỳ'
             }
+            extra={
+              data.target && data.target.routeCompletionTarget > 0 ? (
+                <span className="text-sm text-text-muted">
+                  Chỉ tiêu {formatNumber(data.target.routeCompletionTarget)}%
+                  {data.routes.planned > 0
+                    ? Math.round((data.routes.visited / data.routes.planned) * 100) >=
+                      data.target.routeCompletionTarget
+                      ? ', đạt chỉ tiêu'
+                      : ', chưa đạt'
+                    : ''}
+                </span>
+              ) : null
+            }
           />
           <Kpi
             href={dealerHref(input, {})}
@@ -398,10 +411,22 @@ function DisciplineSection({ input, data }: { input: DashboardInput; data: Dashb
               ? 'Chưa có'
               : `${formatDecimal(discipline.visitsPerFieldDay)} lượt/ngày`
           }
+          progress={
+            data.target && data.target.fieldDaysTarget > 0 && discipline.avgDaysPerStaff !== null
+              ? ratioPercent(discipline.avgDaysPerStaff, data.target.fieldDaysTarget)
+              : null
+          }
           note={
             discipline.avgDaysPerStaff === null
               ? `Kỳ có ${formatNumber(discipline.workdaysInPeriod)} ngày làm việc`
               : `TB ${formatDecimal(discipline.avgDaysPerStaff)} trên ${formatNumber(discipline.workdaysInPeriod)} ngày làm việc (${formatNumber(discipline.activeStaff)} nhân viên)`
+          }
+          extra={
+            data.target && data.target.fieldDaysTarget > 0 ? (
+              <span className="text-sm text-text-muted">
+                Chỉ tiêu {formatNumber(data.target.fieldDaysTarget)} ngày đi thị trường
+              </span>
+            ) : null
           }
         />
         <Kpi
@@ -779,6 +804,20 @@ function TargetSummary({ data, byArea }: { data: DashboardResult; byArea: boolea
             {formatNumber(data.target.visitCountTarget)} lượt,{' '}
             {formatNumber(data.target.dealerCoverageTarget)} đại lý
           </span>
+          {data.target.fieldDaysTarget > 0 || data.target.routeCompletionTarget > 0 ? (
+            <span className="text-sm font-bold text-text">
+              {[
+                data.target.fieldDaysTarget > 0
+                  ? `${formatNumber(data.target.fieldDaysTarget)} ngày đi thị trường`
+                  : null,
+                data.target.routeCompletionTarget > 0
+                  ? `${formatNumber(data.target.routeCompletionTarget)}% hoàn thành tuyến`
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(', ')}
+            </span>
+          ) : null}
           <span className="text-sm text-text-muted">
             {TARGET_SOURCE_LABEL[data.target.source]},{' '}
             {data.target.months.map((month) => formatMonthLabel(month)).join(', ')}

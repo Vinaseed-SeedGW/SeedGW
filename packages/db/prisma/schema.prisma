@@ -716,14 +716,18 @@ model MonthlySalesTarget {
   orgUnitId              String?   @map("org_unit_id") @db.Uuid
   orgUnit                OrgUnit?  @relation(fields: [orgUnitId], references: [id], onDelete: SetNull)
   month                  String
-  visitCountTarget       Int       @map("visit_count_target")
-  dealerCoverageTarget   Int       @map("dealer_coverage_target")
-  salesKgTarget          Float     @default(0) @map("sales_kg_target")
-  note                   String    @default("")
+  visitCountTarget        Int       @map("visit_count_target")
+  dealerCoverageTarget    Int       @map("dealer_coverage_target")
+  fieldDaysTarget         Int       @default(0) @map("field_days_target")
+  routeCompletionTarget   Int       @default(0) @map("route_completion_target")
+  salesKgTarget           Float     @default(0) @map("sales_kg_target")
+  note                    String    @default("")
   // Ban dang hieu luc. Sua chi tieu da duyet thi cac cot tren la ban de nghi, cot approved giu nguyen den khi duyet xong.
-  approvedVisitCount     Int?      @map("approved_visit_count")
-  approvedDealerCoverage Int?      @map("approved_dealer_coverage")
-  approvedSalesKg        Float?    @map("approved_sales_kg")
+  approvedVisitCount      Int?      @map("approved_visit_count")
+  approvedDealerCoverage  Int?      @map("approved_dealer_coverage")
+  approvedFieldDays       Int?      @map("approved_field_days")
+  approvedRouteCompletion Int?      @map("approved_route_completion")
+  approvedSalesKg         Float?    @map("approved_sales_kg")
   approvedAt             DateTime? @map("approved_at")
   createdAt              DateTime  @default(now()) @map("created_at")
   updatedAt              DateTime  @updatedAt @map("updated_at")
@@ -751,8 +755,10 @@ model AssignedSalesTarget {
   orgUnit              OrgUnit?           @relation(fields: [orgUnitId], references: [id], onDelete: Cascade)
   userId               String?            @map("user_id") @db.Uuid
   user                 User?              @relation("target_assignee", fields: [userId], references: [id], onDelete: Cascade)
-  visitCountTarget     Int                @map("visit_count_target")
-  dealerCoverageTarget Int                @map("dealer_coverage_target")
+  visitCountTarget      Int                @map("visit_count_target")
+  dealerCoverageTarget  Int                @map("dealer_coverage_target")
+  fieldDaysTarget       Int                @default(0) @map("field_days_target")
+  routeCompletionTarget Int                @default(0) @map("route_completion_target")
   // Thực bán (kg) dùng khi nối FAST.
   salesKgTarget        Float              @default(0) @map("sales_kg_target")
   note                 String             @default("")

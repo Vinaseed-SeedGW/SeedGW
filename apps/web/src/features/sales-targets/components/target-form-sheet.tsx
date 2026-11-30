@@ -39,6 +39,8 @@ function TargetForm({
       month,
       visitCountTarget: current?.visitCountTarget ?? 0,
       dealerCoverageTarget: current?.dealerCoverageTarget ?? 0,
+      fieldDaysTarget: current?.fieldDaysTarget ?? 0,
+      routeCompletionTarget: current?.routeCompletionTarget ?? 0,
       salesKgTarget: current?.salesKgTarget ?? 0,
       note: current?.note ?? '',
     },
@@ -55,6 +57,20 @@ function TargetForm({
       </Form.Field>
       <Form.Field name="dealerCoverageTarget" label="Số đại lý được ghé">
         <Form.Input type="number" inputMode="numeric" min={1} step={1} />
+      </Form.Field>
+      <Form.Field
+        name="fieldDaysTarget"
+        label="Số ngày đi thị trường trong tháng"
+        hint="Số ngày có ít nhất 1 check-in (0 tới 31). Để 0 nếu chưa đặt chỉ tiêu này."
+      >
+        <Form.Input type="number" inputMode="numeric" min={0} max={31} step={1} />
+      </Form.Field>
+      <Form.Field
+        name="routeCompletionTarget"
+        label="Tỉ lệ hoàn thành tuyến (%)"
+        hint="Ví dụ 85 cho mục tiêu 85% điểm tuyến đã duyệt. Để 0 nếu chưa đặt."
+      >
+        <Form.Input type="number" inputMode="numeric" min={0} max={100} step={1} />
       </Form.Field>
       {/* Thực bán ẩn tới khi nối FAST, giá trị giữ 0. */}
       {FEATURES.sales ? (

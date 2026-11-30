@@ -18,8 +18,18 @@ import {
 } from './target-assignments';
 
 describe('chỉ tiêu hiệu lực', () => {
-  const assigned = { visitCountTarget: 100, dealerCoverageTarget: 40 };
-  const self = { visitCountTarget: 80, dealerCoverageTarget: 30 };
+  const assigned = {
+    visitCountTarget: 100,
+    dealerCoverageTarget: 40,
+    fieldDaysTarget: 20,
+    routeCompletionTarget: 90,
+  };
+  const self = {
+    visitCountTarget: 80,
+    dealerCoverageTarget: 30,
+    fieldDaysTarget: 16,
+    routeCompletionTarget: 80,
+  };
 
   it('nhân viên: chỉ tiêu được giao thay chỉ tiêu tự đăng ký', () => {
     expect(effectiveUserTarget(assigned, self)).toEqual({ ...assigned, source: 'ASSIGNED' });
@@ -27,11 +37,13 @@ describe('chỉ tiêu hiệu lực', () => {
     expect(effectiveUserTarget(null, null)).toBeNull();
   });
 
-  it('đơn vị: chưa giao thì cộng chỉ tiêu nhân viên, bỏ người chưa có', () => {
+  it('đơn vị: chưa giao thì cộng lượt, đại lý và tính trung bình ngày đi thị trường, % tuyến', () => {
     expect(effectiveUnitTarget(assigned, [self])).toEqual({ ...assigned, source: 'ASSIGNED' });
     expect(effectiveUnitTarget(null, [self, null, assigned])).toEqual({
       visitCountTarget: 180,
       dealerCoverageTarget: 70,
+      fieldDaysTarget: 18,
+      routeCompletionTarget: 85,
       source: 'SUM',
     });
     expect(effectiveUnitTarget(null, [null])).toBeNull();

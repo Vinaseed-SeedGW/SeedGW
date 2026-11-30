@@ -8,12 +8,12 @@ import { salesTargetMonth, shiftMonth, currentVnMonth } from './sales-targets';
 export const targetAssigneeKind = z.enum(['UNIT', 'USER']);
 export type TargetAssigneeKind = z.infer<typeof targetAssigneeKind>;
 
-const count = (label: string) =>
+const count = (label: string, max = 1_000_000) =>
   z.coerce
     .number<number>({ error: `Nhập ${label}` })
     .int('Nhập số nguyên')
     .min(0, `${label[0]?.toUpperCase()}${label.slice(1)} từ 0 trở lên`)
-    .max(1_000_000, 'Số quá lớn');
+    .max(max, `Tối đa ${max}`);
 
 export const assignTargetInput = z.object({
   month: salesTargetMonth,
@@ -22,6 +22,8 @@ export const assignTargetInput = z.object({
   assigneeId: z.uuid(),
   visitCountTarget: count('số lượt ghé thăm'),
   dealerCoverageTarget: count('số đại lý được ghé'),
+  fieldDaysTarget: count('số ngày đi thị trường', 31),
+  routeCompletionTarget: count('tỉ lệ hoàn thành tuyến (%)', 100),
   note: z.string().trim().max(500, 'Ghi chú tối đa 500 ký tự'),
 });
 export type AssignTargetInput = z.infer<typeof assignTargetInput>;
@@ -40,6 +42,8 @@ export const assignmentRow = z.object({
       id: z.uuid(),
       visitCountTarget: z.number().int(),
       dealerCoverageTarget: z.number().int(),
+      fieldDaysTarget: z.number().int().nonnegative().default(0),
+      routeCompletionTarget: z.number().int().min(0).max(100).default(0),
       note: z.string(),
       assignedByName: z.string(),
       updatedAt: z.iso.datetime(),
@@ -47,9 +51,19 @@ export const assignmentRow = z.object({
     .nullable(),
   // Chỉ tiêu nhân viên tự đăng ký và đã duyệt, khi chưa được giao.
   selfTarget: z
-    .object({ visitCountTarget: z.number().int(), dealerCoverageTarget: z.number().int() })
+    .object({
+      visitCountTarget: z.number().int(),
+      dealerCoverageTarget: z.number().int(),
+      fieldDaysTarget: z.number().int().nonnegative().default(0),
+      routeCompletionTarget: z.number().int().min(0).max(100).default(0),
+    })
     .nullable(),
-  progress: z.object({ visitCount: z.number().int(), dealerCoverage: z.number().int() }),
+  progress: z.object({
+    visitCount: z.number().int(),
+    dealerCoverage: z.number().int(),
+    fieldDays: z.number().int().nonnegative().default(0),
+    routeCompletionPercent: z.number().int().min(0).max(100).nullable().default(null),
+  }),
 });
 export type AssignmentRow = z.infer<typeof assignmentRow>;
 
@@ -73,7 +87,12 @@ export const assignmentsUrlParams = z.object({
 
 // ---------- Chỉ tiêu hiệu lực ----------
 
-export type TargetValues = { visitCountTarget: number; dealerCoverageTarget: number };
+export type TargetValues = {
+  visitCountTarget: number;
+  dealerCoverageTarget: number;
+  fieldDaysTarget?: number;
+  routeCompletionTarget?: number;
+};
 export type TargetSource = 'ASSIGNED' | 'SELF' | 'SUM';
 
 export const TARGET_SOURCE_LABEL: Record<TargetSource, string> = {
@@ -82,30 +101,52 @@ export const TARGET_SOURCE_LABEL: Record<TargetSource, string> = {
   SUM: 'Tổng chỉ tiêu nhân viên',
 };
 
+function averagePositive(values: readonly number[]): number {
+  const positives = values.filter((value) => value > 0);
+  if (positives.length === 0) return 0;
+  return Math.round(positives.reduce((sum, value) => sum + value, 0) / positives.length);
+}
+
 /** Nhân viên: chỉ tiêu được giao thay chỉ tiêu tự đăng ký. */
 export function effectiveUserTarget(
   assigned: TargetValues | null,
   self: TargetValues | null,
-): (TargetValues & { source: TargetSource }) | null {
-  if (assigned) return { ...assigned, source: 'ASSIGNED' };
-  if (self) return { ...self, source: 'SELF' };
-  return null;
+): (Required<TargetValues> & { source: TargetSource }) | null {
+  const picked = assigned ?? self;
+  if (!picked) return null;
+  return {
+    visitCountTarget: picked.visitCountTarget,
+    dealerCoverageTarget: picked.dealerCoverageTarget,
+    fieldDaysTarget: picked.fieldDaysTarget ?? 0,
+    routeCompletionTarget: picked.routeCompletionTarget ?? 0,
+    source: assigned ? 'ASSIGNED' : 'SELF',
+  };
 }
 
 /**
- * Đơn vị: chỉ tiêu giao cho đơn vị; chưa giao thì cộng chỉ tiêu hiệu lực của nhân viên trong đơn vị. Số đại lý
- * được ghé cộng theo người nên có thể lớn hơn số đại lý khác nhau thực tế khi hai người ghé chung đại lý.
+ * Đơn vị: chỉ tiêu giao cho đơn vị; chưa giao thì cộng lượt và đại lý của nhân viên, còn số ngày đi thị trường
+ * và tỉ lệ hoàn thành tuyến lấy trung bình của các nhân viên có đặt chỉ tiêu (> 0).
  */
 export function effectiveUnitTarget(
   assigned: TargetValues | null,
   members: ReadonlyArray<TargetValues | null>,
-): (TargetValues & { source: TargetSource }) | null {
-  if (assigned) return { ...assigned, source: 'ASSIGNED' };
+): (Required<TargetValues> & { source: TargetSource }) | null {
+  if (assigned) {
+    return {
+      visitCountTarget: assigned.visitCountTarget,
+      dealerCoverageTarget: assigned.dealerCoverageTarget,
+      fieldDaysTarget: assigned.fieldDaysTarget ?? 0,
+      routeCompletionTarget: assigned.routeCompletionTarget ?? 0,
+      source: 'ASSIGNED',
+    };
+  }
   const known = members.filter((value): value is TargetValues => value !== null);
   if (known.length === 0) return null;
   return {
     visitCountTarget: known.reduce((sum, value) => sum + value.visitCountTarget, 0),
     dealerCoverageTarget: known.reduce((sum, value) => sum + value.dealerCoverageTarget, 0),
+    fieldDaysTarget: averagePositive(known.map((value) => value.fieldDaysTarget ?? 0)),
+    routeCompletionTarget: averagePositive(known.map((value) => value.routeCompletionTarget ?? 0)),
     source: 'SUM',
   };
 }
@@ -119,6 +160,8 @@ export const TARGET_IMPORT_COLUMNS = [
   'Tên (để đối chiếu, không bắt buộc)',
   'Lượt ghé thăm',
   'Số đại lý được ghé',
+  'Số ngày đi thị trường (0-31)',
+  'Tỉ lệ hoàn thành tuyến (%)',
   'Ghi chú',
 ] as const;
 

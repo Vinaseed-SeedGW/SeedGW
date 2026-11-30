@@ -611,17 +611,37 @@ async function readTarget(
   const [userAssigned, unitAssigned, selfTargets] = await Promise.all([
     db.assignedSalesTarget.findMany({
       where: { kind: 'USER', userId: { in: ids }, month: { in: months } },
-      select: { userId: true, month: true, visitCountTarget: true, dealerCoverageTarget: true },
+      select: {
+        userId: true,
+        month: true,
+        visitCountTarget: true,
+        dealerCoverageTarget: true,
+        fieldDaysTarget: true,
+        routeCompletionTarget: true,
+      },
     }),
     input.orgUnitId && !input.employeeCode
       ? db.assignedSalesTarget.findMany({
           where: { kind: 'UNIT', orgUnitId: input.orgUnitId, month: { in: months } },
-          select: { month: true, visitCountTarget: true, dealerCoverageTarget: true },
+          select: {
+            month: true,
+            visitCountTarget: true,
+            dealerCoverageTarget: true,
+            fieldDaysTarget: true,
+            routeCompletionTarget: true,
+          },
         })
       : Promise.resolve([]),
     db.monthlySalesTarget.findMany({
       where: { userId: { in: ids }, month: { in: months }, approvedAt: { not: null } },
-      select: { userId: true, month: true, approvedVisitCount: true, approvedDealerCoverage: true },
+      select: {
+        userId: true,
+        month: true,
+        approvedVisitCount: true,
+        approvedDealerCoverage: true,
+        approvedFieldDays: true,
+        approvedRouteCompletion: true,
+      },
     }),
   ]);
   const key = (userId: string | null, month: string) => `${userId ?? ''}|${month}`;
@@ -632,6 +652,8 @@ async function readTarget(
       {
         visitCountTarget: row.approvedVisitCount ?? 0,
         dealerCoverageTarget: row.approvedDealerCoverage ?? 0,
+        fieldDaysTarget: row.approvedFieldDays ?? 0,
+        routeCompletionTarget: row.approvedRouteCompletion ?? 0,
       },
     ]),
   );
@@ -639,6 +661,8 @@ async function readTarget(
 
   let visitCountTarget = 0;
   let dealerCoverageTarget = 0;
+  let fieldDaysTarget = 0;
+  const routeTargets: number[] = [];
   const sources = new Set<TargetSource>();
   for (const month of months) {
     const perUser = ids.map((id) =>
@@ -655,11 +679,24 @@ async function readTarget(
     if (!value) continue;
     visitCountTarget += value.visitCountTarget;
     dealerCoverageTarget += value.dealerCoverageTarget;
+    fieldDaysTarget += value.fieldDaysTarget;
+    if (value.routeCompletionTarget > 0) routeTargets.push(value.routeCompletionTarget);
     sources.add(value.source);
   }
   if (sources.size === 0) return null;
   const source: TargetSource = sources.size === 1 ? ([...sources][0] ?? 'SUM') : 'SUM';
-  return { visitCountTarget, dealerCoverageTarget, source, months };
+  const routeCompletionTarget =
+    routeTargets.length > 0
+      ? Math.round(routeTargets.reduce((sum, value) => sum + value, 0) / routeTargets.length)
+      : 0;
+  return {
+    visitCountTarget,
+    dealerCoverageTarget,
+    fieldDaysTarget,
+    routeCompletionTarget,
+    source,
+    months,
+  };
 }
 
 /** Tỉ lệ hoàn thành tuyến (IA §3.5): điểm trong tuyến đã duyệt tới hôm nay có check-in đúng ngày đúng đại lý. */

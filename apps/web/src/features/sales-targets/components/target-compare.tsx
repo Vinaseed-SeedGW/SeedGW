@@ -13,6 +13,7 @@ type Metric = {
   approved: number | null;
   actual: number | null;
   unit: string;
+  isRate?: boolean;
 };
 
 function metrics(
@@ -20,6 +21,13 @@ function metrics(
   approved: ApprovedTargetValues | null,
   progress: TargetProgress,
 ): Metric[] {
+  const showFieldDays =
+    proposed.fieldDaysTarget > 0 || (approved?.fieldDaysTarget ?? 0) > 0 || progress.fieldDays > 0;
+  const showRoute =
+    proposed.routeCompletionTarget > 0 ||
+    (approved?.routeCompletionTarget ?? 0) > 0 ||
+    progress.routeCompletionPercent !== null;
+
   return [
     {
       label: 'Lượt ghé thăm',
@@ -35,6 +43,29 @@ function metrics(
       actual: progress.dealerCoverage,
       unit: 'đại lý',
     },
+    ...(showFieldDays
+      ? [
+          {
+            label: 'Số ngày đi thị trường',
+            proposed: proposed.fieldDaysTarget,
+            approved: approved ? approved.fieldDaysTarget : null,
+            actual: progress.fieldDays,
+            unit: 'ngày',
+          },
+        ]
+      : []),
+    ...(showRoute
+      ? [
+          {
+            label: 'Tỉ lệ hoàn thành tuyến',
+            proposed: proposed.routeCompletionTarget,
+            approved: approved ? approved.routeCompletionTarget : null,
+            actual: progress.routeCompletionPercent,
+            unit: '%',
+            isRate: true,
+          },
+        ]
+      : []),
     // Thực bán có số khi nối FAST; ẩn tới khi bật FEATURES.sales.
     ...(FEATURES.sales
       ? [
@@ -92,28 +123,40 @@ export function TargetCompare({ view }: Props) {
         <tbody>
           {rows.map((row) => {
             const percent = row.actual === null ? null : targetPercent(row.actual, row.approved);
+            const valueWithUnit = (val: number) =>
+              row.isRate ? `${formatNumber(val)}%` : `${formatNumber(val)} ${row.unit}`;
             return (
               <tr key={row.label} className="border-b border-border">
                 <th scope="row" className="py-2 pr-3 font-normal">
                   {row.label}
                 </th>
                 <td className="py-2 pr-3 font-bold">
-                  {formatNumber(row.proposed)} {row.unit}
+                  {row.proposed > 0 ? valueWithUnit(row.proposed) : 'Không đặt'}
                 </td>
                 <td className="py-2 pr-3">
                   {row.approved === null ? (
                     <span className="text-text-muted">Chưa có</span>
+                  ) : row.approved === 0 ? (
+                    <span className="text-text-muted">Không đặt</span>
                   ) : (
-                    `${formatNumber(row.approved)} ${row.unit}`
+                    valueWithUnit(row.approved)
                   )}
                 </td>
                 <td className="py-2">
                   {row.actual === null ? (
-                    <span className="text-text-muted">Có khi nối FAST</span>
+                    <span className="text-text-muted">
+                      {row.isRate ? 'Chưa có tuyến' : 'Có khi nối FAST'}
+                    </span>
                   ) : (
                     <>
-                      {formatNumber(row.actual)} {row.unit}
-                      {percent !== null ? `, đạt ${formatNumber(percent)}%` : ''}
+                      {valueWithUnit(row.actual)}
+                      {percent !== null
+                        ? row.isRate
+                          ? row.actual >= (row.approved ?? 0)
+                            ? ', đạt chỉ tiêu'
+                            : ', chưa đạt'
+                          : `, đạt ${formatNumber(percent)}%`
+                        : ''}
                       <PercentBar percent={percent} />
                     </>
                   )}

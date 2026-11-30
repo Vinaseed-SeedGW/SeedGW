@@ -206,6 +206,8 @@ export const AUDIT_FIELD_LABEL: Record<string, string> = {
   month: 'Tháng',
   visitCountTarget: 'Chỉ tiêu lượt ghé thăm',
   dealerCoverageTarget: 'Chỉ tiêu số đại lý được ghé',
+  fieldDaysTarget: 'Chỉ tiêu số ngày đi thị trường',
+  routeCompletionTarget: 'Chỉ tiêu tỉ lệ hoàn thành tuyến (%)',
   salesKgTarget: 'Chỉ tiêu Thực bán (kg)',
   approver: 'Người duyệt',
   step: 'Bước',

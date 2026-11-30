@@ -55,6 +55,26 @@ const COLUMNS: ColumnDef<SalesTargetRow>[] = [
         row.original.approved?.dealerCoverageTarget ?? null,
       ),
   },
+  {
+    id: 'fieldDays',
+    header: 'Ngày đi thị trường',
+    meta: { label: 'Ngày đi thị trường', className: SECONDARY_COLUMN },
+    cell: ({ row }) => {
+      const target = row.original.approved?.fieldDaysTarget ?? 0;
+      return progressText(row.original.progress.fieldDays, target > 0 ? target : null);
+    },
+  },
+  {
+    id: 'routeCompletion',
+    header: 'Hoàn thành tuyến',
+    meta: { label: 'Hoàn thành tuyến', className: SECONDARY_COLUMN },
+    cell: ({ row }) => {
+      const actual = row.original.progress.routeCompletionPercent;
+      const target = row.original.approved?.routeCompletionTarget ?? 0;
+      if (actual === null) return target > 0 ? `Chưa có / ${target}%` : 'Chưa có';
+      return target > 0 ? `${actual}% / ${target}%` : `${actual}%`;
+    },
+  },
   ...(FEATURES.sales
     ? [
         {

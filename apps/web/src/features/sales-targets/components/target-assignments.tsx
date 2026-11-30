@@ -41,6 +41,23 @@ function progressText(actual: number, target: number | null): string {
   return `${formatNumber(actual)} / ${formatNumber(target)}${percent !== null ? `, ${percent}%` : ''}`;
 }
 
+function targetSummaryText(values: {
+  visitCountTarget: number;
+  dealerCoverageTarget: number;
+  fieldDaysTarget: number;
+  routeCompletionTarget: number;
+}): string {
+  const parts = [
+    `${formatNumber(values.visitCountTarget)} lượt`,
+    `${formatNumber(values.dealerCoverageTarget)} đại lý`,
+  ];
+  if (values.fieldDaysTarget > 0) parts.push(`${formatNumber(values.fieldDaysTarget)} ngày`);
+  if (values.routeCompletionTarget > 0) {
+    parts.push(`${formatNumber(values.routeCompletionTarget)}% tuyến`);
+  }
+  return parts.join(', ');
+}
+
 function columns(
   editable: boolean,
   onEdit: (editing: Editing) => void,
@@ -69,8 +86,7 @@ function columns(
         if (assignment) {
           return (
             <>
-              {formatNumber(assignment.visitCountTarget)} lượt,{' '}
-              {formatNumber(assignment.dealerCoverageTarget)} đại lý
+              {targetSummaryText(assignment)}
               <span className="block text-sm text-text-muted">
                 Giao bởi {assignment.assignedByName}
                 {assignment.note ? `. ${assignment.note}` : ''}
@@ -81,8 +97,7 @@ function columns(
         if (selfTarget) {
           return (
             <>
-              {formatNumber(selfTarget.visitCountTarget)} lượt,{' '}
-              {formatNumber(selfTarget.dealerCoverageTarget)} đại lý
+              {targetSummaryText(selfTarget)}
               <span className="block text-sm text-text-muted">Tự đăng ký, đã duyệt</span>
             </>
           );
@@ -164,6 +179,9 @@ function AssignSheet({
       visitCountTarget: row.assignment?.visitCountTarget ?? row.selfTarget?.visitCountTarget ?? 0,
       dealerCoverageTarget:
         row.assignment?.dealerCoverageTarget ?? row.selfTarget?.dealerCoverageTarget ?? 0,
+      fieldDaysTarget: row.assignment?.fieldDaysTarget ?? row.selfTarget?.fieldDaysTarget ?? 0,
+      routeCompletionTarget:
+        row.assignment?.routeCompletionTarget ?? row.selfTarget?.routeCompletionTarget ?? 0,
       note: row.assignment?.note ?? '',
     },
   });
@@ -188,6 +206,20 @@ function AssignSheet({
         </Form.Field>
         <Form.Field name="dealerCoverageTarget" label="Số đại lý được ghé">
           <Form.Input type="number" inputMode="numeric" min={0} step={1} />
+        </Form.Field>
+        <Form.Field
+          name="fieldDaysTarget"
+          label="Số ngày đi thị trường trong tháng"
+          hint="Số ngày bình quân có check-in (0 tới 31). Để 0 nếu không giao."
+        >
+          <Form.Input type="number" inputMode="numeric" min={0} max={31} step={1} />
+        </Form.Field>
+        <Form.Field
+          name="routeCompletionTarget"
+          label="Tỉ lệ hoàn thành tuyến (%)"
+          hint="Ví dụ 85 cho mục tiêu 85%. Để 0 nếu không giao."
+        >
+          <Form.Input type="number" inputMode="numeric" min={0} max={100} step={1} />
         </Form.Field>
         <Form.Field name="note" label="Ghi chú (không bắt buộc)">
           <Form.Input maxLength={500} />

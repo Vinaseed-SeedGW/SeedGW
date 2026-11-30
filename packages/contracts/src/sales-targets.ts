@@ -19,6 +19,16 @@ export const upsertSalesTargetInput = z.object({
     .int('Nhập số nguyên')
     .min(1, 'Số đại lý được ghé phải lớn hơn 0')
     .max(10_000, 'Tối đa 10.000 đại lý'),
+  fieldDaysTarget: z.coerce
+    .number<number>({ error: 'Nhập số ngày đi thị trường' })
+    .int('Nhập số nguyên')
+    .min(0, 'Số ngày đi thị trường từ 0 trở lên')
+    .max(31, 'Tối đa 31 ngày trong tháng'),
+  routeCompletionTarget: z.coerce
+    .number<number>({ error: 'Nhập tỉ lệ hoàn thành tuyến (%)' })
+    .int('Nhập số nguyên')
+    .min(0, 'Tỉ lệ hoàn thành tuyến từ 0 trở lên')
+    .max(100, 'Tối đa 100%'),
   salesKgTarget: z.coerce
     .number<number>({ error: 'Nhập sản lượng Thực bán (kg)' })
     .nonnegative('Sản lượng phải từ 0 trở lên')
@@ -31,6 +41,8 @@ export const salesTargetSnapshot = z.object({
   month: salesTargetMonth,
   visitCountTarget: z.number().int().nonnegative(),
   dealerCoverageTarget: z.number().int().nonnegative(),
+  fieldDaysTarget: z.number().int().nonnegative().default(0),
+  routeCompletionTarget: z.number().int().min(0).max(100).default(0),
   salesKgTarget: z.number().nonnegative(),
   note: z.string(),
 });
@@ -40,15 +52,19 @@ export type SalesTargetSnapshot = z.infer<typeof salesTargetSnapshot>;
 export const approvedTargetValues = z.object({
   visitCountTarget: z.number().int().nonnegative(),
   dealerCoverageTarget: z.number().int().nonnegative(),
+  fieldDaysTarget: z.number().int().nonnegative().default(0),
+  routeCompletionTarget: z.number().int().min(0).max(100).default(0),
   salesKgTarget: z.number().nonnegative(),
   approvedAt: z.iso.datetime(),
 });
 export type ApprovedTargetValues = z.infer<typeof approvedTargetValues>;
 
-/** Kết quả thực tế trong tháng, tính từ check-in. Thực bán có khi nối FAST. */
+/** Kết quả thực tế trong tháng, tính từ check-in và tuyến đã duyệt. */
 export const targetProgress = z.object({
   visitCount: z.number().int().nonnegative(),
   dealerCoverage: z.number().int().nonnegative(),
+  fieldDays: z.number().int().nonnegative().default(0),
+  routeCompletionPercent: z.number().int().min(0).max(100).nullable().default(null),
 });
 export type TargetProgress = z.infer<typeof targetProgress>;
 
@@ -72,6 +88,8 @@ export const myTargetMonth = z.object({
     .object({
       visitCountTarget: z.number().int(),
       dealerCoverageTarget: z.number().int(),
+      fieldDaysTarget: z.number().int().nonnegative().default(0),
+      routeCompletionTarget: z.number().int().min(0).max(100).default(0),
       note: z.string(),
       assignedByName: z.string(),
     })
