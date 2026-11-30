@@ -86,6 +86,8 @@ powershell -ExecutionPolicy Bypass -File scripts\cai-lich-dong-bo.ps1
 
 Đổi nhịp: thêm `-Phut 15`. Nhật ký ở `%LOCALAPPDATA%\SeedGW\dong-bo.log`. Chạy tay ngay: `Start-ScheduledTask -TaskName 'SeedGW - Dong bo GitHub'`. Gỡ lịch: `Unregister-ScheduledTask -TaskName 'SeedGW - Dong bo GitHub' -Confirm:$false`.
 
+Máy chủ Windows CDSV2 có lịch riêng cho thư mục triển khai, `deploy/windows-test/dong-bo-git.ps1` (chỉ nhánh `main`, tên lịch `SeedGW dong bo git`). Không cài `scripts\cai-lich-dong-bo.ps1` lên máy chủ.
+
 Lịch không đánh thức máy. Máy tắt hoặc ngủ thì lần bị lỡ chạy ngay khi máy thức và đã đăng nhập. Lần trước chưa xong thì bỏ qua lần sau. Cùng một lỗi chỉ thông báo một lần.
 
 ## Việc cần làm một lần cho hai bản app
