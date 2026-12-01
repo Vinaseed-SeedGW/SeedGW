@@ -12,6 +12,42 @@ import { DomainError } from '@/server/services/domain-error';
 
 // Khoá truy cập ngắn hạn cho app (JWT ký HMAC-SHA256), tự viết để không thêm thư viện.
 export const ACCESS_TOKEN_TTL_SECONDS = 15 * 60;
+// Đệm ánh xạ vai trò -> phạm vi và danh sách quyền (chỉ ~5 vai trò, hiếm đổi); xoá ngay khi sửa ma trận quyền.
+const ROLE_CACHE_TTL_MS = 30_000;
+
+type RoleCapability = { dataScope: DataScope; permissions: readonly string[] };
+let roleCache: { byId: Map<string, RoleCapability>; expiresAt: number } | null = null;
+let pendingRoleRead: Promise<Map<string, RoleCapability>> | null = null;
+
+export function invalidateMobileRoleCache(): void {
+  roleCache = null;
+  pendingRoleRead = null;
+}
+
+async function readRoleCapabilities(): Promise<Map<string, RoleCapability>> {
+  const now = Date.now();
+  if (roleCache && roleCache.expiresAt > now) return roleCache.byId;
+  if (pendingRoleRead) return pendingRoleRead;
+  const loader = db.role
+    .findMany({
+      select: { id: true, dataScope: true, permissions: { select: { code: true } } },
+    })
+    .then((rows) => {
+      const byId = new Map<string, RoleCapability>(
+        rows.map((role) => [
+          role.id,
+          { dataScope: role.dataScope, permissions: role.permissions.map((p) => p.code) },
+        ]),
+      );
+      roleCache = { byId, expiresAt: Date.now() + ROLE_CACHE_TTL_MS };
+      return byId;
+    })
+    .finally(() => {
+      if (pendingRoleRead === loader) pendingRoleRead = null;
+    });
+  pendingRoleRead = loader;
+  return loader;
+}
 
 export type MobileUser = {
   id: string;
@@ -19,6 +55,8 @@ export type MobileUser = {
   fullName: string;
   orgUnitId: string | null;
   deviceId: string;
+  deviceIsRooted?: boolean | null;
+  deviceIntegrityCheckedAt?: Date | null;
   dataScope: DataScope;
   permissions: ReadonlySet<string>;
 };
@@ -89,7 +127,7 @@ export async function requireMobileUser(request: Request): Promise<MobileUser> {
   const claims = token ? verifyAccessToken(token) : null;
   if (!claims) throw new MobileAuthError('SESSION_EXPIRED', 'Phiên đăng nhập đã hết hạn');
 
-  const [user, device] = await Promise.all([
+  const [user, device, rolesById] = await Promise.all([
     db.user.findUnique({
       where: { id: claims.sub },
       select: {
@@ -99,17 +137,14 @@ export async function requireMobileUser(request: Request): Promise<MobileUser> {
         orgUnitId: true,
         isActive: true,
         sessionVersion: true,
-        roles: {
-          select: {
-            role: { select: { dataScope: true, permissions: { select: { code: true } } } },
-          },
-        },
+        roles: { select: { roleId: true } },
       },
     }),
     db.mobileDevice.findUnique({
       where: { id: claims.did },
-      select: { userId: true, status: true },
+      select: { userId: true, status: true, isRooted: true, integrityCheckedAt: true },
     }),
+    readRoleCapabilities(),
   ]);
   if (!user || !user.isActive || user.sessionVersion !== claims.sv) {
     throw new MobileAuthError('SESSION_EXPIRED', 'Phiên đăng nhập đã hết hạn, đăng nhập lại');
@@ -118,14 +153,24 @@ export async function requireMobileUser(request: Request): Promise<MobileUser> {
     throw new MobileAuthError('DEVICE_REVOKED', 'Thiết bị này đã bị thu hồi');
   }
 
+  // Nếu có vai trò mới tạo chưa kịp vào bộ đệm, đọc tươi lại một lần.
+  const activeRolesById = user.roles.some(({ roleId }) => !rolesById.has(roleId))
+    ? (invalidateMobileRoleCache(), await readRoleCapabilities())
+    : rolesById;
+  const resolved = user.roles
+    .map(({ roleId }) => activeRolesById.get(roleId))
+    .filter((entry): entry is RoleCapability => entry !== undefined);
+
   return {
     id: user.id,
     employeeCode: user.employeeCode,
     fullName: user.fullName,
     orgUnitId: user.orgUnitId,
     deviceId: claims.did,
-    dataScope: widestDataScope(user.roles.map(({ role }) => role.dataScope)),
-    permissions: new Set(user.roles.flatMap(({ role }) => role.permissions.map((p) => p.code))),
+    deviceIsRooted: device.isRooted,
+    deviceIntegrityCheckedAt: device.integrityCheckedAt,
+    dataScope: widestDataScope(resolved.map((role) => role.dataScope)),
+    permissions: new Set(resolved.flatMap((role) => role.permissions)),
   };
 }
 

@@ -236,6 +236,7 @@ model UserRole {
   role   Role   @relation(fields: [roleId], references: [id], onDelete: Cascade)
 
   @@id([userId, roleId])
+  @@index([roleId])
   @@map("user_roles")
 }
 
@@ -254,6 +255,8 @@ model MobileRefreshToken {
   createdAt      DateTime     @default(now()) @map("created_at")
 
   @@index([userId])
+  @@index([deviceId])
+  @@index([expiresAt])
   @@map("mobile_refresh_tokens")
 }
 
@@ -340,6 +343,7 @@ model CheckIn {
   @@index([userId, capturedAt(sort: Desc)])
   @@index([orgUnitId, capturedAt(sort: Desc)])
   @@index([capturedAt(sort: Desc)])
+  @@index([updatedAt(sort: Desc)])
   @@index([dealerId, capturedAt(sort: Desc)])
   @@index([customerId, capturedAt(sort: Desc)])
   @@map("check_ins")
@@ -384,6 +388,7 @@ model TrackSession {
   updatedAt DateTime               @updatedAt @map("updated_at")
 
   @@index([userId, startedAt])
+  @@index([startedAt])
   @@map("track_sessions")
 }
 
@@ -454,6 +459,7 @@ model Dealer {
   @@index([parentId])
   @@index([provinceName])
   @@index([status, level, lastVisitedAt])
+  @@index([status, lat, lng])
   @@map("dealers")
 }
 

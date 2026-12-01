@@ -13,6 +13,7 @@ import {
 } from '@seedgw/contracts/roles';
 import { db } from '@seedgw/db/client';
 import type { CurrentUser } from '@/server/auth/current-user';
+import { invalidateMobileRoleCache } from '@/server/auth/mobile';
 import { DomainError } from '@/server/services/domain-error';
 import { isUniqueViolation } from '@/server/services/users';
 
@@ -119,12 +120,14 @@ export async function saveRoleMatrix(
     }
   });
 
+  invalidateMobileRoleCache();
   return planned.map(({ next, code, changes }) => ({ id: next.id, label: code, changes }));
 }
 
 export async function createRole(input: CreateRoleInput): Promise<RoleOutcome> {
   try {
     const created = await db.role.create({ data: input, select: { id: true } });
+    invalidateMobileRoleCache();
     return {
       id: created.id,
       label: input.code,
@@ -160,6 +163,7 @@ export async function deleteRole(id: string): Promise<RoleOutcome> {
   if (count === 0) {
     throw new DomainError('CONFLICT', 'Vai trò còn người dùng, cần gỡ vai trò khỏi họ trước');
   }
+  invalidateMobileRoleCache();
   return {
     id,
     label: role.code,

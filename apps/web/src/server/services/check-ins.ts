@@ -26,6 +26,8 @@ import { readSystemSettings } from './settings';
 
 // Cờ nghi vấn chỉ để quản lý xem, không bao giờ chặn ghi nhận check-in (CLAUDE.md).
 const POOR_ACCURACY_FLAG_M = 100;
+// Chỉ cập nhật thời điểm kiểm tra thiết bị khi trạng thái root đổi hoặc quá 1 giờ để giảm ghi trùng lên mobile_devices.
+const DEVICE_INTEGRITY_REFRESH_MS = 60 * 60_000;
 
 export function checkInFlags(
   input: Pick<CreateCheckInInput, 'isMocked' | 'accuracyM' | 'deviceIntegrity'>,
@@ -116,10 +118,15 @@ export async function saveCheckIn(
 
   // M5: lưu tình trạng máy app báo về để Quản trị thấy ở danh sách thiết bị. App cũ không gửi thì bỏ qua.
   if (input.deviceIntegrity !== 'UNKNOWN') {
-    await db.mobileDevice.update({
-      where: { id: user.deviceId },
-      data: { isRooted: input.deviceIntegrity === 'ROOTED', integrityCheckedAt: new Date() },
-    });
+    const isRooted = input.deviceIntegrity === 'ROOTED';
+    const checkedAt = user.deviceIntegrityCheckedAt;
+    const stale = !checkedAt || Date.now() - checkedAt.getTime() >= DEVICE_INTEGRITY_REFRESH_MS;
+    if (user.deviceIsRooted !== isRooted || stale) {
+      await db.mobileDevice.update({
+        where: { id: user.deviceId },
+        data: { isRooted, integrityCheckedAt: new Date() },
+      });
+    }
   }
 
   // 25/11/2026: đề xuất chờ Quản lý trực tiếp hoặc Lãnh đạo đơn vị duyệt; người có quyền duyệt tự đề xuất

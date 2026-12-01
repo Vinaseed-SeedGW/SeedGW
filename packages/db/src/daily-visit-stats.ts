@@ -41,9 +41,11 @@ export async function recomputeDailyVisitStats(days: readonly string[]): Promise
 
 /** Các ngày có check-in được tạo hoặc sửa từ mốc này (kể cả check-in gửi trễ khi mất mạng). */
 export async function touchedVisitDays(since: Date): Promise<string[]> {
+  // Prisma @updatedAt luôn gán bằng thời điểm tạo lúc INSERT và cập nhật khi UPDATE, nên lọc theo
+  // updated_at dùng thẳng chỉ mục check_ins_updated_at_idx thay vì quét toàn bảng.
   const rows = await db.$queryRaw<Array<{ day: string }>>`
     SELECT DISTINCT to_char((c."captured_at" + interval '7 hours')::date, 'YYYY-MM-DD') AS "day"
     FROM "check_ins" c
-    WHERE c."updated_at" >= ${since} OR c."created_at" >= ${since}`;
+    WHERE c."updated_at" >= ${since}`;
   return rows.map((row) => row.day);
 }

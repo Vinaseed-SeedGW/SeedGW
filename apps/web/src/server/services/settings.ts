@@ -20,6 +20,16 @@ export type SettingOutcome = { id: string; label: string; changes: AuditChanges 
 
 const GENERAL_SETTINGS_KEY = 'general';
 const STALE_FORM_MESSAGE = 'Dữ liệu vừa được người khác sửa, vui lòng tải lại trang';
+// Bộ đệm ngắn trong bộ nhớ cho luồng đọc nghiệp vụ (API app, Dashboard); xoá ngay khi lưu Tham số.
+const SETTINGS_CACHE_TTL_MS = 30_000;
+
+let cachedSettings: { view: SystemSettingsView; expiresAt: number } | null = null;
+let pendingSettingsRead: Promise<SystemSettingsView> | null = null;
+
+export function invalidateSystemSettingsCache(): void {
+  cachedSettings = null;
+  pendingSettingsRead = null;
+}
 
 const SETTING_ROW_SELECT = {
   id: true,
@@ -53,16 +63,46 @@ function readDealerSequenceRow() {
 
 /** Đọc một tham số cho luồng nghiệp vụ; thiếu dòng cài đặt thì dùng giá trị mặc định. */
 export async function readSettingValue<K extends SettingKey>(key: K): Promise<SystemSettings[K]> {
+  const now = Date.now();
+  if (cachedSettings && cachedSettings.expiresAt > now) {
+    return cachedSettings.view.values[key];
+  }
   const row = await db.systemSetting.findUnique({
     where: { key: GENERAL_SETTINGS_KEY },
-    select: { value: true },
+    select: { value: true, updatedAt: true },
   });
-  return resolveSystemSettings(row?.value)[key];
+  const values = resolveSystemSettings(row?.value);
+  if (row) {
+    cachedSettings = {
+      view: { values, updatedAt: row.updatedAt.toISOString() },
+      expiresAt: Date.now() + SETTINGS_CACHE_TTL_MS,
+    };
+  }
+  return values[key];
 }
 
-export async function readSystemSettings(): Promise<SystemSettingsView> {
-  const row = await readGeneralRow();
-  return { values: resolveSystemSettings(row.value), updatedAt: row.updatedAt.toISOString() };
+export async function readSystemSettings(options?: {
+  fresh?: boolean;
+}): Promise<SystemSettingsView> {
+  const now = Date.now();
+  if (!options?.fresh && cachedSettings && cachedSettings.expiresAt > now) {
+    return cachedSettings.view;
+  }
+  if (!options?.fresh && pendingSettingsRead) return pendingSettingsRead;
+  const loader = readGeneralRow()
+    .then((row) => {
+      const view: SystemSettingsView = {
+        values: resolveSystemSettings(row.value),
+        updatedAt: row.updatedAt.toISOString(),
+      };
+      cachedSettings = { view, expiresAt: Date.now() + SETTINGS_CACHE_TTL_MS };
+      return view;
+    })
+    .finally(() => {
+      if (pendingSettingsRead === loader) pendingSettingsRead = null;
+    });
+  if (!options?.fresh) pendingSettingsRead = loader;
+  return loader;
 }
 
 export async function readDealerCodeSequence(): Promise<CodeSequenceView> {
@@ -90,6 +130,7 @@ export async function saveSystemSettings(input: SaveSystemSettingsInput): Promis
     data: { value: next, updatedAt: new Date() },
   });
   if (count === 0) throw new DomainError('CONFLICT', STALE_FORM_MESSAGE);
+  invalidateSystemSettingsCache();
   return outcome;
 }
 
@@ -144,5 +185,6 @@ export async function saveDealerCodeSequence(
     },
   });
   if (count === 0) throw new DomainError('CONFLICT', STALE_FORM_MESSAGE);
+  invalidateSystemSettingsCache();
   return outcome;
 }

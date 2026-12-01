@@ -9,7 +9,7 @@ export async function getSettingsOverview(): Promise<SettingsOverview> {
   assertCan(user, 'admin.setting.read');
 
   const [settings, codeSequence] = await Promise.all([
-    readSystemSettings(),
+    readSystemSettings({ fresh: true }),
     readDealerCodeSequence(),
   ]);
   return { settings, codeSequence };
