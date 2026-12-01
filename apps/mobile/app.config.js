@@ -8,14 +8,23 @@ const VARIANT = process.env.APP_VARIANT === 'production' ? 'production' : 'test'
 const IS_TEST = VARIANT === 'test';
 const TEST_ID_SUFFIX = '.test';
 
+// Tên dự án native (đích Xcode, thư mục ios) lấy từ `name`. Tên có dấu "SeedGW Thử" bị cắt thành đích "SeedGWTh"
+// và làm EAS hỏng ở bước Configure Xcode project (build iOS 01/12/2026), nên `name` để không dấu; tên hiện dưới
+// biểu tượng trên iPhone vẫn có dấu nhờ CFBundleDisplayName.
+const TEST_NAME = 'SeedGW Thu';
+const TEST_DISPLAY_NAME = 'SeedGW Thử';
+
 module.exports = ({ config }) => ({
   ...config,
-  name: IS_TEST ? 'SeedGW Thử' : config.name,
+  name: IS_TEST ? TEST_NAME : config.name,
   ios: {
     ...config.ios,
     bundleIdentifier: IS_TEST
       ? `${config.ios.bundleIdentifier}${TEST_ID_SUFFIX}`
       : config.ios.bundleIdentifier,
+    ...(IS_TEST
+      ? { infoPlist: { ...config.ios.infoPlist, CFBundleDisplayName: TEST_DISPLAY_NAME } }
+      : {}),
   },
   android: {
     ...config.android,
