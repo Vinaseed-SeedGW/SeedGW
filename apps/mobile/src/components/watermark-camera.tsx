@@ -200,9 +200,8 @@ function Viewfinder({ onShot, onClose }: { onShot: (shot: Shot) => void; onClose
   const [error, setError] = useState<string | null>(null);
   const [facing, setFacing] = useState<CameraType>('back');
 
-  // Đổi cam trước/sau thì chờ máy ảnh báo sẵn sàng lại mới cho bấm chụp.
+  // Không đặt lại ready khi đổi cam: máy ảnh không chắc báo sẵn sàng lần nữa, nút chụp sẽ bị khoá luôn.
   function flipCamera() {
-    setReady(false);
     setFacing((value) => (value === 'back' ? 'front' : 'back'));
   }
 
