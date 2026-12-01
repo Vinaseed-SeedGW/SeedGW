@@ -61,9 +61,9 @@ export function App() {
   const needsLogin = serverEnabled() && !session;
 
   return (
-    <SafeAreaView style={styles.root}>
-      <StatusBar barStyle="dark-content" />
-      <View style={styles.body}>
+    <SafeAreaView style={[styles.root, !needsLogin && ready && styles.rootBrand]}>
+      <StatusBar barStyle={ready ? 'light-content' : 'dark-content'} />
+      <View style={[styles.body, !needsLogin && ready && styles.bodyCanvas]}>
         {!ready ? (
           <ActivityIndicator style={styles.loading} color={COLORS.brand} />
         ) : needsLogin ? (
@@ -344,8 +344,10 @@ const OVERLAY_TITLE = {
 } as const;
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: COLORS.surface },
+  root: { flex: 1, backgroundColor: COLORS.brandDark },
+  rootBrand: { backgroundColor: COLORS.brand },
   body: { flex: 1, paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight ?? 0) : 0 },
+  bodyCanvas: { backgroundColor: COLORS.canvas },
   loading: { marginTop: 80 },
-  fill: { flex: 1 },
+  fill: { flex: 1, backgroundColor: COLORS.canvas },
 });

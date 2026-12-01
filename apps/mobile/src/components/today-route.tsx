@@ -9,8 +9,9 @@ import type { DealerChoice } from '../api/dealers';
 import { loadMyRoutes } from '../api/routes';
 import { startOfVnDay } from '../sync/geo';
 import { readLocalHistory } from '../sync/track-db';
-import { COLORS, FONT, SPACE } from '../theme';
+import { COLORS, FONT, RADIUS, SHADOW, SPACE } from '../theme';
 import { Button } from './button';
+import { StatusPill } from './status-pill';
 import { Text } from './text';
 
 const DAY_MS = 86_400_000;
@@ -65,12 +66,20 @@ export function TodayRouteSection({
     : 0;
 
   return (
-    <View style={styles.card}>
-      <Text style={styles.title}>Tuyến hôm nay</Text>
+    <View style={[styles.card, SHADOW.card]}>
+      <View style={styles.head}>
+        <Text style={styles.title}>Tuyến hôm nay</Text>
+        {today ? (
+          <StatusPill
+            tone={done === today.stops.length && today.stops.length > 0 ? 'brand-solid' : 'brand'}
+            label={`${done}/${today.stops.length} điểm`}
+          />
+        ) : null}
+      </View>
       {today ? (
         <>
           <Text style={styles.muted}>
-            {today.label}, đã ghé {done} trên {today.stops.length} điểm
+            {today.label}
             {today.approvalCode ? `, phiếu ${today.approvalCode}` : ''}
           </Text>
           {today.stops.map((stop, index) => {
@@ -127,13 +136,21 @@ export function TodayRouteSection({
 
 const styles = StyleSheet.create({
   card: {
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: 8,
-    padding: SPACE.md,
+    borderRadius: RADIUS.lg,
+    padding: SPACE.lg,
     gap: SPACE.sm,
   },
-  title: { fontSize: 20, fontWeight: FONT.bold, color: COLORS.brand },
+  head: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: SPACE.sm,
+  },
+  title: { fontSize: 17, fontWeight: FONT.bold, color: COLORS.brand },
   stop: {
     flexDirection: 'row',
     flexWrap: 'wrap',

@@ -9,10 +9,11 @@ import {
   type HistoryEntry,
   type HistoryMonth,
 } from '../sync/history';
-import { COLORS, FONT, SPACE } from '../theme';
+import { COLORS, FONT, RADIUS, SHADOW, SPACE } from '../theme';
 import { SUPPORT_FAB_CLEARANCE } from './support-fab';
 import { Button } from './button';
 import { PhotoViewer, type PhotoTarget } from './photo-viewer';
+import { StatusPill } from './status-pill';
 import { Text } from './text';
 
 const WEEKDAYS = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
@@ -110,7 +111,12 @@ export function HistoryTab() {
       >
         {data?.notice ? <Text style={styles.notice}>{data.notice}</Text> : null}
         {!loading && days.length === 0 ? (
-          <Text style={styles.muted}>Chưa có lượt check-in nào trong tháng này.</Text>
+          <View style={[styles.emptyCard, SHADOW.card]}>
+            <Text style={styles.dayTitle}>Chưa có lượt check-in nào</Text>
+            <Text style={styles.muted}>
+              Các lượt check-in trong tháng này sẽ hiện tại đây kèm km và ảnh chụp.
+            </Text>
+          </View>
         ) : null}
         {days.map((day) => (
           <View key={day.dayStart} style={styles.day}>
@@ -154,9 +160,11 @@ function Entry({
 }) {
   const hasPhoto = entry.localPhotoId !== null || entry.remotePhoto;
   return (
-    <View style={styles.entry}>
+    <View style={[styles.entry, SHADOW.card]}>
       <View style={styles.entryHead}>
-        <Text style={styles.time}>{formatVnTime(entry.capturedAt).slice(0, 5)}</Text>
+        <View style={styles.timeBadge}>
+          <Text style={styles.time}>{formatVnTime(entry.capturedAt).slice(0, 5)}</Text>
+        </View>
         <View style={styles.flex}>
           <Text style={styles.place}>
             {entry.placeName || 'Chưa đặt tên'}
@@ -172,16 +180,16 @@ function Entry({
           </Text>
           {entry.note ? <Text style={styles.body}>Ghi chú: {entry.note}</Text> : null}
           {entry.farReason ? <Text style={styles.body}>Lý do xa: {entry.farReason}</Text> : null}
-          <View style={styles.tags}>
-            {entry.status === 'SERVER' ? null : (
-              <Text style={[styles.tag, styles.tagWarning]}>{STATUS_LABEL[entry.status]}</Text>
-            )}
-            {entry.flags.map((flag) => (
-              <Text key={flag} style={[styles.tag, styles.tagWarning]}>
-                {CHECK_IN_FLAG_LABEL[flag]}
-              </Text>
-            ))}
-          </View>
+          {entry.status !== 'SERVER' || entry.flags.length > 0 ? (
+            <View style={styles.tags}>
+              {entry.status === 'SERVER' ? null : (
+                <StatusPill tone="warning" label={STATUS_LABEL[entry.status]} />
+              )}
+              {entry.flags.map((flag) => (
+                <StatusPill key={flag} tone="warning" label={CHECK_IN_FLAG_LABEL[flag]} />
+              ))}
+            </View>
+          ) : null}
         </View>
       </View>
       {hasPhoto ? (
@@ -194,8 +202,8 @@ function Entry({
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
-  flex: { flex: 1 },
+  fill: { flex: 1, backgroundColor: COLORS.canvas },
+  flex: { flex: 1, minWidth: 160 },
   monthBar: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -204,36 +212,53 @@ const styles = StyleSheet.create({
     gap: SPACE.sm,
     paddingHorizontal: SPACE.lg,
     paddingVertical: SPACE.sm,
+    backgroundColor: COLORS.surface,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: COLORS.border,
   },
-  monthTitle: { fontSize: 17, fontWeight: FONT.bold, color: COLORS.text },
+  monthTitle: { fontSize: 17, fontWeight: FONT.bold, color: COLORS.brand },
   navSpacer: { width: 88 },
   content: { padding: SPACE.lg, gap: SPACE.lg, paddingBottom: SUPPORT_FAB_CLEARANCE },
+  emptyCard: {
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: RADIUS.lg,
+    padding: SPACE.xl,
+    gap: SPACE.xs,
+    alignItems: 'center',
+  },
   notice: {
     fontSize: 14,
     color: COLORS.text,
     backgroundColor: COLORS.warningSoft,
-    padding: SPACE.sm,
-    borderRadius: 8,
+    padding: SPACE.md,
+    borderRadius: RADIUS.md,
   },
   day: { gap: SPACE.sm },
   dayHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: SPACE.sm },
   dayTitle: { fontSize: 16, fontWeight: FONT.bold, color: COLORS.brand },
   entry: {
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: 8,
-    padding: SPACE.md,
-    gap: SPACE.xs,
+    borderRadius: RADIUS.lg,
+    padding: SPACE.lg,
+    gap: SPACE.sm,
   },
-  entryHead: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.md },
-  time: { fontSize: 16, fontWeight: FONT.bold, color: COLORS.text, minWidth: 48 },
+  entryHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: SPACE.md },
+  timeBadge: {
+    backgroundColor: COLORS.brandSoft,
+    borderRadius: RADIUS.sm,
+    paddingHorizontal: SPACE.sm,
+    paddingVertical: 4,
+    minWidth: 54,
+    alignItems: 'center',
+  },
+  time: { fontSize: 15, fontWeight: FONT.bold, color: COLORS.brand },
   place: { fontSize: 16, fontWeight: FONT.bold, color: COLORS.text },
-  body: { fontSize: 14, color: COLORS.text },
-  muted: { fontSize: 14, color: COLORS.textMuted },
-  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.xs },
-  tag: { fontSize: 12, paddingHorizontal: SPACE.sm, paddingVertical: 2, borderRadius: 4 },
-  tagWarning: { backgroundColor: COLORS.warningSoft, color: COLORS.text },
+  body: { fontSize: 14, lineHeight: 20, color: COLORS.text },
+  muted: { fontSize: 14, lineHeight: 20, color: COLORS.textMuted },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.xs, marginTop: 4 },
   photoAction: { flexDirection: 'row', justifyContent: 'flex-end' },
 });

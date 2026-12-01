@@ -20,7 +20,13 @@
     "check": "pnpm format:check && pnpm check:glyphs && pnpm check:native && pnpm check:scope && pnpm lint && pnpm typecheck && pnpm test",
     "db:migrate": "pnpm --filter @seedgw/db migrate",
     "db:deploy": "pnpm --filter @seedgw/db deploy:migrations",
-    "db:seed": "pnpm --filter @seedgw/db seed"
+    "db:seed": "pnpm --filter @seedgw/db seed",
+    "app:dang-ky-iphone": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/tai-app-mobile.ps1 -CheDo dang-ky-iphone",
+    "app:build:ios": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/tai-app-mobile.ps1 -CheDo build -NenTang ios -Ban test",
+    "app:build:android": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/tai-app-mobile.ps1 -CheDo build -NenTang android -Ban test",
+    "app:build:all": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/tai-app-mobile.ps1 -CheDo build -NenTang all -Ban test",
+    "app:qr": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/tai-app-mobile.ps1 -CheDo qr -NenTang all -Ban test -MoTrinhDuyet",
+    "app:ota": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/tai-app-mobile.ps1 -CheDo ota -Ban test"
   },
   "devDependencies": {
     "@seedgw/config": "workspace:*",

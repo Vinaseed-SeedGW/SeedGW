@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { LOCATION_CONSENT } from '@seedgw/contracts/consents';
-import { COLORS, FONT, SPACE } from '../theme';
+import { COLORS, FONT, RADIUS, SHADOW, SPACE } from '../theme';
+import { AppHeader } from './app-header';
 import { Button } from './button';
 import { Text } from './text';
 
@@ -33,22 +34,25 @@ export function ConsentScreen({ onAccept, onLogout }: Props) {
 
   return (
     <View style={styles.fill}>
+      <AppHeader title="Đồng ý vị trí" />
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.title}>{LOCATION_CONSENT.title}</Text>
-        <Text style={styles.body}>{LOCATION_CONSENT.intro}</Text>
-        {LOCATION_CONSENT.sections.map((section) => (
-          <View key={section.heading} style={styles.section}>
-            <Text style={styles.heading}>{section.heading}</Text>
-            {section.items.map((item) => (
-              <View key={item} style={styles.item}>
-                <View style={styles.bullet} />
-                <Text style={styles.itemText}>{item}</Text>
-              </View>
-            ))}
-          </View>
-        ))}
+        <View style={[styles.card, SHADOW.card]}>
+          <Text style={styles.title}>{LOCATION_CONSENT.title}</Text>
+          <Text style={styles.body}>{LOCATION_CONSENT.intro}</Text>
+          {LOCATION_CONSENT.sections.map((section) => (
+            <View key={section.heading} style={styles.section}>
+              <Text style={styles.heading}>{section.heading}</Text>
+              {section.items.map((item) => (
+                <View key={item} style={styles.item}>
+                  <View style={styles.bullet} />
+                  <Text style={styles.itemText}>{item}</Text>
+                </View>
+              ))}
+            </View>
+          ))}
+        </View>
       </ScrollView>
-      <View style={styles.controls}>
+      <View style={[styles.controls, SHADOW.bar]}>
         <Button
           label={LOCATION_CONSENT.declineLabel}
           onPress={() => setDeclined(true)}
@@ -61,9 +65,17 @@ export function ConsentScreen({ onAccept, onLogout }: Props) {
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: COLORS.surface },
+  fill: { flex: 1, backgroundColor: COLORS.canvas },
   center: { justifyContent: 'center', padding: SPACE.xl, gap: SPACE.md },
   content: { padding: SPACE.lg, gap: SPACE.md },
+  card: {
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: RADIUS.lg,
+    padding: SPACE.lg,
+    gap: SPACE.md,
+  },
   title: { fontSize: 20, fontWeight: FONT.bold, color: COLORS.brand },
   body: { fontSize: 15, lineHeight: 22, color: COLORS.text },
   section: { gap: SPACE.xs },
@@ -83,6 +95,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: SPACE.md,
     padding: SPACE.lg,
+    backgroundColor: COLORS.surface,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: COLORS.border,
   },

@@ -14,7 +14,7 @@ import {
   type MobileApprovalTab,
 } from '../api/targets';
 import { formatVnDate, formatVnTime } from '../sync/geo';
-import { COLORS, FONT, SPACE } from '../theme';
+import { COLORS, FONT, RADIUS, SHADOW, SPACE } from '../theme';
 import { BackBar } from './back-bar';
 import { ProposalReviewList } from './proposal-review-list';
 import { Button } from './button';
@@ -289,7 +289,7 @@ export function ApprovalsScreen({ onClose }: { onClose: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
+  fill: { flex: 1, backgroundColor: COLORS.canvas },
   content: { padding: SPACE.lg, gap: SPACE.md },
   tabs: {
     flexDirection: 'row',
@@ -297,6 +297,9 @@ const styles = StyleSheet.create({
     gap: SPACE.sm,
     paddingHorizontal: SPACE.lg,
     paddingTop: SPACE.sm,
+    backgroundColor: COLORS.surface,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: COLORS.border,
   },
   tab: {
     minHeight: 44,
@@ -309,11 +312,13 @@ const styles = StyleSheet.create({
   tabText: { fontSize: 15, color: COLORS.textMuted, fontWeight: FONT.bold },
   tabTextActive: { color: COLORS.brand },
   card: {
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: 8,
-    padding: SPACE.md,
+    borderRadius: RADIUS.lg,
+    padding: SPACE.lg,
     gap: SPACE.xs,
+    ...SHADOW.card,
   },
   head: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, flexWrap: 'wrap' },
   code: { fontSize: 16, fontWeight: FONT.bold, color: COLORS.brand },

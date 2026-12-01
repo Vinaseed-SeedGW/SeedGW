@@ -14,11 +14,12 @@ import {
   saveTesterProfile,
   type TesterProfile,
 } from '../sync/track-db';
-import { COLORS, FONT, SPACE } from '../theme';
+import { COLORS, FONT, RADIUS, SHADOW, SPACE } from '../theme';
 import { SUPPORT_FAB_CLEARANCE } from './support-fab';
 import { AppFooter } from './app-footer';
 import { Button } from './button';
 import { cardStyle, InfoRow } from './info-row';
+import { StatusPill } from './status-pill';
 import { Text, TextInput } from './text';
 import type { SyncControl } from './use-sync';
 import type { TrackingControl } from './use-tracking';
@@ -89,27 +90,36 @@ export function MeTab({
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.content}>
-      <View style={styles.card}>
+    <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
+      <View style={[styles.profileHero, SHADOW.hero]}>
         {account ? (
           <>
-            <Text style={styles.name}>{account.user.fullName}</Text>
-            <Text style={styles.muted}>
-              {account.user.employeeCode}
-              {account.user.orgUnitName ? `, ${account.user.orgUnitName}` : ''}
-            </Text>
+            <StatusPill tone="glass" dotTone="olive" label={account.user.employeeCode} />
+            <Text style={styles.heroName}>{account.user.fullName}</Text>
+            {account.user.orgUnitName ? (
+              <Text style={styles.heroMuted}>{account.user.orgUnitName}</Text>
+            ) : null}
           </>
         ) : (
           <>
-            <Text style={styles.name}>Bản thử, chưa đăng nhập</Text>
-            <Text style={styles.muted}>Dữ liệu chỉ nằm trên máy này.</Text>
+            <StatusPill tone="glass" dotTone="warning" label="Bản thử" />
+            <Text style={styles.heroName}>Chưa đăng nhập</Text>
+            <Text style={styles.heroMuted}>Dữ liệu chỉ nằm trên máy này.</Text>
           </>
         )}
       </View>
 
       {approvals ? (
-        <View style={styles.card}>
-          <Text style={styles.section}>Cần duyệt</Text>
+        <View style={[styles.card, SHADOW.card]}>
+          <View style={styles.cardHead}>
+            <Text style={styles.section}>Cần duyệt</Text>
+            <StatusPill
+              tone={approvals.pendingCount > 0 ? 'warning' : 'brand'}
+              label={
+                approvals.pendingCount > 0 ? `${approvals.pendingCount} chờ duyệt` : 'Đã xử lý hết'
+              }
+            />
+          </View>
           <Text style={styles.body}>
             {approvals.pendingCount > 0
               ? `${approvals.pendingCount} phiếu đang chờ bạn duyệt`
@@ -121,8 +131,13 @@ export function MeTab({
         </View>
       ) : null}
 
-      <View style={styles.card}>
-        <Text style={styles.section}>Hỗ trợ</Text>
+      <View style={[styles.card, SHADOW.card]}>
+        <View style={styles.cardHead}>
+          <Text style={styles.section}>Hỗ trợ</Text>
+          {support && support.unreadCount > 0 ? (
+            <StatusPill tone="danger" label={`${support.unreadCount} trả lời mới`} />
+          ) : null}
+        </View>
         {support ? (
           <>
             <Text style={styles.body}>
@@ -148,8 +163,16 @@ export function MeTab({
       </View>
 
       {notifications ? (
-        <View style={styles.card}>
-          <Text style={styles.section}>Thông báo</Text>
+        <View style={[styles.card, SHADOW.card]}>
+          <View style={styles.cardHead}>
+            <Text style={styles.section}>Thông báo</Text>
+            {notifications.state ? (
+              <StatusPill
+                tone={notifications.state === 'GRANTED' ? 'brand' : 'warning'}
+                label={notifications.state === 'GRANTED' ? 'Đang bật' : 'Chưa bật'}
+              />
+            ) : null}
+          </View>
           {notifications.state ? (
             <Text style={styles.body}>{PUSH_LABEL[notifications.state]}</Text>
           ) : null}
@@ -168,8 +191,20 @@ export function MeTab({
         </View>
       ) : null}
 
-      <View style={styles.card}>
-        <Text style={styles.section}>Quyền vị trí</Text>
+      <View style={[styles.card, SHADOW.card]}>
+        <View style={styles.cardHead}>
+          <Text style={styles.section}>Quyền vị trí</Text>
+          <StatusPill
+            tone={state.permission === 'ALWAYS' ? 'brand' : 'warning'}
+            label={
+              state.permission === 'ALWAYS'
+                ? 'Luôn cho phép'
+                : state.permission === 'WHEN_IN_USE'
+                  ? 'Khi dùng app'
+                  : 'Chưa cấp'
+            }
+          />
+        </View>
         <Text style={styles.body}>{PERMISSION_LABEL[state.permission]}</Text>
         {state.permission === 'ALWAYS' ? null : (
           <Text style={styles.muted}>
@@ -311,27 +346,53 @@ function ClearTestData() {
 }
 
 const styles = StyleSheet.create({
+  scroll: { flex: 1, backgroundColor: COLORS.canvas },
   content: { padding: SPACE.lg, gap: SPACE.md, paddingBottom: SUPPORT_FAB_CLEARANCE },
-  card: {
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 8,
-    padding: SPACE.md,
+  profileHero: {
+    backgroundColor: COLORS.brand,
+    borderRadius: RADIUS.xl,
+    padding: SPACE.lg,
     gap: SPACE.xs,
   },
+  heroName: { fontSize: 20, fontWeight: FONT.bold, color: COLORS.onBrand, marginTop: 4 },
+  heroMuted: { fontSize: 14, color: COLORS.onBrandMuted },
+  card: {
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: RADIUS.lg,
+    padding: SPACE.lg,
+    gap: SPACE.sm,
+  },
+  cardHead: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: SPACE.sm,
+  },
   name: { fontSize: 18, fontWeight: FONT.bold, color: COLORS.text },
-  section: { fontSize: 16, fontWeight: FONT.bold, color: COLORS.text },
-  body: { fontSize: 15, color: COLORS.text },
-  muted: { fontSize: 14, color: COLORS.textMuted },
+  section: { fontSize: 16, fontWeight: FONT.bold, color: COLORS.brand },
+  body: { fontSize: 15, lineHeight: 21, color: COLORS.text },
+  muted: { fontSize: 14, lineHeight: 20, color: COLORS.textMuted },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm },
-  link: { minHeight: 44, justifyContent: 'center' },
+  link: {
+    minHeight: 48,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: RADIUS.md,
+    paddingHorizontal: SPACE.lg,
+    justifyContent: 'center',
+  },
   linkText: { fontSize: 15, color: COLORS.brand, fontWeight: FONT.bold },
   field: { paddingVertical: SPACE.sm, gap: SPACE.xs },
   input: {
     minHeight: 44,
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: 8,
+    borderRadius: RADIUS.md,
     paddingHorizontal: SPACE.md,
     fontSize: 16,
     color: COLORS.text,

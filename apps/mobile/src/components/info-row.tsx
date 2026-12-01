@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import { COLORS, SPACE } from '../theme';
+import { COLORS, RADIUS, SHADOW, SPACE } from '../theme';
 import { Text } from './text';
 
 /** Một dòng nhãn và giá trị trong thẻ thông tin. */
@@ -14,10 +14,12 @@ export function InfoRow({ label, value }: { label: string; value: string }) {
 
 export const cardStyle = StyleSheet.create({
   card: {
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: 8,
-    paddingHorizontal: SPACE.md,
+    borderRadius: RADIUS.lg,
+    paddingHorizontal: SPACE.lg,
+    ...SHADOW.card,
   },
 }).card;
 

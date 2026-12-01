@@ -5,10 +5,11 @@ import type { MobileDealerOption } from '@seedgw/contracts/dealers';
 import { searchDealers, type DealerChoice } from '../api/dealers';
 import { formatKm, formatVnDate, formatVnTime, startOfVnDay } from '../sync/geo';
 import { computeDayStats, getOpenSession, readLocalHistory } from '../sync/track-db';
-import { COLORS, FONT, SPACE } from '../theme';
+import { COLORS, FONT, RADIUS, SHADOW, SPACE } from '../theme';
 import { SUPPORT_FAB_CLEARANCE } from './support-fab';
 import { Button } from './button';
 import { distanceText, toChoice } from './dealer-picker';
+import { StatusPill } from './status-pill';
 import { TargetCard } from './target-card';
 import { TodayRouteSection, useMyRoutes } from './today-route';
 import { Text } from './text';
@@ -113,58 +114,74 @@ export function TodayTab({
   const pending = sync?.state.pending;
 
   return (
-    <ScrollView contentContainerStyle={styles.content}>
-      <Text style={styles.date}>{formatVnDate(Date.now())}</Text>
+    <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
+      {/* Khối Hero xanh thương hiệu đồng nhất với Hub trên Web app. */}
+      <View style={[styles.hero, SHADOW.hero]}>
+        <View style={styles.heroTop}>
+          <StatusPill
+            tone="glass"
+            dotTone={state.tracking ? 'olive' : 'warning'}
+            label={state.tracking ? 'Đang ghi hành trình' : 'Chưa ghi hành trình'}
+          />
+          <Text style={styles.heroDate}>{formatVnDate(Date.now())}</Text>
+        </View>
 
-      <View style={styles.actions}>
-        <Button label="Chụp ảnh check-in" onPress={onOpenCamera} />
-        {onOpenRoute ? (
-          <Button label="Đại lý gần tôi" onPress={onOpenRoute} variant="ghost" />
-        ) : null}
-      </View>
-
-      <View style={[styles.status, state.tracking ? styles.statusOn : styles.statusOff]}>
         <View style={styles.statusHead}>
           <View style={styles.statusText}>
-            <Text style={styles.statusTitle}>
-              {state.tracking ? 'Đang ghi hành trình' : 'Chưa ghi hành trình'}
+            <Text style={styles.heroTitle}>Hành trình hôm nay</Text>
+            <Text style={styles.heroSub}>
+              {state.tracking && today.sessionStartedAt !== null
+                ? `Bắt đầu lúc ${formatVnTime(today.sessionStartedAt).slice(0, 5)}. Đừng vuốt tắt app khi đang ghi.`
+                : 'Lượt check-in đầu tiên trong ngày tự bật ghi hành trình.'}
             </Text>
-            {today.sessionStartedAt !== null ? (
-              <Text style={styles.muted}>
-                Bắt đầu lúc {formatVnTime(today.sessionStartedAt).slice(0, 5)}
-              </Text>
-            ) : null}
           </View>
+        </View>
+
+        <View style={styles.figures}>
+          <Figure value={String(today.checkIns)} label="Lượt check-in" />
+          <Figure value={formatKm(today.gpsMeters)} label="Km theo GPS" />
+        </View>
+
+        <View style={styles.actions}>
+          <Button label="Chụp ảnh check-in" onPress={onOpenCamera} variant="onBrand" />
+          {onOpenRoute ? (
+            <Button label="Đại lý gần tôi" onPress={onOpenRoute} variant="onBrandGhost" />
+          ) : null}
           {state.tracking ? (
-            <Button label="Kết thúc ngày" onPress={() => void actions.stop()} variant="ghost" />
+            <Button
+              label="Kết thúc ngày"
+              onPress={() => void actions.stop()}
+              variant="onBrandGhost"
+            />
           ) : (
-            <Button label="Bắt đầu ghi" onPress={() => void actions.start()} variant="ghost" />
+            <Button
+              label="Bắt đầu ghi"
+              onPress={() => void actions.start()}
+              variant="onBrandGhost"
+            />
           )}
         </View>
-        {state.tracking ? (
-          <Text style={styles.muted}>
-            Khoá màn hình hoặc chuyển app thoải mái. Đừng vuốt tắt app, hành trình sẽ bị đứt.
-          </Text>
-        ) : (
-          <Text style={styles.muted}>Lượt check-in đầu tiên trong ngày tự bật ghi hành trình.</Text>
-        )}
-        <View style={styles.figures}>
-          <Figure value={String(today.checkIns)} label="lượt check-in" />
-          <Figure value={formatKm(today.gpsMeters)} label="km theo GPS" />
-        </View>
       </View>
-      {state.message ? <Text style={styles.error}>{state.message}</Text> : null}
+
+      {state.message ? (
+        <View style={styles.errorBox}>
+          <Text style={styles.error}>{state.message}</Text>
+        </View>
+      ) : null}
 
       {showTarget ? <TargetCard refreshKey={refreshKey} /> : null}
 
       {routeStops.length > 0 ? (
         <TodayRouteSection routes={routes} visited={today.visitedDealerIds} onPick={onPickDealer} />
       ) : next ? (
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>Đại lý gần nhất chưa ghé hôm nay</Text>
+        <View style={[styles.card, SHADOW.card]}>
+          <View style={styles.cardHead}>
+            <Text style={styles.cardTitle}>Đại lý gần nhất chưa ghé hôm nay</Text>
+            <StatusPill tone="brand" label={distanceText(next.distanceM)} />
+          </View>
           <Text style={styles.dealerName}>{next.name}</Text>
           <Text style={styles.muted} numberOfLines={2}>
-            {distanceText(next.distanceM)}, {next.address}
+            {next.address}
           </Text>
           <View style={styles.actions}>
             <Button label="Check-in đại lý này" onPress={() => onPickDealer(toChoice(next))} />
@@ -173,20 +190,44 @@ export function TodayTab({
       ) : null}
 
       {sync && pending ? (
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>Gửi lên máy chủ</Text>
+        <View style={[styles.card, SHADOW.card]}>
+          <View style={styles.cardHead}>
+            <Text style={styles.cardTitle}>Gửi lên máy chủ</Text>
+            <StatusPill
+              tone={
+                pending.failedCheckIns > 0
+                  ? 'danger'
+                  : pending.checkIns === 0 && pending.points === 0
+                    ? 'brand'
+                    : 'warning'
+              }
+              label={
+                sync.state.syncing
+                  ? 'Đang gửi'
+                  : pending.failedCheckIns > 0
+                    ? `${pending.failedCheckIns} lỗi`
+                    : pending.checkIns === 0 && pending.points === 0
+                      ? 'Đã gửi hết'
+                      : `Chờ gửi (${pending.checkIns})`
+              }
+            />
+          </View>
           <Text style={styles.body}>
             {sync.state.syncing
-              ? 'Đang gửi lên máy chủ'
+              ? 'Đang gửi dữ liệu lên máy chủ...'
               : pending.checkIns === 0 && pending.points === 0
-                ? 'Đã gửi hết'
+                ? 'Mọi lượt check-in và điểm GPS đã đồng bộ.'
                 : `Chờ gửi: ${pending.checkIns} check-in, ${pending.points} điểm GPS`}
           </Text>
           {pending.failedCheckIns > 0 ? (
             <Text style={styles.error}>{pending.failedCheckIns} check-in máy chủ không nhận.</Text>
           ) : null}
-          {onReportProblem && (pending.failedCheckIns > 0 || sync.state.lastError) ? (
-            <View style={styles.actions}>
+          {sync.state.lastError ? (
+            <Text style={styles.muted}>Lần gửi gần nhất: {sync.state.lastError}</Text>
+          ) : null}
+          <View style={styles.actions}>
+            <Button label="Gửi ngay" onPress={() => void sync.actions.syncNow()} variant="ghost" />
+            {onReportProblem && (pending.failedCheckIns > 0 || sync.state.lastError) ? (
               <Button
                 label="Báo lỗi này"
                 variant="ghost"
@@ -204,13 +245,7 @@ export function TodayTab({
                   )
                 }
               />
-            </View>
-          ) : null}
-          {sync.state.lastError ? (
-            <Text style={styles.muted}>Lần gửi gần nhất: {sync.state.lastError}</Text>
-          ) : null}
-          <View style={styles.actions}>
-            <Button label="Gửi ngay" onPress={() => void sync.actions.syncNow()} variant="ghost" />
+            ) : null}
           </View>
         </View>
       ) : null}
@@ -222,34 +257,70 @@ function Figure({ value, label }: { value: string; label: string }) {
   return (
     <View style={styles.figure}>
       <Text style={styles.figureValue}>{value}</Text>
-      <Text style={styles.muted}>{label}</Text>
+      <Text style={styles.figureLabel}>{label}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  scroll: { flex: 1, backgroundColor: COLORS.canvas },
   content: { padding: SPACE.lg, gap: SPACE.md, paddingBottom: SUPPORT_FAB_CLEARANCE },
-  date: { fontSize: 15, color: COLORS.textMuted },
+  hero: {
+    backgroundColor: COLORS.brand,
+    borderRadius: RADIUS.xl,
+    padding: SPACE.lg,
+    gap: SPACE.md,
+  },
+  heroTop: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: SPACE.sm,
+  },
+  heroDate: { fontSize: 13, fontWeight: FONT.bold, color: COLORS.onBrandMuted },
+  heroTitle: { fontSize: 22, fontWeight: FONT.bold, color: COLORS.onBrand },
+  heroSub: { fontSize: 14, lineHeight: 20, color: COLORS.onBrandMuted },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm },
-  status: { borderRadius: 8, padding: SPACE.md, gap: SPACE.sm },
-  statusOn: { backgroundColor: COLORS.brandSoft },
-  statusOff: { backgroundColor: COLORS.surfaceSubtle },
   statusHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: SPACE.sm },
-  statusText: { flex: 1, minWidth: 160, gap: 2 },
-  statusTitle: { fontSize: 17, fontWeight: FONT.bold, color: COLORS.text },
-  figures: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.lg },
-  figure: { gap: 0 },
-  figureValue: { fontSize: 22, fontWeight: FONT.bold, color: COLORS.brand },
+  statusText: { flex: 1, minWidth: 160, gap: 4 },
+  figures: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm },
+  figure: {
+    flex: 1,
+    minWidth: 128,
+    backgroundColor: COLORS.glassBg,
+    borderWidth: 1,
+    borderColor: COLORS.glassBorder,
+    borderRadius: RADIUS.md,
+    paddingHorizontal: SPACE.md,
+    paddingVertical: SPACE.sm,
+    gap: 2,
+  },
+  figureValue: { fontSize: 24, fontWeight: FONT.bold, color: COLORS.onBrand },
+  figureLabel: { fontSize: 13, color: COLORS.onBrandMuted },
   card: {
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: 8,
-    padding: SPACE.md,
-    gap: SPACE.xs,
+    borderRadius: RADIUS.lg,
+    padding: SPACE.lg,
+    gap: SPACE.sm,
   },
-  cardTitle: { fontSize: 14, color: COLORS.textMuted },
+  cardHead: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: SPACE.sm,
+  },
+  cardTitle: { fontSize: 14, fontWeight: FONT.bold, color: COLORS.brand },
   dealerName: { fontSize: 17, fontWeight: FONT.bold, color: COLORS.text },
-  body: { fontSize: 15, color: COLORS.text },
-  muted: { fontSize: 14, color: COLORS.textMuted },
-  error: { fontSize: 14, color: COLORS.danger },
+  body: { fontSize: 15, lineHeight: 21, color: COLORS.text },
+  muted: { fontSize: 14, lineHeight: 20, color: COLORS.textMuted },
+  errorBox: {
+    backgroundColor: COLORS.dangerSoft,
+    borderRadius: RADIUS.md,
+    padding: SPACE.md,
+  },
+  error: { fontSize: 14, fontWeight: FONT.bold, color: COLORS.danger },
 });

@@ -2,7 +2,7 @@ import { Image, Pressable, StyleSheet, View, type ImageSourcePropType } from 're
 import tabHistory from '../../assets/images/tab-history.png';
 import tabMe from '../../assets/images/tab-me.png';
 import tabToday from '../../assets/images/tab-today.png';
-import { COLORS, FONT, FONT_SCALE, SPACE } from '../theme';
+import { COLORS, FONT, FONT_SCALE, RADIUS, SHADOW, SPACE } from '../theme';
 import { Text } from './text';
 
 // App tinh gọn (25/11/2026): 3 tab, tuyến hôm nay và Đại lý gần tôi nằm trong tab Hôm nay.
@@ -14,7 +14,6 @@ export const TABS: { key: TabKey; label: string; icon: ImageSourcePropType }[] =
   { key: 'me', label: 'Tôi', icon: tabMe },
 ];
 
-/** 3 tab ở đáy màn hình. Icon vẽ màu đen, tô lại theo tab đang chọn. */
 /** Số đỏ trên tab, ví dụ tab Tôi khi có trả lời Hỗ trợ chưa đọc (T3). */
 export type TabBadges = Partial<Record<TabKey, number>>;
 
@@ -28,7 +27,7 @@ export function TabBar({
   badges: TabBadges;
 }) {
   return (
-    <View style={styles.bar} accessibilityRole="tablist">
+    <View style={[styles.bar, SHADOW.bar]} accessibilityRole="tablist">
       {TABS.map((tab) => {
         const selected = tab.key === active;
         const color = selected ? COLORS.brand : COLORS.textMuted;
@@ -42,7 +41,7 @@ export function TabBar({
             onPress={() => onChange(tab.key)}
             style={({ pressed }) => [styles.tab, pressed && styles.pressed]}
           >
-            <View>
+            <View style={[styles.iconWrap, selected && styles.iconWrapSelected]}>
               <Image source={tab.icon} style={[styles.icon, { tintColor: color }]} />
               {badge > 0 ? (
                 <Text style={styles.badge} maxFontSizeMultiplier={FONT_SCALE.badge}>
@@ -70,23 +69,36 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: COLORS.border,
     backgroundColor: COLORS.surface,
+    paddingHorizontal: SPACE.sm,
+    paddingVertical: SPACE.xs,
   },
   tab: {
     flex: 1,
-    minHeight: 56,
+    minHeight: 58,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 2,
+    gap: 3,
     paddingVertical: SPACE.xs,
+    borderRadius: RADIUS.md,
   },
-  pressed: { backgroundColor: COLORS.brandSoft },
-  icon: { width: 24, height: 24 },
+  pressed: { backgroundColor: COLORS.surfaceSubtle },
+  iconWrap: {
+    paddingHorizontal: SPACE.lg,
+    paddingVertical: 4,
+    borderRadius: RADIUS.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  iconWrapSelected: {
+    backgroundColor: COLORS.brandSoft,
+  },
+  icon: { width: 22, height: 22 },
   label: { fontSize: 12 },
   labelSelected: { fontWeight: FONT.bold },
   badge: {
     position: 'absolute',
-    top: -4,
-    right: -10,
+    top: -2,
+    right: 6,
     minWidth: 18,
     paddingHorizontal: 4,
     borderRadius: 9,

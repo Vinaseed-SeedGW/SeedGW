@@ -8,7 +8,7 @@ import {
 } from '@seedgw/contracts/consents';
 import { loadConsentRecords } from '../api/consent';
 import { formatVnDate, formatVnTime } from '../sync/geo';
-import { COLORS, FONT, SPACE } from '../theme';
+import { COLORS, FONT, RADIUS, SHADOW, SPACE } from '../theme';
 import { BackBar } from './back-bar';
 import { Button } from './button';
 import { Text } from './text';
@@ -133,14 +133,16 @@ export function ConsentRecordsScreen({ onClose }: { onClose: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
+  fill: { flex: 1, backgroundColor: COLORS.canvas },
   content: { padding: SPACE.lg, gap: SPACE.md },
   card: {
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: 8,
-    padding: SPACE.md,
+    borderRadius: RADIUS.lg,
+    padding: SPACE.lg,
     gap: SPACE.xs,
+    ...SHADOW.card,
   },
   title: { fontSize: 16, fontWeight: FONT.bold, color: COLORS.brand },
   section: { fontSize: 15, fontWeight: FONT.bold, color: COLORS.text, marginTop: SPACE.sm },

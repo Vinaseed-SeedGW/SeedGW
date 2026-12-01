@@ -1,16 +1,35 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
-import { Text, TextInput } from './text';
-import { login } from '../api/client';
-import { COLORS, FONT, SPACE } from '../theme';
-import { Button } from './button';
-import { AppFooter } from './app-footer';
+import {
+  Image,
+  ImageBackground,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { APP_NAME } from '@seedgw/config/brand';
+import loginRiceFieldBg from '../../assets/images/login-rice-field-bg.jpg';
+import logoColor from '../../assets/images/logo-color-s.png';
+import { login } from '../api/client';
+import { COLORS, FONT, RADIUS, SHADOW, SPACE } from '../theme';
+import { AppFooter } from './app-footer';
+import { Button } from './button';
+import { StatusPill } from './status-pill';
+import { Text, TextInput } from './text';
 
-// M1: cùng tài khoản web. Máy đầu tiên dùng được ngay, máy thứ hai chờ quản trị duyệt.
+// Logo cỡ L rộng 200 px trên thẻ đăng nhập, giữ đúng tỉ lệ và vùng an toàn >= 1/18 chiều rộng (BRAND.md §1).
+const LOGO_WIDTH = 180;
+const LOGO_HEIGHT = Math.round((LOGO_WIDTH * 307.09) / 1222.02);
+const LOGO_SAFE_AREA = Math.ceil(LOGO_WIDTH / 18);
+
+// M1: cùng tài khoản web. Giao diện đồng nhất trang /login web (nền cánh đồng lúa 16:9 + thẻ nổi).
 export function LoginScreen() {
   const [employeeCode, setEmployeeCode] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [focused, setFocused] = useState<'code' | 'password' | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -28,71 +47,173 @@ export function LoginScreen() {
   }
 
   return (
-    <KeyboardAvoidingView
-      style={styles.fill}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Text style={styles.brand}>{APP_NAME}</Text>
-        <Text style={styles.title}>Đăng nhập</Text>
-        <Text style={styles.muted}>Dùng mã nhân viên và mật khẩu như trên web.</Text>
+    <ImageBackground source={loginRiceFieldBg} resizeMode="cover" style={styles.backdrop}>
+      <View style={styles.scrim}>
+        <KeyboardAvoidingView
+          style={styles.fill}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
+          <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+            <View style={[styles.card, SHADOW.hero]}>
+              <View style={styles.logoWrap}>
+                <Image
+                  source={logoColor}
+                  style={{ width: LOGO_WIDTH, height: LOGO_HEIGHT }}
+                  accessibilityLabel="Vinaseed"
+                  resizeMode="contain"
+                />
+              </View>
 
-        <View style={styles.field}>
-          <Text style={styles.label}>Mã nhân viên</Text>
-          <TextInput
-            value={employeeCode}
-            onChangeText={setEmployeeCode}
-            accessibilityLabel="Mã nhân viên"
-            autoCapitalize="characters"
-            autoCorrect={false}
-            textContentType="username"
-            style={styles.input}
-          />
-        </View>
-        <View style={styles.field}>
-          <Text style={styles.label}>Mật khẩu</Text>
-          <TextInput
-            value={password}
-            onChangeText={setPassword}
-            accessibilityLabel="Mật khẩu"
-            secureTextEntry
-            textContentType="password"
-            onSubmitEditing={() => void submit()}
-            style={styles.input}
-          />
-        </View>
-        {error ? (
-          <Text style={styles.error} accessibilityRole="alert">
-            {error}
-          </Text>
-        ) : null}
-        <Button label={busy ? 'Đang đăng nhập' : 'Đăng nhập'} onPress={() => void submit()} />
-        <Text style={styles.muted}>
-          Mỗi tài khoản dùng trên một điện thoại. Đổi máy thì nhờ quản trị duyệt máy mới ở mục Tài
-          khoản trên web.
-        </Text>
-        <AppFooter />
-      </ScrollView>
-    </KeyboardAvoidingView>
+              <View style={styles.divider} />
+
+              <StatusPill tone="brand" dotTone="olive" label={`Cổng làm việc ${APP_NAME}`} />
+
+              <Text style={styles.title}>Đăng nhập</Text>
+              <Text style={styles.muted}>
+                Hệ thống làm việc nội bộ của Tập đoàn Giống cây trồng Việt Nam. Dùng mã nhân viên và
+                mật khẩu như trên web.
+              </Text>
+
+              <View style={styles.field}>
+                <Text style={styles.label}>Mã nhân viên</Text>
+                <TextInput
+                  value={employeeCode}
+                  onChangeText={setEmployeeCode}
+                  onFocus={() => setFocused('code')}
+                  onBlur={() => setFocused(null)}
+                  placeholder="Ví dụ KD001"
+                  placeholderTextColor={COLORS.textMuted}
+                  accessibilityLabel="Mã nhân viên"
+                  autoCapitalize="characters"
+                  autoCorrect={false}
+                  textContentType="username"
+                  style={[styles.input, focused === 'code' && styles.inputFocused]}
+                />
+              </View>
+
+              <View style={styles.field}>
+                <View style={styles.labelRow}>
+                  <Text style={styles.label}>Mật khẩu</Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                    onPress={() => setShowPassword((value) => !value)}
+                    style={styles.togglePass}
+                  >
+                    <Text style={styles.togglePassText}>
+                      {showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                    </Text>
+                  </Pressable>
+                </View>
+                <TextInput
+                  value={password}
+                  onChangeText={setPassword}
+                  onFocus={() => setFocused('password')}
+                  onBlur={() => setFocused(null)}
+                  placeholder="Nhập mật khẩu"
+                  placeholderTextColor={COLORS.textMuted}
+                  accessibilityLabel="Mật khẩu"
+                  secureTextEntry={!showPassword}
+                  textContentType="password"
+                  onSubmitEditing={() => void submit()}
+                  style={[styles.input, focused === 'password' && styles.inputFocused]}
+                />
+              </View>
+
+              {error ? (
+                <View style={styles.errorBox}>
+                  <Text style={styles.error} accessibilityRole="alert">
+                    {error}
+                  </Text>
+                </View>
+              ) : null}
+
+              <Button
+                label={busy ? 'Đang đăng nhập...' : 'Đăng nhập'}
+                onPress={() => void submit()}
+              />
+
+              <Text style={styles.note}>
+                Nếu quên mật khẩu hoặc gặp vướng mắc khi đăng nhập, vui lòng liên hệ Quản trị đơn vị
+                hoặc Phòng ĐMST&CĐS.
+              </Text>
+            </View>
+
+            <View style={styles.footerWrap}>
+              <AppFooter />
+            </View>
+          </ScrollView>
+        </KeyboardAvoidingView>
+      </View>
+    </ImageBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: COLORS.surface },
-  content: { padding: SPACE.xl, gap: SPACE.md },
-  brand: { fontSize: 18, fontWeight: FONT.bold, color: COLORS.brand, marginTop: SPACE.xl },
-  title: { fontSize: 24, fontWeight: FONT.bold, color: COLORS.text },
-  muted: { fontSize: 14, color: COLORS.textMuted },
+  backdrop: { flex: 1, backgroundColor: COLORS.brandDark },
+  scrim: { flex: 1, backgroundColor: COLORS.loginScrim },
+  fill: { flex: 1 },
+  content: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    padding: SPACE.lg,
+    gap: SPACE.md,
+  },
+  card: {
+    backgroundColor: COLORS.cardTranslucent,
+    borderRadius: RADIUS.xl,
+    borderWidth: 1,
+    borderColor: COLORS.surface,
+    padding: SPACE.xl,
+    gap: SPACE.md,
+  },
+  logoWrap: {
+    alignItems: 'center',
+    padding: LOGO_SAFE_AREA,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: COLORS.border,
+  },
+  title: { fontSize: 24, fontWeight: FONT.bold, color: COLORS.brand },
+  muted: { fontSize: 14, lineHeight: 20, color: COLORS.textMuted },
   field: { gap: SPACE.xs },
-  label: { fontSize: 14, color: COLORS.textMuted },
+  labelRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: SPACE.sm,
+  },
+  label: { fontSize: 14, fontWeight: FONT.bold, color: COLORS.text },
+  togglePass: { minHeight: 32, justifyContent: 'center' },
+  togglePassText: { fontSize: 13, fontWeight: FONT.bold, color: COLORS.brand },
   input: {
     minHeight: 48,
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: 8,
+    borderRadius: RADIUS.md,
     paddingHorizontal: SPACE.md,
     fontSize: 16,
     color: COLORS.text,
   },
-  error: { fontSize: 14, color: COLORS.danger },
+  inputFocused: {
+    borderColor: COLORS.brand,
+    borderWidth: 1.5,
+  },
+  errorBox: {
+    backgroundColor: COLORS.dangerSoft,
+    borderRadius: RADIUS.md,
+    paddingHorizontal: SPACE.md,
+    paddingVertical: SPACE.sm,
+  },
+  error: { fontSize: 14, fontWeight: FONT.bold, color: COLORS.danger },
+  note: { fontSize: 13, lineHeight: 19, color: COLORS.textMuted },
+  footerWrap: {
+    backgroundColor: COLORS.cardTranslucent,
+    borderRadius: RADIUS.lg,
+    paddingHorizontal: SPACE.md,
+    paddingBottom: SPACE.sm,
+  },
 });
