@@ -1,20 +1,16 @@
 import type { UserStatus } from '@seedgw/contracts/users';
-import { cn } from '@seedgw/ui/cn';
+import { StatusBadge, type StatusTone } from '@seedgw/ui/status-badge';
 
 export const USER_STATUS_LABEL: Record<UserStatus, string> = {
   ACTIVE: 'Hoạt động',
   LOCKED: 'Đã khoá',
 };
 
-const STATUS_CLASS: Record<UserStatus, string> = {
-  ACTIVE: 'bg-brand-soft text-brand',
-  LOCKED: 'bg-danger-soft text-danger',
+const STATUS_TONE: Record<UserStatus, StatusTone> = {
+  ACTIVE: 'brand',
+  LOCKED: 'danger',
 };
 
 export function UserStatusBadge({ status }: { status: UserStatus }) {
-  return (
-    <span className={cn('rounded-full px-2 py-0.5 text-xs font-bold', STATUS_CLASS[status])}>
-      {USER_STATUS_LABEL[status]}
-    </span>
-  );
+  return <StatusBadge tone={STATUS_TONE[status]}>{USER_STATUS_LABEL[status]}</StatusBadge>;
 }

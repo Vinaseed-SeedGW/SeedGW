@@ -5,6 +5,7 @@ import { customersUrlParams, type ListCustomersInput } from '@seedgw/contracts/c
 import { PROVINCES } from '@seedgw/contracts/provinces';
 import { provinceSlug, shortProvinceName } from '@seedgw/contracts/regions';
 import { DataTableSkeleton } from '@seedgw/ui/data-table-skeleton';
+import { PageHeader } from '@seedgw/ui/page-header';
 import { CustomersTable } from '@/features/customers/components/customers-table';
 import { can, requirePermission } from '@/server/auth/can';
 import { listCustomerCropFilter, listCustomers } from '@/server/queries/customers';
@@ -25,21 +26,25 @@ export default async function CustomersPage({ searchParams }: PageProps) {
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-brand">Khách hàng</h1>
+      <PageHeader.Root>
+        <PageHeader.Heading>
+          <PageHeader.Title>Khách hàng</PageHeader.Title>
+          <PageHeader.Description>
+            Nông dân và hợp tác xã trong phạm vi bạn phụ trách. Nhân viên chọn khách hàng khi
+            check-in loại Khách hàng trên app.
+          </PageHeader.Description>
+        </PageHeader.Heading>
         {can(user, 'sales.customer.create') ? (
-          <Link
-            href={`${BASE_PATH}/tao-moi`}
-            className="inline-flex h-10 items-center rounded-md bg-brand px-4 font-bold text-primary-foreground hover:bg-brand-hover"
-          >
-            Thêm khách hàng
-          </Link>
+          <PageHeader.Actions>
+            <Link
+              href={`${BASE_PATH}/tao-moi`}
+              className="inline-flex h-9.5 items-center rounded-md bg-brand px-4 font-bold text-primary-foreground hover:bg-brand-hover"
+            >
+              Thêm khách hàng
+            </Link>
+          </PageHeader.Actions>
         ) : null}
-      </div>
-      <p className="mt-1 text-text-muted">
-        Nông dân và hợp tác xã trong phạm vi bạn phụ trách. Nhân viên chọn khách hàng khi check-in
-        loại Khách hàng trên app.
-      </p>
+      </PageHeader.Root>
       <Suspense fallback={<DataTableSkeleton columns={7} rows={8} />}>
         <CustomerResults input={input} />
       </Suspense>

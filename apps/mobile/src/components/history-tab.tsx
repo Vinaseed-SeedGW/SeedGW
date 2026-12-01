@@ -218,7 +218,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   day: { gap: SPACE.sm },
-  dayHead: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm },
+  dayHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: SPACE.sm },
   dayTitle: { fontSize: 16, fontWeight: FONT.bold, color: COLORS.brand },
   entry: {
     borderWidth: 1,
@@ -227,7 +227,7 @@ const styles = StyleSheet.create({
     padding: SPACE.md,
     gap: SPACE.xs,
   },
-  entryHead: { flexDirection: 'row', gap: SPACE.md },
+  entryHead: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.md },
   time: { fontSize: 16, fontWeight: FONT.bold, color: COLORS.text, minWidth: 48 },
   place: { fontSize: 16, fontWeight: FONT.bold, color: COLORS.text },
   body: { fontSize: 14, color: COLORS.text },

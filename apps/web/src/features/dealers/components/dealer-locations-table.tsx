@@ -11,7 +11,14 @@ import {
 import { formatDateTime, formatNumber } from '@seedgw/contracts/format';
 import { ConfirmDialog } from '@seedgw/ui/confirm-dialog';
 import { DataTable, type ColumnDef } from '@seedgw/ui/data-table';
+import { StatusBadge, type StatusTone } from '@seedgw/ui/status-badge';
 import { reviewDealerLocationAction } from '@/server/actions/dealer-locations';
+
+const LOCATION_STATUS_TONE: Record<DealerLocationProposalRow['status'], StatusTone> = {
+  PENDING: 'warning',
+  APPROVED: 'brand',
+  REJECTED: 'danger',
+};
 
 const SECONDARY_COLUMN = 'max-md:hidden';
 const WRAP_COLUMN = 'min-w-56 whitespace-normal!';
@@ -27,11 +34,11 @@ function StreetBadge({ sameStreet }: { sameStreet: boolean | null }) {
     return <span className="block text-sm text-text-muted">Không đủ địa chỉ để so tên phố</span>;
   }
   return (
-    <span
-      className={`mt-1 inline-block rounded-sm px-1.5 text-sm ${sameStreet ? 'bg-brand-soft' : 'bg-warning-soft'}`}
-    >
-      {sameStreet ? 'Cùng phố với địa chỉ đại lý' : 'Khác phố với địa chỉ đại lý'}
-    </span>
+    <div className="mt-1">
+      <StatusBadge tone={sameStreet ? 'brand' : 'warning'}>
+        {sameStreet ? 'Cùng phố với địa chỉ đại lý' : 'Khác phố với địa chỉ đại lý'}
+      </StatusBadge>
+    </div>
   );
 }
 
@@ -143,8 +150,10 @@ function columns(
           meta: { label: 'Kết quả', className: WRAP_COLUMN },
           cell: ({ row }) => (
             <>
-              <span className="font-bold">{DEALER_LOCATION_STATUS_LABEL[row.original.status]}</span>
-              <span className="block text-sm text-text-muted">
+              <StatusBadge tone={LOCATION_STATUS_TONE[row.original.status]}>
+                {DEALER_LOCATION_STATUS_LABEL[row.original.status]}
+              </StatusBadge>
+              <span className="mt-1 block text-sm text-text-muted">
                 {row.original.reviewedByName ?? ''}
                 {row.original.reviewedAt ? `, ${formatDateTime(row.original.reviewedAt)}` : ''}
               </span>

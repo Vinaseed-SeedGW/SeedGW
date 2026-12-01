@@ -11,12 +11,20 @@ import {
 import { DEALER_LEVEL_LABEL } from '@seedgw/contracts/dealers';
 import { formatDateTime, formatNumber } from '@seedgw/contracts/format';
 import { DataTable, type ColumnDef } from '@seedgw/ui/data-table';
+import { StatusBadge, type StatusTone } from '@seedgw/ui/status-badge';
 import {
   ApproveProposalSheet,
   DuplicateList,
   DuplicateProposalDialog,
   RejectProposalDialog,
 } from './dealer-proposal-dialogs';
+
+const PROPOSAL_STATUS_TONE: Record<DealerProposalRow['status'], StatusTone> = {
+  PENDING: 'warning',
+  APPROVED: 'brand',
+  DUPLICATE: 'neutral',
+  REJECTED: 'danger',
+};
 
 const SECONDARY_COLUMN = 'max-md:hidden';
 const WRAP_COLUMN = 'min-w-56 whitespace-normal!';
@@ -59,8 +67,10 @@ function ResultCell({ row, dealerBasePath }: { row: DealerProposalRow; dealerBas
   if (row.status === 'PENDING') {
     return (
       <>
-        <span className="font-bold">{DEALER_PROPOSAL_STATUS_LABEL.PENDING}</span>
-        <span className="block text-sm text-text-muted">
+        <StatusBadge tone={PROPOSAL_STATUS_TONE.PENDING}>
+          {DEALER_PROPOSAL_STATUS_LABEL.PENDING}
+        </StatusBadge>
+        <span className="mt-1 block text-sm text-text-muted">
           {row.currentApproverName
             ? `Người duyệt: ${row.currentApproverName}`
             : 'Chưa có người duyệt, Quản trị hệ thống duyệt thay'}
@@ -70,9 +80,11 @@ function ResultCell({ row, dealerBasePath }: { row: DealerProposalRow; dealerBas
   }
   return (
     <>
-      <span className="font-bold">{DEALER_PROPOSAL_STATUS_LABEL[row.status]}</span>
+      <StatusBadge tone={PROPOSAL_STATUS_TONE[row.status]}>
+        {DEALER_PROPOSAL_STATUS_LABEL[row.status]}
+      </StatusBadge>
       {row.dealer ? (
-        <a href={`${dealerBasePath}/${row.dealer.id}`} className="block text-sm text-brand">
+        <a href={`${dealerBasePath}/${row.dealer.id}`} className="mt-1 block text-sm text-brand">
           {row.dealer.name}
         </a>
       ) : null}

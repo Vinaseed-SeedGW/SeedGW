@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { formatNumber } from '@seedgw/contracts/format';
 import { NOTIFICATION_PAGE_SIZE, notificationsUrlParams } from '@seedgw/contracts/notifications';
+import { PageHeader } from '@seedgw/ui/page-header';
 import { NotificationList } from '@/features/notifications/components/notification-list';
 import { HubLayout } from '@/features/shell/components/hub-layout';
 import { listSearchPages } from '@/features/shell/search-pages';
@@ -24,11 +25,15 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
 
   return (
     <HubLayout userName={user.fullName} searchPages={listSearchPages(user.permissions)}>
-      <h1 className="text-2xl font-bold text-brand">Thông báo</h1>
-      <p className="mt-1 text-text-muted">
-        Thông báo trên app và web, giữ lại để xem sau.{' '}
-        {data.unread > 0 ? `${formatNumber(data.unread)} chưa đọc.` : 'Bạn đã đọc hết.'}
-      </p>
+      <PageHeader.Root>
+        <PageHeader.Heading>
+          <PageHeader.Title>Thông báo</PageHeader.Title>
+          <PageHeader.Description>
+            Thông báo trên app và web, giữ lại để xem sau.{' '}
+            {data.unread > 0 ? `${formatNumber(data.unread)} chưa đọc.` : 'Bạn đã đọc hết.'}
+          </PageHeader.Description>
+        </PageHeader.Heading>
+      </PageHeader.Root>
 
       <nav className="mt-4 flex gap-2" aria-label="Lọc thông báo">
         <Link

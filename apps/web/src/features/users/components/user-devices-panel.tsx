@@ -4,7 +4,14 @@ import { useState } from 'react';
 import { formatDateTime } from '@seedgw/contracts/format';
 import { MOBILE_DEVICE_STATUS_LABEL, type UserDevice } from '@seedgw/contracts/users';
 import { ConfirmDialog } from '@seedgw/ui/confirm-dialog';
+import { StatusBadge, type StatusTone } from '@seedgw/ui/status-badge';
 import { setMobileDeviceStatusAction } from '@/server/actions/users';
+
+const DEVICE_STATUS_TONE: Record<UserDevice['status'], StatusTone> = {
+  ACTIVE: 'brand',
+  PENDING: 'warning',
+  REVOKED: 'neutral',
+};
 
 type DeviceDialog = { device: UserDevice; status: 'ACTIVE' | 'REVOKED' };
 
@@ -21,18 +28,24 @@ export function UserDevicesPanel({ devices }: { devices: UserDevice[] }) {
           {devices.map((device) => (
             <li key={device.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2">
               <div className="min-w-0 flex-1">
-                <p className="font-bold">
-                  {device.name} ({device.platform})
-                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="font-bold">
+                    {device.name} ({device.platform})
+                  </p>
+                  <StatusBadge tone={DEVICE_STATUS_TONE[device.status]}>
+                    {MOBILE_DEVICE_STATUS_LABEL[device.status]}
+                  </StatusBadge>
+                </div>
                 <p className="text-sm text-text-muted">
-                  {MOBILE_DEVICE_STATUS_LABEL[device.status]}, đăng ký{' '}
-                  {formatDateTime(device.createdAt)}
+                  Đăng ký {formatDateTime(device.createdAt)}
                   {device.lastSeenAt ? `, dùng gần nhất ${formatDateTime(device.lastSeenAt)}` : ''}
                 </p>
                 {device.isRooted ? (
-                  <p className="mt-1 inline-block rounded-sm bg-warning-soft px-1.5 text-sm">
-                    Máy đã root hoặc jailbreak: check-in từ máy này được gắn cờ nghi vấn
-                  </p>
+                  <div className="mt-1">
+                    <StatusBadge tone="warning" className="whitespace-normal">
+                      Máy đã root hoặc jailbreak: check-in từ máy này được gắn cờ nghi vấn
+                    </StatusBadge>
+                  </div>
                 ) : null}
               </div>
               {device.status === 'PENDING' ? (

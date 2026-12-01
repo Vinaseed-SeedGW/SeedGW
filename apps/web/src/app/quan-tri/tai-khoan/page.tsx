@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { usersUrlParams, type ListUsersInput } from '@seedgw/contracts/users';
 import { DataTableSkeleton } from '@seedgw/ui/data-table-skeleton';
+import { PageHeader } from '@seedgw/ui/page-header';
 import { Can } from '@/features/auth/components/can';
 import { ManagedUsersTable } from '@/features/users/components/managed-users-table';
 import { UsersExportButton } from '@/features/users/components/users-export-button';
@@ -23,10 +24,12 @@ export default async function AccountsPage({ searchParams }: PageProps) {
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-brand">Tài khoản</h1>
+      <PageHeader.Root>
+        <PageHeader.Heading>
+          <PageHeader.Title>Tài khoản</PageHeader.Title>
+        </PageHeader.Heading>
         <Can permission="admin.user.manage">
-          <div className="flex flex-wrap gap-2">
+          <PageHeader.Actions>
             <Link
               href="/quan-tri/tai-khoan/nhap-excel"
               className="inline-flex h-9.5 items-center rounded-md border border-brand bg-surface px-4 font-bold text-brand hover:bg-brand-soft"
@@ -39,9 +42,9 @@ export default async function AccountsPage({ searchParams }: PageProps) {
             >
               Tạo tài khoản
             </Link>
-          </div>
+          </PageHeader.Actions>
         </Can>
-      </div>
+      </PageHeader.Root>
       {/* Khong dat key theo bo loc de thanh cong cu khong mat focus khi dang go tim kiem. */}
       <Suspense fallback={<DataTableSkeleton columns={7} rows={10} />}>
         <AccountsResults input={input} />

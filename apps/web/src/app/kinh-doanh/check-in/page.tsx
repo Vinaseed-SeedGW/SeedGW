@@ -10,6 +10,7 @@ import {
   type ListCheckInsInput,
 } from '@seedgw/contracts/check-ins';
 import { DataTableSkeleton } from '@seedgw/ui/data-table-skeleton';
+import { PageHeader } from '@seedgw/ui/page-header';
 import { CheckInsTable } from '@/features/check-ins/components/check-ins-table';
 import { DayMapView } from '@/features/check-ins/components/day-map-view';
 import { requirePermission } from '@/server/auth/can';
@@ -35,11 +36,15 @@ export default async function CheckInReportPage({ searchParams }: PageProps) {
 
   return (
     <>
-      <h1 className="text-2xl font-bold text-brand">Check-in</h1>
-      <p className="mt-1 text-text-muted">
-        Các lượt check-in nhân viên gửi từ app, kèm địa chỉ, ảnh, km theo đường đi và theo GPS từ
-        lượt trước, bản đồ hành trình trong ngày. Check-in chỉ làm trên app.
-      </p>
+      <PageHeader.Root>
+        <PageHeader.Heading>
+          <PageHeader.Title>Check-in</PageHeader.Title>
+          <PageHeader.Description>
+            Các lượt check-in nhân viên gửi từ app, kèm địa chỉ, ảnh, km theo đường đi và theo GPS
+            từ lượt trước, bản đồ hành trình trong ngày. Check-in chỉ làm trên app.
+          </PageHeader.Description>
+        </PageHeader.Heading>
+      </PageHeader.Root>
       <nav aria-label="Cách xem" className="mt-4 flex gap-2 border-b border-border">
         {TABS.map((item) => (
           <Link

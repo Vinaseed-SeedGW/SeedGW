@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { supportInboxUrlParams, type ListSupportInboxInput } from '@seedgw/contracts/support';
 import { DataTableSkeleton } from '@seedgw/ui/data-table-skeleton';
+import { PageHeader } from '@seedgw/ui/page-header';
 import { SupportInboxTabs } from '@/features/support/components/support-inbox-tabs';
 import { SupportInboxTable } from '@/features/support/components/support-inbox-table';
 import { SupportLiveRefresh } from '@/features/support/components/support-live-refresh';
@@ -28,12 +29,16 @@ export default async function SupportInboxPage({ searchParams }: PageProps) {
 
   return (
     <>
-      <h1 className="text-2xl font-bold text-brand">Hỗ trợ</h1>
-      <p className="mt-1 max-w-3xl text-text-muted">
-        Yêu cầu hỏi đáp, báo lỗi, góp ý của cán bộ nhân viên. Quản trị đơn vị nhận ở hộp chung của
-        đơn vị, cần thì Chuyển lên Quản trị hệ thống. Danh sách tự cập nhật khi có yêu cầu hoặc trả
-        lời mới.
-      </p>
+      <PageHeader.Root>
+        <PageHeader.Heading>
+          <PageHeader.Title>Hỗ trợ</PageHeader.Title>
+          <PageHeader.Description>
+            Yêu cầu hỏi đáp, báo lỗi, góp ý của cán bộ nhân viên. Quản trị đơn vị nhận ở hộp chung
+            của đơn vị, cần thì Chuyển lên Quản trị hệ thống. Danh sách tự cập nhật khi có yêu cầu
+            hoặc trả lời mới.
+          </PageHeader.Description>
+        </PageHeader.Heading>
+      </PageHeader.Root>
       <SupportInboxTabs active={input.view} />
       <SupportLiveRefresh />
       <Suspense key={JSON.stringify(input)} fallback={<DataTableSkeleton columns={5} rows={6} />}>

@@ -209,9 +209,14 @@ const styles = StyleSheet.create({
     borderBottomColor: COLORS.border,
   },
   pressed: { backgroundColor: COLORS.brandSoft },
-  optionHead: { flexDirection: 'row', justifyContent: 'space-between', gap: SPACE.sm },
+  optionHead: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    gap: SPACE.sm,
+  },
   visited: { fontSize: 13, fontWeight: FONT.bold, color: COLORS.brand },
-  optionName: { flex: 1, fontSize: 15, fontWeight: FONT.bold, color: COLORS.text },
+  optionName: { flex: 1, minWidth: 160, fontSize: 15, fontWeight: FONT.bold, color: COLORS.text },
   distance: { fontSize: 15, fontWeight: FONT.bold, color: COLORS.brand },
   muted: { fontSize: 13, color: COLORS.textMuted },
   selected: {

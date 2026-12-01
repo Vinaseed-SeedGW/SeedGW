@@ -12,6 +12,7 @@ import {
 } from '@seedgw/contracts/consents';
 import { formatDateTime } from '@seedgw/contracts/format';
 import { DataTable, type ColumnDef } from '@seedgw/ui/data-table';
+import { StatusBadge, type StatusTone } from '@seedgw/ui/status-badge';
 import { exportConsentStatusAction } from '@/server/actions/consents-admin';
 
 const STATUS_OPTIONS = [
@@ -20,10 +21,10 @@ const STATUS_OPTIONS = [
   { value: 'chua-tra-loi', label: CONSENT_STATUS_LABEL.NONE },
 ];
 
-const STATUS_CLASS: Record<ConsentStatus, string> = {
-  ACCEPTED: 'bg-brand-soft text-brand',
-  WITHDRAWN: 'bg-danger-soft text-danger',
-  NONE: 'bg-surface-subtle text-text-muted',
+const STATUS_TONE: Record<ConsentStatus, StatusTone> = {
+  ACCEPTED: 'brand',
+  WITHDRAWN: 'danger',
+  NONE: 'neutral',
 };
 
 const COLUMNS: ColumnDef<ConsentStatusRow>[] = [
@@ -49,11 +50,9 @@ const COLUMNS: ColumnDef<ConsentStatusRow>[] = [
     header: 'Tình trạng',
     meta: { label: 'Tình trạng' },
     cell: ({ row }) => (
-      <span
-        className={`inline-block rounded-md px-2 py-0.5 text-sm font-bold whitespace-nowrap ${STATUS_CLASS[row.original.status]}`}
-      >
+      <StatusBadge tone={STATUS_TONE[row.original.status]}>
         {CONSENT_STATUS_LABEL[row.original.status]}
-      </span>
+      </StatusBadge>
     ),
   },
   {

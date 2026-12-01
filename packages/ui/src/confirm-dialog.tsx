@@ -56,7 +56,7 @@ export function ConfirmDialog({
       ref={attachDialog}
       aria-label={title}
       onClose={onClose}
-      className="m-auto w-full max-w-md rounded-md bg-surface p-5 text-text backdrop:bg-(--overlay)"
+      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-md bg-surface p-5 text-text backdrop:bg-(--overlay)"
     >
       <h2 className="text-lg font-bold text-brand">{title}</h2>
       <div className="mt-2">{children}</div>

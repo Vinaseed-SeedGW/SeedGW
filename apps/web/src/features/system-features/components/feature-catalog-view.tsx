@@ -15,6 +15,7 @@ import {
 } from '@seedgw/contracts/feature-catalog';
 import { formatNumber } from '@seedgw/contracts/format';
 import { normalizeSearchText } from '@seedgw/contracts/text';
+import { StatusBadge, type StatusTone } from '@seedgw/ui/status-badge';
 
 type StatusFilter = 'ALL' | FeatureStatus;
 type AreaFilter = 'ALL' | FeatureArea;
@@ -24,10 +25,10 @@ type Props = {
   counts: FeatureSummaryCounts;
 };
 
-const STATUS_BADGE_CLASS: Record<FeatureStatus, string> = {
-  ACTIVE: 'bg-brand-soft text-brand',
-  HIDDEN: 'bg-surface-subtle text-text-muted border border-border',
-  IN_PROGRESS: 'bg-warning-soft text-text',
+const STATUS_TONE: Record<FeatureStatus, StatusTone> = {
+  ACTIVE: 'brand',
+  HIDDEN: 'neutral',
+  IN_PROGRESS: 'warning',
 };
 
 const AREAS: readonly FeatureArea[] = ['SALES', 'ADMIN', 'MOBILE', 'INTEGRATION', 'PLATFORM'];
@@ -154,11 +155,9 @@ export function FeatureCatalogView({ items, counts }: Props) {
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span
-                      className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-bold ${STATUS_BADGE_CLASS[item.status]}`}
-                    >
+                    <StatusBadge tone={STATUS_TONE[item.status]}>
                       {FEATURE_STATUS_LABEL[item.status]}
-                    </span>
+                    </StatusBadge>
                     <span className="rounded-md bg-surface-subtle px-2 py-0.5 text-xs text-text-muted">
                       {FEATURE_PLATFORM_LABEL[item.platform]}
                     </span>

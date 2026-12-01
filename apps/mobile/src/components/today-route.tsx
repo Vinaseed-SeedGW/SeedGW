@@ -136,6 +136,7 @@ const styles = StyleSheet.create({
   title: { fontSize: 20, fontWeight: FONT.bold, color: COLORS.brand },
   stop: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: SPACE.sm,
     paddingVertical: SPACE.xs,
@@ -143,7 +144,7 @@ const styles = StyleSheet.create({
     borderBottomColor: COLORS.border,
   },
   index: { minWidth: 24, fontSize: 15, fontWeight: FONT.bold, color: COLORS.textMuted },
-  flex: { flex: 1 },
+  flex: { flex: 1, minWidth: 160 },
   name: { fontSize: 15, fontWeight: FONT.bold, color: COLORS.text },
   visited: { fontSize: 13, color: COLORS.brand, fontWeight: FONT.bold },
   muted: { fontSize: 14, color: COLORS.textMuted },

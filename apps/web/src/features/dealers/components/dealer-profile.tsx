@@ -8,6 +8,7 @@ import {
   type DealerFormOptions,
 } from '@seedgw/contracts/dealers';
 import { formatDateTime } from '@seedgw/contracts/format';
+import { StatusBadge } from '@seedgw/ui/status-badge';
 import { DealerEditForm } from './dealer-edit-form';
 import { APP_NAME } from '@seedgw/config/brand';
 
@@ -34,7 +35,12 @@ export function DealerProfile({ dealer, backHref, editOptions, visits }: Props) 
       <Link href={backHref} className="text-brand">
         Về danh sách đại lý
       </Link>
-      <h1 className="mt-2 text-2xl font-bold text-brand">{dealer.name}</h1>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <h1 className="text-2xl font-bold text-brand">{dealer.name}</h1>
+        <StatusBadge tone={dealer.status === 'ACTIVE' ? 'brand' : 'neutral'} size="md">
+          {DEALER_STATUS_LABEL[dealer.status]}
+        </StatusBadge>
+      </div>
       {dealer.mergedInto ? (
         <p className="mt-2 rounded-md bg-warning-soft px-3 py-2">
           Đại lý này đã gộp vào{' '}

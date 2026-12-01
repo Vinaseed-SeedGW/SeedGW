@@ -192,7 +192,12 @@ const styles = StyleSheet.create({
   },
   values: { gap: SPACE.sm },
   row: { gap: SPACE.xs },
-  rowHead: { flexDirection: 'row', justifyContent: 'space-between', gap: SPACE.sm },
+  rowHead: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    gap: SPACE.sm,
+  },
   label: { fontSize: 14, color: COLORS.textMuted, flexShrink: 1 },
   value: { fontSize: 15, fontWeight: FONT.bold, color: COLORS.text },
   track: { height: 6, borderRadius: 3, backgroundColor: COLORS.surfaceSubtle, overflow: 'hidden' },

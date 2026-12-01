@@ -8,6 +8,8 @@ import {
   type FastSyncStatus,
 } from '@seedgw/contracts/fast';
 import { formatDateTime, formatNumber } from '@seedgw/contracts/format';
+import { PageHeader } from '@seedgw/ui/page-header';
+import { StatusBadge, type StatusTone } from '@seedgw/ui/status-badge';
 import { FastConnectionFormEdit } from '@/features/connections/components/fast-connection-form';
 import { FastSyncNowButton } from '@/features/connections/components/fast-sync-now';
 import { can, requirePermission } from '@/server/auth/can';
@@ -16,11 +18,11 @@ import { APP_NAME } from '@seedgw/config/brand';
 
 export const metadata: Metadata = { title: 'Kết nối' };
 
-const STATUS_TONE: Record<FastSyncStatus, string> = {
-  RUNNING: 'bg-warning-soft text-text',
-  OK: 'bg-brand-soft text-brand',
-  FAILED: 'bg-danger-soft text-danger',
-  SKIPPED: 'bg-surface-subtle text-text-muted',
+const STATUS_TONE: Record<FastSyncStatus, StatusTone> = {
+  RUNNING: 'warning',
+  OK: 'brand',
+  FAILED: 'danger',
+  SKIPPED: 'neutral',
 };
 
 function Section({
@@ -83,12 +85,17 @@ export default async function ConnectionsPage() {
 
   return (
     <>
-      <h1 className="text-2xl font-bold text-brand">Kết nối</h1>
-      <p className="mt-1 max-w-3xl text-text-muted">
-        Đồng bộ danh mục khách hàng từ FAST Business Online sang {APP_NAME} theo API FAST cấp (đặc
-        tả bản 1.7). FAST là gốc cho tên, địa chỉ, điện thoại, mã số thuế, trạng thái; {APP_NAME}{' '}
-        giữ toạ độ, nhân viên phụ trách và cấp đại lý. Công nợ, hoá đơn tạm chưa đồng bộ.
-      </p>
+      <PageHeader.Root>
+        <PageHeader.Heading>
+          <PageHeader.Title>Kết nối</PageHeader.Title>
+          <PageHeader.Description>
+            Đồng bộ danh mục khách hàng từ FAST Business Online sang {APP_NAME} theo API FAST cấp
+            (đặc tả bản 1.7). FAST là gốc cho tên, địa chỉ, điện thoại, mã số thuế, trạng thái;{' '}
+            {APP_NAME} giữ toạ độ, nhân viên phụ trách và cấp đại lý. Công nợ, hoá đơn tạm chưa đồng
+            bộ.
+          </PageHeader.Description>
+        </PageHeader.Heading>
+      </PageHeader.Root>
 
       <div className="mt-5 grid max-w-5xl gap-4 xl:grid-cols-2">
         <Section title="Cấu hình FAST">
@@ -148,10 +155,18 @@ export default async function ConnectionsPage() {
               <table className="w-full text-left">
                 <thead className="text-sm text-text-muted">
                   <tr>
-                    <th className="py-1 pr-3 font-normal">Bắt đầu</th>
-                    <th className="py-1 pr-3 font-normal">Cách chạy</th>
-                    <th className="py-1 pr-3 font-normal">Kết quả</th>
-                    <th className="py-1 font-normal">Chi tiết</th>
+                    <th scope="col" className="py-1 pr-3 font-normal">
+                      Bắt đầu
+                    </th>
+                    <th scope="col" className="py-1 pr-3 font-normal">
+                      Cách chạy
+                    </th>
+                    <th scope="col" className="py-1 pr-3 font-normal">
+                      Kết quả
+                    </th>
+                    <th scope="col" className="py-1 font-normal">
+                      Chi tiết
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -167,11 +182,9 @@ export default async function ConnectionsPage() {
                         </span>
                       </td>
                       <td className="py-1.5 pr-3">
-                        <span
-                          className={`rounded-sm px-1.5 text-sm font-bold whitespace-nowrap ${STATUS_TONE[run.status]}`}
-                        >
+                        <StatusBadge tone={STATUS_TONE[run.status]}>
                           {FAST_SYNC_STATUS_LABEL[run.status]}
-                        </span>
+                        </StatusBadge>
                       </td>
                       <td className="py-1.5 text-sm">{run.message ?? ''}</td>
                     </tr>
@@ -231,10 +244,18 @@ export default async function ConnectionsPage() {
             <table className="w-full text-left text-sm">
               <thead className="text-text-muted">
                 <tr>
-                  <th className="py-1.5 pr-3 font-normal">Phương thức</th>
-                  <th className="py-1.5 pr-3 font-normal">Đường dẫn</th>
-                  <th className="py-1.5 pr-3 font-normal">Khoá xác thực</th>
-                  <th className="py-1.5 font-normal">Mục đích</th>
+                  <th scope="col" className="py-1.5 pr-3 font-normal">
+                    Phương thức
+                  </th>
+                  <th scope="col" className="py-1.5 pr-3 font-normal">
+                    Đường dẫn
+                  </th>
+                  <th scope="col" className="py-1.5 pr-3 font-normal">
+                    Khoá xác thực
+                  </th>
+                  <th scope="col" className="py-1.5 font-normal">
+                    Mục đích
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -267,13 +288,7 @@ function KeyBadge({ label, envName, ready }: { label: string; envName: string; r
     <div className="rounded-md border border-border bg-surface-subtle p-3 text-sm">
       <div className="flex items-center justify-between gap-2">
         <span className="font-bold text-text">{label}</span>
-        <span
-          className={`rounded-sm px-1.5 py-0.5 text-xs font-bold whitespace-nowrap ${
-            ready ? 'bg-brand-soft text-brand' : 'border border-border bg-surface text-text-muted'
-          }`}
-        >
-          {ready ? 'Đã bật' : 'Đầu chờ'}
-        </span>
+        <StatusBadge tone={ready ? 'brand' : 'neutral'}>{ready ? 'Đã bật' : 'Đầu chờ'}</StatusBadge>
       </div>
       <code className="mt-1 block text-xs text-text-muted">{envName}</code>
     </div>

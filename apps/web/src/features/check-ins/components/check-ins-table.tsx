@@ -19,6 +19,7 @@ import {
   vietnamToday,
 } from '@seedgw/contracts/format';
 import { DataTable, type ColumnDef } from '@seedgw/ui/data-table';
+import { StatusBadge } from '@seedgw/ui/status-badge';
 import { exportCheckInsAction } from '@/server/actions/check-ins';
 import { CheckInPhotoDialog } from './check-in-photo-dialog';
 
@@ -134,17 +135,18 @@ function columns(
       cell: ({ row }) => (
         <>
           {row.original.note}
-          {row.original.flags.map((flag) => (
-            <span
-              key={flag}
-              className="mt-1 mr-1 inline-block rounded-sm bg-warning-soft px-1.5 text-sm"
-            >
-              {CHECK_IN_FLAG_LABEL[flag]}
-              {flag === 'FAR_FROM_DEALER' && row.original.dealerDistanceM !== null
-                ? `, cách ${formatNumber(row.original.dealerDistanceM)} m`
-                : ''}
-            </span>
-          ))}
+          {row.original.flags.length > 0 ? (
+            <div className="mt-1 flex flex-wrap gap-1">
+              {row.original.flags.map((flag) => (
+                <StatusBadge key={flag} tone="warning" className="whitespace-normal">
+                  {CHECK_IN_FLAG_LABEL[flag]}
+                  {flag === 'FAR_FROM_DEALER' && row.original.dealerDistanceM !== null
+                    ? `, cách ${formatNumber(row.original.dealerDistanceM)} m`
+                    : ''}
+                </StatusBadge>
+              ))}
+            </div>
+          ) : null}
           {row.original.farReason ? (
             <span className="block text-sm">Lý do: {row.original.farReason}</span>
           ) : null}

@@ -61,7 +61,7 @@ export default async function HubPage() {
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <span className="tech-glass-pill inline-flex items-center gap-2 rounded-full px-3 py-1 font-bold">
-                <span className="tech-live-dot-gold flex-none" />
+                <span className="tech-live-dot-gold flex-none" aria-hidden />
                 <span>Không gian số {APP_NAME}</span>
               </span>
               <span className="tech-glass-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1">
@@ -80,7 +80,7 @@ export default async function HubPage() {
               <Can permission="sales.dashboard.read">
                 <Link
                   href="/dashboard"
-                  className="inline-flex h-9.5 items-center gap-2 rounded-lg bg-surface px-4 text-sm font-bold text-brand shadow-sm transition-colors hover:bg-brand-soft"
+                  className="inline-flex h-9.5 items-center gap-2 rounded-lg bg-surface px-4 text-sm font-bold text-brand shadow-sm transition-colors hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-foreground"
                 >
                   <BarChart3 size={16} aria-hidden />
                   <span>Mở Dashboard</span>
@@ -120,7 +120,7 @@ export default async function HubPage() {
             </span>
             <span className="relative z-10 mt-4 flex items-center gap-2 text-lg font-bold">
               <span>Dashboard</span>
-              <span className="tech-live-dot-gold flex-none" />
+              <span className="tech-live-dot-gold flex-none" aria-hidden />
             </span>
             <span className="relative z-10 mt-1 text-sm text-primary-foreground/85">
               Lượt ghé thăm, kỷ luật check-in, độ phủ đại lý, tiến độ tuyến và xếp hạng trong phạm

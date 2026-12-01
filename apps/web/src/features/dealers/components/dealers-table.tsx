@@ -15,6 +15,7 @@ import {
 } from '@seedgw/contracts/dealers';
 import { formatDate, formatNumber } from '@seedgw/contracts/format';
 import { DataTable, selectionColumn, useDataTable, type ColumnDef } from '@seedgw/ui/data-table';
+import { StatusBadge } from '@seedgw/ui/status-badge';
 import { exportDealersAction } from '@/server/actions/dealers';
 import { DealerBulkDialog, type BulkMode } from './dealer-bulk-dialog';
 
@@ -65,9 +66,11 @@ function columns(basePath: string): ColumnDef<DealerSummary>[] {
       cell: ({ row }) => (
         <>
           {row.original.name}
-          <span className="block text-sm text-text-muted">
-            {DEALER_LEVEL_LABEL[row.original.level]}
-            {row.original.status === 'INACTIVE' ? `, ${DEALER_STATUS_LABEL.INACTIVE}` : ''}
+          <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-sm text-text-muted">
+            <span>{DEALER_LEVEL_LABEL[row.original.level]}</span>
+            {row.original.status === 'INACTIVE' ? (
+              <StatusBadge tone="neutral">{DEALER_STATUS_LABEL.INACTIVE}</StatusBadge>
+            ) : null}
           </span>
         </>
       ),

@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { LOCATION_CONSENT } from '@seedgw/contracts/consents';
 import { AppFooter } from '@seedgw/ui/app-footer';
 import { Logo } from '@seedgw/ui/logo';
+import { MAIN_CONTENT_ID, SkipLink } from '@seedgw/ui/skip-link';
 import { LogoutButton } from '@/features/auth/components/logout-button';
 import {
   acceptLocationConsentAction,
@@ -21,10 +22,11 @@ export default async function LocationConsentPage() {
 
   return (
     <div className="flex min-h-dvh flex-col">
+      <SkipLink />
       <header className="bg-brand px-4 py-4 sm:px-6">
         <Logo variant="white" size="s" />
       </header>
-      <main className="flex-1 px-4 py-8 sm:px-6">
+      <main id={MAIN_CONTENT_ID} tabIndex={-1} className="flex-1 px-4 py-8 outline-none sm:px-6">
         <article className="mx-auto grid max-w-2xl gap-5">
           <h1 className="text-2xl font-bold text-brand">{LOCATION_CONSENT.title}</h1>
           <p>{LOCATION_CONSENT.intro}</p>

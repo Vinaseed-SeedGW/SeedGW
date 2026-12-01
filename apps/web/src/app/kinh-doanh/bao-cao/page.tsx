@@ -10,6 +10,7 @@ import {
 } from '@seedgw/contracts/reports';
 import { formatMonthLabel } from '@seedgw/contracts/sales-targets';
 import { DataTableSkeleton } from '@seedgw/ui/data-table-skeleton';
+import { PageHeader } from '@seedgw/ui/page-header';
 import { DashboardFilters } from '@/features/dashboard/components/dashboard-filters';
 import { ExportReportButton, ReportTable } from '@/features/reports/components/report-tables';
 import { requirePermission } from '@/server/auth/can';
@@ -42,16 +43,18 @@ export default async function ReportPage({ searchParams }: PageProps) {
 
   return (
     <>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-brand">Báo cáo Kinh doanh</h1>
-          <p className="mt-1 max-w-3xl text-text-muted">
+      <PageHeader.Root>
+        <PageHeader.Heading>
+          <PageHeader.Title>Báo cáo Kinh doanh</PageHeader.Title>
+          <PageHeader.Description>
             Lượt ghé thăm, đại lý được ghé, độ phủ, km và chỉ tiêu theo nhân viên, đơn vị hoặc đại
             lý trong phạm vi bạn được xem. Thực bán có khi nối FAST.
-          </p>
-        </div>
-        <ExportReportButton />
-      </div>
+          </PageHeader.Description>
+        </PageHeader.Heading>
+        <PageHeader.Actions>
+          <ExportReportButton />
+        </PageHeader.Actions>
+      </PageHeader.Root>
       <Suspense fallback={<div className="mt-4 h-10 animate-pulse rounded-md bg-surface-subtle" />}>
         <Filters input={input} />
       </Suspense>

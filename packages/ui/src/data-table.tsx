@@ -425,10 +425,29 @@ function ariaSort(current: string | null, sortKey: string | undefined) {
   return 'none' as const;
 }
 
-function Body({ emptyMessage }: { emptyMessage: string }) {
-  const { state } = useDataTable();
+function Body({
+  emptyMessage,
+  emptyHint,
+  emptyAction,
+}: {
+  emptyMessage: string;
+  emptyHint?: string;
+  emptyAction?: ReactNode;
+}) {
+  const { state, actions } = useDataTable();
+  const searchParams = useSearchParams();
   const { table } = state;
   const rows = table.getRowModel().rows;
+  const activeFilterKeys = [...searchParams.keys()].filter(
+    (key) => key !== 'tab' && key !== 'trang' && key !== 'sap-xep',
+  );
+  const hasActiveFilters = activeFilterKeys.length > 0;
+
+  function handleClearFilters() {
+    const updates: ParamUpdates = { trang: null };
+    for (const key of activeFilterKeys) updates[key] = null;
+    actions.setParams(updates, 'replace');
+  }
 
   return (
     <div
@@ -445,6 +464,7 @@ function Body({ emptyMessage }: { emptyMessage: string }) {
                 return (
                   <th
                     key={header.id}
+                    scope="col"
                     aria-sort={ariaSort(state.sort, meta?.sortKey)}
                     className={cn(
                       'border-b border-border px-2 py-1.5 text-left text-sm font-bold whitespace-nowrap',
@@ -484,9 +504,26 @@ function Body({ emptyMessage }: { emptyMessage: string }) {
       </table>
       {/* Câu báo trống nằm ngoài vùng cuộn ngang để luôn đọc được trên điện thoại. */}
       {rows.length === 0 ? (
-        <div className="sticky left-0 flex w-full flex-col items-center gap-2 px-2 py-10 text-center text-text-muted">
+        <div className="sticky left-0 flex w-full flex-col items-center gap-2 px-3 py-10 text-center text-text-muted">
           <Inbox size={32} aria-hidden />
-          <p>{emptyMessage}</p>
+          <p className="max-w-md font-bold text-text">{emptyMessage}</p>
+          {emptyHint ? (
+            <p className="max-w-md text-sm">{emptyHint}</p>
+          ) : hasActiveFilters ? (
+            <p className="max-w-md text-sm">
+              Thử bỏ bớt điều kiện tìm kiếm hoặc bộ lọc đang bật để xem thêm kết quả.
+            </p>
+          ) : null}
+          {hasActiveFilters || emptyAction ? (
+            <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
+              {hasActiveFilters ? (
+                <button type="button" className={BUTTON_CLASS} onClick={handleClearFilters}>
+                  Xoá bộ lọc
+                </button>
+              ) : null}
+              {emptyAction}
+            </div>
+          ) : null}
         </div>
       ) : null}
     </div>

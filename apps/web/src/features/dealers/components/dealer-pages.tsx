@@ -10,6 +10,7 @@ import {
 } from '@seedgw/contracts/dealers';
 import { shortProvinceName } from '@seedgw/contracts/regions';
 import { DataTableSkeleton } from '@seedgw/ui/data-table-skeleton';
+import { PageHeader } from '@seedgw/ui/page-header';
 import { requirePermission } from '@/server/auth/can';
 import {
   getDealer,
@@ -49,12 +50,15 @@ export async function DealerListPage({
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-brand">Đại lý</h1>
-        {actions}
-      </div>
+      <PageHeader.Root>
+        <PageHeader.Heading>
+          <PageHeader.Title>Đại lý</PageHeader.Title>
+          {!tabs ? <PageHeader.Description>{description}</PageHeader.Description> : null}
+        </PageHeader.Heading>
+        {actions ? <PageHeader.Actions>{actions}</PageHeader.Actions> : null}
+      </PageHeader.Root>
       {tabs}
-      <p className={`${tabs ? 'mt-3' : 'mt-1'} text-text-muted`}>{description}</p>
+      {tabs ? <p className="mt-3 text-text-muted">{description}</p> : null}
       <Suspense fallback={<DataTableSkeleton columns={7} rows={8} />}>
         <DealerResults input={input} entry={entry} basePath={basePath} />
       </Suspense>
