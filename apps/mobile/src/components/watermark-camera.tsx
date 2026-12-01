@@ -12,7 +12,7 @@ import {
   type HostInstance,
 } from 'react-native';
 import { Text, TextInput } from './text';
-import { CameraView, useCameraPermissions } from 'expo-camera';
+import { CameraView, useCameraPermissions, type CameraType } from 'expo-camera';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as Location from 'expo-location';
 import { captureRef } from 'react-native-view-shot';
@@ -198,6 +198,13 @@ function Viewfinder({ onShot, onClose }: { onShot: (shot: Shot) => void; onClose
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [facing, setFacing] = useState<CameraType>('back');
+
+  // Đổi cam trước/sau thì chờ máy ảnh báo sẵn sàng lại mới cho bấm chụp.
+  function flipCamera() {
+    setReady(false);
+    setFacing((value) => (value === 'back' ? 'front' : 'back'));
+  }
 
   const stripLocation: StripLocation | null = location
     ? {
@@ -252,7 +259,9 @@ function Viewfinder({ onShot, onClose }: { onShot: (shot: Shot) => void; onClose
       <CameraView
         ref={camera}
         style={styles.fill}
-        facing="back"
+        facing={facing}
+        // App khoá màn hình dọc; xoay ngang điện thoại thì vẫn ra ảnh ngang (iOS).
+        responsiveOrientationWhenOrientationLocked
         onCameraReady={() => setReady(true)}
       />
       <View style={styles.bottom}>
@@ -287,7 +296,11 @@ function Viewfinder({ onShot, onClose }: { onShot: (shot: Shot) => void; onClose
               pressed && styles.pressed,
             ]}
           />
-          <View style={styles.controlSpacer} />
+          <Button
+            label={facing === 'back' ? 'Cam trước' : 'Cam sau'}
+            onPress={flipCamera}
+            variant="ghost"
+          />
         </View>
       </View>
     </View>
@@ -665,7 +678,6 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.surface,
     gap: SPACE.md,
   },
-  controlSpacer: { width: 88 },
   shutter: {
     width: 72,
     height: 72,

@@ -34,7 +34,7 @@ export function ConsentScreen({ onAccept, onLogout }: Props) {
 
   return (
     <View style={styles.fill}>
-      <AppHeader title="Đồng ý vị trí" />
+      <AppHeader />
       <ScrollView contentContainerStyle={styles.content}>
         <View style={[styles.card, SHADOW.card]}>
           <Text style={styles.title}>{LOCATION_CONSENT.title}</Text>

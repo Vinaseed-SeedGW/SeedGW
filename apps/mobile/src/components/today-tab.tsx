@@ -83,6 +83,8 @@ type Props = {
   showTarget: boolean;
   /** Mở Hỗ trợ điền sẵn báo lỗi gửi dữ liệu (T3). */
   onReportProblem: ((detail: string) => void) | null;
+  /** Quản lý và Lãnh đạo đơn vị có mục Cần duyệt (A10b), đặt ở trang chủ cho dễ thấy. */
+  approvals: { pendingCount: number; onOpen: () => void } | null;
   refreshKey: number;
 };
 
@@ -95,6 +97,7 @@ export function TodayTab({
   onOpenRoute,
   showTarget,
   onReportProblem,
+  approvals,
   refreshKey,
 }: Props) {
   const { state, actions } = control;
@@ -166,6 +169,32 @@ export function TodayTab({
       {state.message ? (
         <View style={styles.errorBox}>
           <Text style={styles.error}>{state.message}</Text>
+        </View>
+      ) : null}
+
+      {approvals ? (
+        <View style={[styles.card, SHADOW.card]}>
+          <View style={styles.cardHead}>
+            <Text style={styles.cardTitle}>Cần duyệt</Text>
+            <StatusPill
+              tone={approvals.pendingCount > 0 ? 'warning' : 'brand'}
+              label={
+                approvals.pendingCount > 0 ? `${approvals.pendingCount} chờ duyệt` : 'Đã xử lý hết'
+              }
+            />
+          </View>
+          <Text style={styles.body}>
+            {approvals.pendingCount > 0
+              ? `${approvals.pendingCount} phiếu đang chờ bạn duyệt`
+              : 'Không có phiếu nào chờ bạn duyệt'}
+          </Text>
+          <View style={styles.actions}>
+            <Button
+              label="Mở Cần duyệt"
+              onPress={approvals.onOpen}
+              variant={approvals.pendingCount > 0 ? 'primary' : 'ghost'}
+            />
+          </View>
         </View>
       ) : null}
 

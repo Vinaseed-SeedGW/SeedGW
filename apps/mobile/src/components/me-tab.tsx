@@ -38,8 +38,6 @@ type Props = {
   onWithdrawConsent: () => void;
   /** Sổ đồng ý, giấy xác nhận (25/11/2026); null ở bản thử chưa nối máy chủ. */
   onOpenConsents: (() => void) | null;
-  /** Quản lý và Lãnh đạo đơn vị có mục Cần duyệt (A10b). */
-  approvals: { pendingCount: number; onOpen: () => void } | null;
   /** Màn hình Hỗ trợ (T3); null ở bản thử chưa nối máy chủ. */
   support: { unreadCount: number; pendingCount: number; onOpen: () => void } | null;
   /** Trạng thái thông báo đẩy (M7); null ở bản thử chưa nối máy chủ. */
@@ -60,7 +58,6 @@ export function MeTab({
   account,
   onWithdrawConsent,
   onOpenConsents,
-  approvals,
   support,
   notifications,
 }: Props) {
@@ -108,28 +105,6 @@ export function MeTab({
           </>
         )}
       </View>
-
-      {approvals ? (
-        <View style={[styles.card, SHADOW.card]}>
-          <View style={styles.cardHead}>
-            <Text style={styles.section}>Cần duyệt</Text>
-            <StatusPill
-              tone={approvals.pendingCount > 0 ? 'warning' : 'brand'}
-              label={
-                approvals.pendingCount > 0 ? `${approvals.pendingCount} chờ duyệt` : 'Đã xử lý hết'
-              }
-            />
-          </View>
-          <Text style={styles.body}>
-            {approvals.pendingCount > 0
-              ? `${approvals.pendingCount} phiếu đang chờ bạn duyệt`
-              : 'Không có phiếu nào chờ bạn duyệt'}
-          </Text>
-          <View style={styles.actions}>
-            <Button label="Mở Cần duyệt" onPress={approvals.onOpen} variant="ghost" />
-          </View>
-        </View>
-      ) : null}
 
       <View style={[styles.card, SHADOW.card]}>
         <View style={styles.cardHead}>

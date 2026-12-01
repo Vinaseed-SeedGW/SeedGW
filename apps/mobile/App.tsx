@@ -258,7 +258,7 @@ function Main({ signedIn }: { signedIn: boolean }) {
   if (overlay && account) {
     return (
       <View style={styles.fill}>
-        <AppHeader title={OVERLAY_TITLE[overlay]} />
+        <AppHeader />
         {overlay === 'nearby' ? (
           <NearbyScreen
             onClose={closeOverlay}
@@ -278,7 +278,7 @@ function Main({ signedIn }: { signedIn: boolean }) {
   }
   return (
     <View style={styles.fill}>
-      <AppHeader title={TABS.find((item) => item.key === tab)?.label ?? ''} />
+      <AppHeader />
       <View style={styles.fill}>
         {tab === 'today' ? (
           <TodayTab
@@ -289,6 +289,14 @@ function Main({ signedIn }: { signedIn: boolean }) {
             onOpenRoute={account ? () => setOverlay('nearby') : null}
             showTarget={account !== null && FEATURES.salesTargets}
             onReportProblem={account ? reportProblem : null}
+            approvals={
+              account && capabilities?.canReviewApprovals
+                ? {
+                    pendingCount: capabilities.pendingApprovalCount,
+                    onOpen: () => setOverlay('approvals'),
+                  }
+                : null
+            }
             refreshKey={refreshKey}
           />
         ) : null}
@@ -299,14 +307,6 @@ function Main({ signedIn }: { signedIn: boolean }) {
             account={account}
             onWithdrawConsent={withdrawConsent}
             onOpenConsents={account ? () => setOverlay('consents') : null}
-            approvals={
-              capabilities?.canReviewApprovals
-                ? {
-                    pendingCount: capabilities.pendingApprovalCount,
-                    onOpen: () => setOverlay('approvals'),
-                  }
-                : null
-            }
             support={
               account
                 ? {
@@ -335,13 +335,6 @@ function Main({ signedIn }: { signedIn: boolean }) {
     </View>
   );
 }
-
-const OVERLAY_TITLE = {
-  nearby: 'Đại lý gần tôi',
-  consents: 'Đồng ý của tôi',
-  approvals: 'Cần duyệt',
-  support: 'Hỗ trợ',
-} as const;
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: COLORS.brandDark },
