@@ -19,7 +19,7 @@ Máy chủ dùng để demo: **CDSV2** `https://seedgw.vinaseed.com.vn`, bản `
 |---|---|---|
 | Lượt check-in | **6** (ADMIN 4, KD001 2; ngày 01/12 và 02/12; 0 lượt tại đại lý, 2 lượt Khách hàng), 469 điểm GPS | Dashboard, Bản đồ, Báo cáo gần như trống (D1) |
 | Đại lý đang hoạt động | 15.736 (70 ngừng hoạt động), **0 đại lý có toạ độ**, 0 đại lý đã được ghé | Đại lý gần tôi không ra đại lý nào ở bất kỳ đâu (D5); độ phủ, đại lý quá mốc đều 0 |
-| Đại lý giao cho KD001 | **0**. KD001 ở đơn vị gốc VINASEED, đơn vị này không có đại lý | KD001 không chọn được đại lý khi check-in, không có tuyến (D7) |
+| Đại lý giao cho KD001 | **0** lúc đếm. KD001 ở đơn vị gốc VINASEED; 117 đại lý của đơn vị này gần như toàn đại lý thử của hệ thống cũ. 16:30 đã gán tạm 3 đại lý thật (D7) | Đã xử lý ở D7 |
 | Tuyến, chỉ tiêu giao, phiếu duyệt | **0**, 0, 0 | Dòng chỉ tiêu và tuyến hôm nay trên app trống; Cần duyệt trống (D8) |
 | Lịch vụ, tỉnh phụ trách của đơn vị | **0 vụ, 0 tỉnh phụ trách**; 34 tỉnh đã gắn vùng | Dashboard không chọn được Vụ; lọc Ngoài địa bàn và gợi ý đơn vị khi duyệt đại lý mới không có tác dụng (D9). Dữ liệu này mới nạp ở máy chủ thử cũ |
 | Người duyệt đề xuất của KD001 | Quản lý trực tiếp QL001, đơn vị bật Có cấp Quản lý, Trưởng đơn vị LD001 | Bước 4 đúng như kịch bản: đề xuất tới QL001 |
@@ -85,7 +85,7 @@ Mức: **Cao** là gần như chắc chắn xảy ra nếu không làm trước,
 | D3 | **Mật khẩu chung `12345678`** cho mọi tài khoản kể cả ADMIN bị lộ khi gõ trước người xem | TB | Đăng nhập sẵn mọi cửa sổ; khi trình chiếu trang đăng nhập chỉ cho xem, không gõ | Nếu buộc phải gõ: tắt chiếu màn hình lúc gõ. Sau buổi đổi mật khẩu ADMIN, QT001 |
 | D4 | Dữ liệu tạo trong buổi (đại lý đề xuất, yêu cầu hỗ trợ, khách hàng) lẫn vào dữ liệu thật. Khách hàng chưa có trạng thái Ngừng hoạt động, nên **KH00001 THỬ** (tạo khi thử S1) vẫn nằm trong danh sách Khách hàng của KD001 | Cao | Thống nhất tên có chữ **"THỬ DEMO"**. Dùng luôn KH00001 THỬ cho phần check-in Khách hàng, không tạo khách mới | Sau buổi: từ chối đại lý thử, đóng yêu cầu hỗ trợ, ghi lại mã để dọn |
 | D5 | **Đại lý gần tôi không ra đại lý nào**: đếm 02/12, **0 trên 15.736 đại lý có toạ độ** | **Chắc chắn** | Có toạ độ cho 2 đến 3 đại lý gần nơi demo trước D-1: đi check-in lần đầu tại đại lý (tạo đề xuất toạ độ) rồi Quản trị duyệt ở tab Duyệt toạ độ, hoặc chọn toạ độ trên bản đồ ở form sửa đại lý. Nhóm thử đi thị trường (D1) cũng tự tạo toạ độ dần | Check-in loại Điểm khác, kết hợp đề xuất đại lý mới |
-| D7 | **KD001 không có đại lý nào**: ở đơn vị gốc VINASEED, đơn vị này không có đại lý | **Chắc chắn** | Cần bạn chọn (bảng Dữ liệu trên CDSV2 ở đầu tài liệu): (a) gán tạm 2 đến 3 đại lý thật gần nơi demo cho KD001, sau buổi trả lại người cũ (có nhật ký); (b) demo bằng tài khoản thật của một nhân viên có đại lý, được người đó đồng ý; (c) KD001 thêm 2 đến 3 đại lý "THỬ DEMO" có toạ độ, sau buổi chuyển Ngừng hoạt động | Check-in Điểm khác và Khách hàng |
+| D7 | KD001 không có đại lý nào | Đã xử lý 02/12 | Bạn chọn gán tạm đại lý thật. 02/12 lúc 16:30 đã gán 3 đại lý thật chưa có người phụ trách, gần trụ sở 1 Lương Định Của, cho KD001 (bảng Gán tạm cho KD001 ở mục 7). Vì quy tắc K7b chỉ gán được đại lý thuộc đơn vị của nhân viên, đơn vị phụ trách cũng chuyển tạm từ VR02 sang VINASEED. Nhật ký thao tác ghi dưới tên ADMIN, thao tác Sửa đại lý. Chưa có toạ độ: làm theo D5. Nếu buổi demo không ở trụ sở thì chọn lại đại lý gần nơi demo | Check-in Điểm khác và Khách hàng |
 | D8 | **Tuyến, chỉ tiêu đều trống** nên tab Hôm nay không có dòng chỉ tiêu, tuyến hôm nay | **Chắc chắn** | Sau khi xong D7: D-2 ADMIN giao chỉ tiêu tháng cho KD001; KD001 đăng ký tuyến ngày D trên web, QL001 rồi LD001 duyệt (thử luôn luồng phê duyệt). Để lại 1 phiếu chờ QL001 để bước 7 có Cần duyệt | Bỏ phần (a) của bước 2 |
 | D9 | **Chưa có Lịch vụ và tỉnh phụ trách của đơn vị** trên CDSV2 (mới nạp ở máy chủ thử cũ) | Cao | Trước D-3: nạp lại 15 đơn vị tỉnh phụ trách ở Quản trị › Vùng và tỉnh và các vụ ở Quản trị › Lịch vụ (bạn nhập, hoặc gửi Claude bảng cũ để nhập qua giao diện) | Không nói tới kỳ Vụ, Ngoài địa bàn; dùng Từ ngày Đến ngày |
 | D6 | GPS trong phòng kín lệch xa, check-in bị cờ Xa đại lý | TB | Thử ở đúng phòng họp D-1 | Biến thành điểm cộng: chỉ ra app bắt nhập lý do và web gắn cờ, không chặn |
@@ -196,7 +196,17 @@ Chuẩn bị: 3 cửa sổ trình duyệt đã đăng nhập có chọn Ghi nh�
 | D-2 | **Khoá bản** (R6), hoãn Windows Update, không khởi động lại CDSV2 (R5), sao lưu bằng `sao-luu.ps1`. Tổng duyệt toàn bộ kịch bản có bấm giờ, ghi lỗi; thử 3 phần app chưa thử (M2) và Hỗ trợ tức thì với 2 cửa sổ. Quay video dự phòng | Bạn và Claude |
 | D-1 | Ở đúng phòng họp: thử laptop mở web (R2), chiếu màn hình điện thoại (M6), GPS (D6). Chọn đại lý gần (D5). Đặt 3 hồ sơ trình duyệt KD001, QL001, ADMIN, chọn Ghi nhớ đăng nhập (P1). Xoá thông báo cũ, đóng yêu cầu hỗ trợ cũ để màn hình gọn | Bạn |
 | Ngày D, trước 30 phút | Danh sách kiểm tra dưới đây | Bạn |
-| Sau buổi | Dọn dữ liệu "THỬ DEMO" (D4), đổi mật khẩu ADMIN, QT001 (D3), ghi góp ý vào `TASKS.md`, mở khoá bản | Bạn và Claude |
+| Sau buổi | Trả 3 đại lý gán tạm về VR02, bỏ người phụ trách (D7, bảng dưới). Dọn dữ liệu "THỬ DEMO" (D4), đổi mật khẩu ADMIN, QT001 (D3), ghi góp ý vào `TASKS.md`, mở khoá bản | Bạn và Claude |
+
+### Gán tạm cho KD001 (trả lại sau buổi)
+
+Gán 02/12 lúc 16:30, đứng tên ADMIN, có nhật ký thao tác. Trước khi gán, cả 3 đại lý thuộc VR02 (Công ty Vina Agrifood), chưa có người phụ trách, chưa có toạ độ, chưa có mã FAST. Sau buổi demo: sửa từng đại lý ở Quản trị › Đại lý, đơn vị về **VR02**, nhân viên phụ trách để **Chờ gán**. Toạ độ tạo trong lúc chuẩn bị thì giữ lại, vì đó là toạ độ thật.
+
+| Mã (hệ thống cũ) | Tên | Địa chỉ | Trước | Trong thời gian demo |
+|---|---|---|---|---|
+| VR02.C2.0035517 | Đại lý gạo bột xay | 34B12 Lương Định Của, P. Kim Liên, Q. Đống Đa | VR02, chưa gán | VINASEED, KD001 |
+| VR02.C2.0035488 | Shop trang anh | 137 Phương Mai, P. Phương Mai, Q. Đống Đa | VR02, chưa gán | VINASEED, KD001 |
+| VR02.C2.0035520 | Mini mart | 83 Đặng Văn Ngữ, P. Trung Tự, Q. Đống Đa | VR02, chưa gán | VINASEED, KD001 |
 
 ### Kiểm tra 30 phút trước giờ demo
 
