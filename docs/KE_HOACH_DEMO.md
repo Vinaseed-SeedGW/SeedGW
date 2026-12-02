@@ -11,6 +11,22 @@ Máy chủ dùng để demo: **CDSV2** `https://seedgw.vinaseed.com.vn`, bản `
 - App đã thử trên điện thoại thật 02/12: 6 màn chính trên Android và iPhone ở cỡ chữ lớn nhất, check-in loại Khách hàng trên iPhone, đổi tài khoản ADMIN sang KD001 trên cùng máy, lượt lên máy chủ đúng người. M1, M2, M8 hạ mức.
 - Điện thoại đã vào được máy chủ (qua đường hầm), nên **đi thị trường lấy dữ liệu (D1) bắt đầu được ngay**, không phải chờ IT. Rủi ro mới: đường hầm đổi địa chỉ mỗi lần máy chủ khởi động lại (R1, R5).
 - Thêm vào kịch bản: check-in Khách hàng, hồ sơ khách hàng, độ phủ theo vùng, khối Điều hành. Thêm lỗi tiềm ẩn: Ghi nhớ đăng nhập, khách hàng thử KH00001, máy dùng chung tài khoản.
+- Đã đếm dữ liệu trên CDSV2 (bảng Dữ liệu trên CDSV2 ở đầu tài liệu): gần như trống. **Kịch bản hiện tại chưa chạy được ở bước 2a, 2b, 3, 6, 7** nếu không chuẩn bị dữ liệu trước.
+
+### Dữ liệu trên CDSV2 lúc 15:57 ngày 02/12 (đọc thẳng CSDL, chỉ đọc)
+
+| Mục | Số liệu | Ảnh hưởng tới demo |
+|---|---|---|
+| Lượt check-in | **6** (ADMIN 4, KD001 2; ngày 01/12 và 02/12; 0 lượt tại đại lý, 2 lượt Khách hàng), 469 điểm GPS | Dashboard, Bản đồ, Báo cáo gần như trống (D1) |
+| Đại lý đang hoạt động | 15.736 (70 ngừng hoạt động), **0 đại lý có toạ độ**, 0 đại lý đã được ghé | Đại lý gần tôi không ra đại lý nào ở bất kỳ đâu (D5); độ phủ, đại lý quá mốc đều 0 |
+| Đại lý giao cho KD001 | **0**. KD001 ở đơn vị gốc VINASEED, đơn vị này không có đại lý | KD001 không chọn được đại lý khi check-in, không có tuyến (D7) |
+| Tuyến, chỉ tiêu giao, phiếu duyệt | **0**, 0, 0 | Dòng chỉ tiêu và tuyến hôm nay trên app trống; Cần duyệt trống (D8) |
+| Lịch vụ, tỉnh phụ trách của đơn vị | **0 vụ, 0 tỉnh phụ trách**; 34 tỉnh đã gắn vùng | Dashboard không chọn được Vụ; lọc Ngoài địa bàn và gợi ý đơn vị khi duyệt đại lý mới không có tác dụng (D9). Dữ liệu này mới nạp ở máy chủ thử cũ |
+| Người duyệt đề xuất của KD001 | Quản lý trực tiếp QL001, đơn vị bật Có cấp Quản lý, Trưởng đơn vị LD001 | Bước 4 đúng như kịch bản: đề xuất tới QL001 |
+| Khách hàng | 1: KH00001 THỬ, giao KD001, đã có toạ độ | Bước 2c dùng được |
+| Đề xuất đại lý | 4 đã duyệt, 1 trùng, đều từ web (dữ liệu thử 30/11) | Không ảnh hưởng |
+| Hỗ trợ, lỗi hệ thống | 1 yêu cầu Đã xong; 0 lỗi chưa xử lý | Màn hình gọn |
+| Thông báo đẩy | 1 máy đã đăng ký trong 2 tài khoản KD001, QL001 | Chuông web vẫn chạy; thông báo đẩy chỉ tới 1 máy |
 
 ## 1. Mục tiêu buổi demo
 
@@ -64,11 +80,14 @@ Mức: **Cao** là gần như chắc chắn xảy ra nếu không làm trước,
 
 | # | Tình huống | Mức | Làm trước | Xử lý tại chỗ |
 |---|---|---|---|---|
-| D1 | **Dashboard, Bản đồ, Báo cáo thưa hoặc trống.** CDSV2 mới nhập đại lý 27/11 và tài khoản 30/11; dữ liệu nhóm thử 17 tới 26/11 nằm ở máy chủ thử cũ. Trên CDSV2 mới biết chắc có các lượt thử ngày 02/12 của ADMIN và KD001; chưa đếm tổng số lượt (cần bạn mở Dashboard xem, hoặc cho phép Claude đọc CSDL máy chủ) | **Cao** | App đã gửi được qua đường hầm, nên **bắt đầu ngay**: 2 tới 3 người đi thị trường thật, ít nhất 3 tới 5 ngày trước D, mỗi ngày từ 8 điểm, có cả check-in Khách hàng. **Không tạo dữ liệu giả** (quy tắc dự án) | Nói rõ đây là dữ liệu đợt thử; trình bày trạng thái trống có hướng dẫn; dùng ảnh Dashboard đợt thử trong slide `docs/slides/assets/web-dashboard.png` |
+| D1 | **Dashboard, Bản đồ, Báo cáo thưa hoặc trống.** CDSV2 mới nhập đại lý 27/11 và tài khoản 30/11; dữ liệu nhóm thử 17 tới 26/11 nằm ở máy chủ thử cũ. Đếm 02/12: CDSV2 chỉ có **6 lượt check-in**, đều là lượt thử | **Cao** | App đã gửi được qua đường hầm, nên **bắt đầu ngay**: 2 tới 3 người đi thị trường thật, ít nhất 3 tới 5 ngày trước D, mỗi ngày từ 8 điểm, có cả check-in Khách hàng. **Không tạo dữ liệu giả** (quy tắc dự án) | Nói rõ đây là dữ liệu đợt thử; trình bày trạng thái trống có hướng dẫn; dùng ảnh Dashboard đợt thử trong slide `docs/slides/assets/web-dashboard.png` |
 | D2 | **Lộ dữ liệu cá nhân thật trên màn chiếu**: tên, số điện thoại 291 nhân viên, số điện thoại đại lý, ảnh check-in | TB | Demo bằng tài khoản mẫu KD001, QL001, LD001, QT001; lọc sẵn theo đơn vị có tài khoản mẫu | Không cuộn lâu ở danh sách Tài khoản, Đồng ý dữ liệu |
 | D3 | **Mật khẩu chung `12345678`** cho mọi tài khoản kể cả ADMIN bị lộ khi gõ trước người xem | TB | Đăng nhập sẵn mọi cửa sổ; khi trình chiếu trang đăng nhập chỉ cho xem, không gõ | Nếu buộc phải gõ: tắt chiếu màn hình lúc gõ. Sau buổi đổi mật khẩu ADMIN, QT001 |
 | D4 | Dữ liệu tạo trong buổi (đại lý đề xuất, yêu cầu hỗ trợ, khách hàng) lẫn vào dữ liệu thật. Khách hàng chưa có trạng thái Ngừng hoạt động, nên **KH00001 THỬ** (tạo khi thử S1) vẫn nằm trong danh sách Khách hàng của KD001 | Cao | Thống nhất tên có chữ **"THỬ DEMO"**. Dùng luôn KH00001 THỬ cho phần check-in Khách hàng, không tạo khách mới | Sau buổi: từ chối đại lý thử, đóng yêu cầu hỗ trợ, ghi lại mã để dọn |
-| D5 | **Đại lý gần tôi không ra đại lý nào** vì phần lớn đại lý chưa có toạ độ | Cao | D-1 chọn 2 đến 3 đại lý gần nơi demo đã có toạ độ (hoặc đi check-in lần đầu để tạo đề xuất toạ độ rồi duyệt) và gán cho KD001 | Check-in loại Điểm khác, kết hợp đề xuất đại lý mới |
+| D5 | **Đại lý gần tôi không ra đại lý nào**: đếm 02/12, **0 trên 15.736 đại lý có toạ độ** | **Chắc chắn** | Có toạ độ cho 2 đến 3 đại lý gần nơi demo trước D-1: đi check-in lần đầu tại đại lý (tạo đề xuất toạ độ) rồi Quản trị duyệt ở tab Duyệt toạ độ, hoặc chọn toạ độ trên bản đồ ở form sửa đại lý. Nhóm thử đi thị trường (D1) cũng tự tạo toạ độ dần | Check-in loại Điểm khác, kết hợp đề xuất đại lý mới |
+| D7 | **KD001 không có đại lý nào**: ở đơn vị gốc VINASEED, đơn vị này không có đại lý | **Chắc chắn** | Cần bạn chọn (bảng Dữ liệu trên CDSV2 ở đầu tài liệu): (a) gán tạm 2 đến 3 đại lý thật gần nơi demo cho KD001, sau buổi trả lại người cũ (có nhật ký); (b) demo bằng tài khoản thật của một nhân viên có đại lý, được người đó đồng ý; (c) KD001 thêm 2 đến 3 đại lý "THỬ DEMO" có toạ độ, sau buổi chuyển Ngừng hoạt động | Check-in Điểm khác và Khách hàng |
+| D8 | **Tuyến, chỉ tiêu đều trống** nên tab Hôm nay không có dòng chỉ tiêu, tuyến hôm nay | **Chắc chắn** | Sau khi xong D7: D-2 ADMIN giao chỉ tiêu tháng cho KD001; KD001 đăng ký tuyến ngày D trên web, QL001 rồi LD001 duyệt (thử luôn luồng phê duyệt). Để lại 1 phiếu chờ QL001 để bước 7 có Cần duyệt | Bỏ phần (a) của bước 2 |
+| D9 | **Chưa có Lịch vụ và tỉnh phụ trách của đơn vị** trên CDSV2 (mới nạp ở máy chủ thử cũ) | Cao | Trước D-3: nạp lại 15 đơn vị tỉnh phụ trách ở Quản trị › Vùng và tỉnh và các vụ ở Quản trị › Lịch vụ (bạn nhập, hoặc gửi Claude bảng cũ để nhập qua giao diện) | Không nói tới kỳ Vụ, Ngoài địa bàn; dùng Từ ngày Đến ngày |
 | D6 | GPS trong phòng kín lệch xa, check-in bị cờ Xa đại lý | TB | Thử ở đúng phòng họp D-1 | Biến thành điểm cộng: chỉ ra app bắt nhập lý do và web gắn cờ, không chặn |
 
 ### 3.3. App điện thoại
@@ -107,7 +126,7 @@ Rà trong mã nguồn ngày 01/12/2026. Đây là cách hệ thống được th
 | Đề xuất đại lý mới lúc mất mạng | Ô địa chỉ trống, **bắt buộc nhập** địa chỉ và số điện thoại | Địa chỉ điền sẵn lấy từ địa chỉ lúc chụp (xem dòng trên); hai ô này bắt buộc | Chuẩn bị sẵn nội dung để gõ nhanh |
 | Đề xuất hoặc Thêm đại lý với số điện thoại bất kỳ | **Không tạo đại lý mới mà gắn vào một đại lý thật** ("Đã có đại lý ... không tạo đại lý mới") hoặc hiện cảnh báo trùng khi duyệt | Hệ thống chống trùng theo số điện thoại, mã số thuế | D-1 tìm thử số định dùng ở danh sách đại lý, chắc chắn chưa có |
 | Duyệt đại lý "THỬ DEMO" | Tạo **đại lý thật, không xoá được** | Danh mục chỉ cho chuyển Ngừng hoạt động, không xoá | Sau buổi chuyển đại lý đó sang **Ngừng hoạt động**; hoặc trong buổi bấm Từ chối kèm lý do |
-| Người duyệt đề xuất của KD001 | Đề xuất có thể **không nằm ở QL001** mà ở LD001 hoặc Quản trị hệ thống | Người duyệt là Quản lý trực tiếp nếu đơn vị bật "Có cấp Quản lý", không thì Lãnh đạo đơn vị | D-1 cho KD001 đề xuất thử, xem câu báo "Đã gửi đề xuất, chờ ... duyệt", rồi từ chối đề xuất thử đó |
+| Người duyệt đề xuất của KD001 | Đã kiểm CSDL 02/12: đề xuất tới **QL001** (Quản lý trực tiếp của KD001, đơn vị VINASEED bật Có cấp Quản lý) | Người duyệt là Quản lý trực tiếp nếu đơn vị bật "Có cấp Quản lý", không thì Lãnh đạo đơn vị | Không đổi Quản lý trực tiếp của KD001, không tắt Có cấp Quản lý của VINASEED trước buổi |
 | Dashboard sau check-in | Số đếm hôm nay lên ngay; **km và địa chỉ của lượt vừa làm** có thể chưa có | Worker tính km sau 3 phút kể từ lần gửi cuối | Đặt bước Dashboard sau ít nhất 3 phút kể từ check-in, đúng như thứ tự kịch bản |
 | Hỗ trợ cập nhật tức thì | Có thể **không tự hiện**, phải tải lại trang | Cập nhật tức thì (SSE) đã thử trên máy chủ thử cũ chạy Caddy. Trên CDSV2 đã kiểm cấu hình 01/12: IIS không giữ dữ liệu (`responseBufferLimit="0"`), không nén, chờ tối đa 10 phút, máy chủ gửi tín hiệu giữ kết nối mỗi 25 giây. **Chưa đo thật bằng một phiên đăng nhập** | Thử ở D-2 với 2 cửa sổ. Nếu không tự hiện thì báo Claude trước khoá bản; trong buổi bấm F5 |
 | Đồng ý dữ liệu cá nhân | Bấm **Rút lại đồng ý** thì app của KD001 **không check-in được** cho tới khi đồng ý lại, và dòng rút lại **ghi vĩnh viễn** | Sổ đồng ý chỉ ghi thêm, có trigger chặn sửa xoá | **Không bấm Rút lại** trong buổi; chỉ mở giấy xác nhận và trang Kiểm chứng |
@@ -171,9 +190,9 @@ Chuẩn bị: 3 cửa sổ trình duyệt đã đăng nhập có chọn Ghi nh�
 | Khi | Việc | Ai |
 |---|---|---|
 | D-7 | Chốt ngày, phòng, máy chiếu, mạng dây, người xem. Gửi IT 4 việc của R1 và nâng RAM 16 GB | Bạn |
-| Ngay từ 02/12 | Đi thị trường lấy dữ liệu thật (D1), app đã gửi được qua đường hầm | Bạn và nhóm thử |
-| D-5 | Kiểm số lượt trên Dashboard đủ cho buổi demo chưa (D1). Nếu IT đã mở mạng: đổi app sang tên miền, gửi bản cập nhật | Bạn và Claude |
-| D-3 | Thử app bằng 4G từ ngoài công ty: đăng nhập, check-in, ảnh lên web | Bạn |
+| Ngay từ 02/12 | Đi thị trường lấy dữ liệu thật (D1), app đã gửi được qua đường hầm; mỗi lượt check-in đầu tại đại lý tạo đề xuất toạ độ, Quản trị duyệt trong ngày (D5). Chọn cách xử lý D7 (KD001 chưa có đại lý) | Bạn và nhóm thử |
+| D-5 | Kiểm số lượt trên Dashboard đủ cho buổi demo chưa (D1). Xong D7 theo cách đã chọn. Nếu IT đã mở mạng: đổi app sang tên miền, gửi bản cập nhật | Bạn và Claude |
+| D-3 | Thử app bằng 4G từ ngoài công ty: đăng nhập, check-in, ảnh lên web. Nạp Lịch vụ, tỉnh phụ trách (D9). Giao chỉ tiêu, đăng ký và duyệt tuyến ngày D cho KD001 (D8) | Bạn và Claude |
 | D-2 | **Khoá bản** (R6), hoãn Windows Update, không khởi động lại CDSV2 (R5), sao lưu bằng `sao-luu.ps1`. Tổng duyệt toàn bộ kịch bản có bấm giờ, ghi lỗi; thử 3 phần app chưa thử (M2) và Hỗ trợ tức thì với 2 cửa sổ. Quay video dự phòng | Bạn và Claude |
 | D-1 | Ở đúng phòng họp: thử laptop mở web (R2), chiếu màn hình điện thoại (M6), GPS (D6). Chọn đại lý gần (D5). Đặt 3 hồ sơ trình duyệt KD001, QL001, ADMIN, chọn Ghi nhớ đăng nhập (P1). Xoá thông báo cũ, đóng yêu cầu hỗ trợ cũ để màn hình gọn | Bạn |
 | Ngày D, trước 30 phút | Danh sách kiểm tra dưới đây | Bạn |
