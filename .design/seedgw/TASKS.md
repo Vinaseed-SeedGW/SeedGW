@@ -22,7 +22,7 @@ Cập nhật 16/11 chiều: thêm G1a (nhập nhân viên thật, bạn gửi da
 
 | Mã | Nội dung | Ghi chú |
 |---|---|---|
-| F1 | Đăng nhập, Hub | Hub còn 2 ô: Kinh doanh, Quản trị; nút nổi Hỗ trợ cho CBNV đã gắn vào khung trang (14/11) |
+| F1 | Đăng nhập, Hub | Hub còn 2 ô: Kinh doanh, Quản trị; nút nổi Hỗ trợ cho CBNV đã gắn vào khung trang (14/11). 02/12: ô Ghi nhớ đăng nhập trên web (6ad6292): không chọn thì đóng trình duyệt là thoát, bỏ không quá 12 giờ phải đăng nhập lại; có chọn thì giữ 30 ngày kể từ lần dùng gần nhất; app điện thoại luôn tự giữ 30 ngày. Thử cookie lúc đăng nhập, lúc middleware gia hạn, JWT bỏ không 13 giờ, phiên cũ vẫn dùng được, 1440 và 375 px đều đạt |
 | F2 | Nhận diện thương hiệu, token, AppShell | |
 | F3 | Phân quyền, phạm vi dữ liệu, 3 vai trò | Quản trị hệ thống, Quản trị đơn vị, Cán bộ nhân viên. Chức danh ghi ở hồ sơ tài khoản |
 | F4 | Bảng dữ liệu dùng chung | |
