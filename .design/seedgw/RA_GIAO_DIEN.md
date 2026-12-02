@@ -43,7 +43,7 @@ Rà ngày 25/11/2026 trên máy dev, tài khoản Quản trị hệ thống, ở
 
 ## Kịch bản kiểm thử còn lại trên điện thoại thật (cỡ chữ lớn nhất)
 
-Chưa thử trực tiếp bằng mắt trên thiết bị thật ở lượt này. Khi cầm máy Android/iPhone, bật cỡ chữ hệ thống lên mức **Lớn nhất** (Android: Cài đặt -> Màn hình -> Cỡ chữ lớn nhất; iOS: Trợ năng -> Chữ lớn hơn -> kéo tối đa) và đi qua 6 màn:
+Đã thử ngày 02/12/2026 trên điện thoại thật với cỡ chữ lớn nhất, cả 6 màn không lỗi. Khi cầm máy Android/iPhone, bật cỡ chữ hệ thống lên mức **Lớn nhất** (Android: Cài đặt -> Màn hình -> Cỡ chữ lớn nhất; iOS: Trợ năng -> Chữ lớn hơn -> kéo tối đa) và đi qua 6 màn:
 1. Đăng nhập: đủ ô nhập, nút Đăng nhập không bị che.
 2. Tab Hôm nay: thẻ ghi hành trình + nút Kết thúc ngày, dòng Chỉ tiêu tháng, Tuyến hôm nay + nút Check-in không đè/cắt chữ.
 3. Máy ảnh check-in: dải thông tin in lên ảnh giữ đúng tỉ lệ khung ảnh (`allowFontScaling={false}`), không phóng vỡ.
