@@ -8,6 +8,7 @@ import {
   type SeasonRow,
   type UpsertSeasonInput,
 } from '@seedgw/contracts/seasons';
+import { FEATURES } from '@seedgw/contracts/features';
 import { db } from '@seedgw/db/client';
 import { isUniqueViolation } from './approvals';
 import { DomainError } from './domain-error';
@@ -28,6 +29,8 @@ const SELECT = {
 } as const;
 
 export async function listSeasons(): Promise<SeasonRow[]> {
+  // Lịch vụ đang ẩn: link cũ có kỳ Vụ không tìm được vụ nên quay về kỳ mặc định.
+  if (!FEATURES.seasons) return [];
   const rows = await db.season.findMany({
     orderBy: [{ startMonth: 'asc' }, { startDay: 'asc' }, { name: 'asc' }],
     select: SELECT,

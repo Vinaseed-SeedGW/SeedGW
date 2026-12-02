@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
+import { FEATURES } from '@seedgw/contracts/features';
 import { DataTableSkeleton } from '@seedgw/ui/data-table-skeleton';
 import { SeasonsTable } from '@/features/seasons/components/seasons-table';
 import { can, requirePermission } from '@/server/auth/can';
@@ -9,6 +11,7 @@ import { getSeasons } from '@/server/queries/seasons';
 export const metadata: Metadata = { title: 'Lịch vụ' };
 
 export default async function SeasonsPage() {
+  if (!FEATURES.seasons) notFound();
   const user = await requirePermission('admin.season.read');
   return (
     <>

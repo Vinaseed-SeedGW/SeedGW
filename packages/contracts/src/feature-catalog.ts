@@ -52,6 +52,7 @@ export const FEATURE_FLAG_LABEL: Record<FeatureFlagKey, string> = {
   salesTargets: 'Chỉ tiêu tháng (lượt ghé thăm, đại lý được ghé)',
   debt: 'Công nợ và hạn mức đại lý từ FAST',
   sales: 'Doanh số Thực bán từ hoá đơn FAST',
+  seasons: 'Lịch vụ',
 };
 
 function flagStatus(key: FeatureFlagKey): FeatureStatus {
@@ -217,14 +218,27 @@ export function getSystemFeatures(): readonly SystemFeatureItem[] {
     },
     {
       id: 'seasons-regions-settings',
-      code: 'A9, A9b, K3, K7',
-      name: 'Lịch vụ, Vùng và tỉnh, Tham số hệ thống',
+      code: 'A9, A9b, K7',
+      name: 'Vùng và tỉnh, Tham số hệ thống',
       area: 'ADMIN',
       status: 'ACTIVE',
       platform: 'WEB',
       summary:
-        'Quản lý 7 vùng canh tác, 34 tỉnh, lịch vụ lặp hằng năm và tham số bán kính check-in, tốc độ tối đa, mốc lâu chưa ghé, chu kỳ ghi GPS.',
+        'Quản lý 7 vùng canh tác, 34 tỉnh, tỉnh phụ trách của đơn vị và tham số bán kính check-in, tốc độ tối đa, mốc lâu chưa ghé, chu kỳ ghi GPS.',
       href: '/quan-tri/tham-so',
+    },
+    {
+      id: 'seasons',
+      code: 'K3',
+      name: 'Lịch vụ',
+      area: 'ADMIN',
+      status: flagStatus('seasons'),
+      platform: 'WEB',
+      summary:
+        'Khai báo các vụ theo vùng, lặp lại mọi năm, để chọn kỳ Vụ trên Dashboard và Báo cáo.',
+      href: FEATURES.seasons ? '/quan-tri/lich-vu' : undefined,
+      flagKey: 'seasons',
+      note: 'Tạm ẩn 02/12/2026: Dashboard, Báo cáo chỉ lọc Từ ngày, Đến ngày (K8) nên không trang nào dùng Lịch vụ.',
     },
     {
       id: 'audit-error-logs',

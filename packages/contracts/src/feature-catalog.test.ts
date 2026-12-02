@@ -27,11 +27,19 @@ describe('danh muc tinh nang he thong', () => {
     expect(debt?.status).toBe(FEATURES.debt ? 'ACTIVE' : 'HIDDEN');
     expect(sales?.status).toBe(FEATURES.sales ? 'ACTIVE' : 'HIDDEN');
     expect(targets?.status).toBe(FEATURES.salesTargets ? 'ACTIVE' : 'HIDDEN');
+    const seasons = items.find((item) => item.flagKey === 'seasons');
+    expect(seasons?.status).toBe(FEATURES.seasons ? 'ACTIVE' : 'HIDDEN');
   });
 
   it('liet ke dung co va tham so dang an o runtime', () => {
     const info = getHiddenRuntimeInfo();
-    expect(info.flags.map((flag) => flag.key).sort()).toEqual(['debt', 'sales', 'salesTargets']);
+    expect(info.flags.map((flag) => flag.key).sort()).toEqual([
+      'debt',
+      'sales',
+      'salesTargets',
+      'seasons',
+    ]);
+    if (!FEATURES.seasons) expect(info.hiddenPaths).toContain('/quan-tri/lich-vu');
     if (!FEATURES.debt) {
       expect(info.hiddenSettings.map((setting) => setting.key)).toContain('debtWarningPercent');
     }

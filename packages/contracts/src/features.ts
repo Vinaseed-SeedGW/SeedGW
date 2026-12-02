@@ -8,11 +8,17 @@ export const FEATURES = {
   debt: false,
   /** Doanh số Thực bán từ hoá đơn FAST (K2). */
   sales: false,
+  /**
+   * Lịch vụ (K3): ẩn 02/12/2026 theo yêu cầu, vì từ K8 Dashboard, Báo cáo chỉ lọc Từ ngày, Đến ngày nên
+   * không trang nào dùng tới. Link cũ có kỳ Vụ quay về tháng này.
+   */
+  seasons: false,
 } as const;
 
 /** Trang tạm ẩn: vào bằng đường dẫn cũng như không có quyền. */
 export const HIDDEN_PATHS: readonly string[] = [
   ...(FEATURES.salesTargets ? [] : ['/kinh-doanh/chi-tieu']),
+  ...(FEATURES.seasons ? [] : ['/quan-tri/lich-vu']),
 ];
 
 export function isHiddenPath(pathname: string): boolean {

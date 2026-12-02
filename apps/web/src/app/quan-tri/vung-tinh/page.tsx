@@ -13,9 +13,9 @@ export default async function RegionsPage() {
     <>
       <h1 className="text-2xl font-bold text-brand">Vùng và tỉnh</h1>
       <p className="mt-1 max-w-3xl text-text-muted">
-        Vùng canh tác của 34 tỉnh, dùng cho bộ lọc Vùng, Tỉnh trên Dashboard, Báo cáo, Tổng quan và
-        Lịch vụ. Tỉnh mới gộp từ tỉnh cũ ở hai vùng xếp theo phần trồng lúa chính. Tỉnh phụ trách
-        của từng đơn vị sửa ở Cơ cấu tổ chức.
+        Vùng canh tác của 34 tỉnh, dùng cho bộ lọc Vùng, Tỉnh trên Dashboard, Báo cáo. Tỉnh mới gộp
+        từ tỉnh cũ ở hai vùng xếp theo phần trồng lúa chính. Tỉnh phụ trách của từng đơn vị sửa ở Cơ
+        cấu tổ chức.
       </p>
       <Suspense fallback={<DataTableSkeleton columns={4} rows={8} />}>
         <ProvinceResults canManage={can(user, 'admin.region.manage')} />
