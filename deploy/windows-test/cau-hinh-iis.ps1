@@ -52,7 +52,7 @@ Write-Host "  $backupName (hoan tac: $appcmd restore backup $backupName)"
 Write-Step 'Bat proxy ARR'
 Invoke-Native $appcmd @('set', 'config', '-section:system.webServer/proxy', '/enabled:True', '/preserveHostHeader:True',
     '/reverseRewriteHostInResponseHeaders:False', '/includePortInXForwardedFor:False', '/responseBufferLimit:0',
-    '/timeout:00:10:00', '/commit:apphost') | Out-Null
+    '/timeout:00:10:00', '/arrResponseHeader:False', '/commit:apphost') | Out-Null
 $allowed = Get-NativeOutput $appcmd @('list', 'config', $SiteName, '-section:system.webServer/rewrite/allowedServerVariables')
 foreach ($var in 'HTTP_X_FORWARDED_PROTO', 'HTTP_X_FORWARDED_FOR', 'HTTP_X_REAL_IP', 'RESPONSE_Cache_Control') {
     if ($allowed -notmatch $var) {
