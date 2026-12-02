@@ -209,7 +209,7 @@ Chỉ số theo INFORMATION_ARCHITECTURE §3: lượt ghé thăm, độ phủ đ
 
 ## Giai đoạn 7: Nghiệm thu, đào tạo, đưa vào dùng (15/2 đến 19/3/2027)
 
-- [ ] **G2. Nghiệm thu theo kịch bản** (15/2 đến 26/2): Thị trường (check-in 3 loại điểm, mất mạng, ngoài bán kính, km, báo cáo Excel), Hỗ trợ (gửi yêu cầu bằng nút nổi trên web và màn hình Hỗ trợ trên app, Quản trị đơn vị nhận và chuyển lên Quản trị hệ thống), Quản trị (tài khoản, 3 vai trò, thiết bị, đại lý), FAST (đại lý 2 chiều, công nợ, đối soát Thực bán), Dashboard (phạm vi từng vai trò).
+- [ ] **G2. Nghiệm thu theo kịch bản** (02/12: đã soạn kịch bản nghiệm thu dạng tài liệu chia sẻ https://claude.ai/artifact/PV6eiCzdVwd3hTtQ7DgwmZ, 63 ca theo 6 phần Thị trường, Tuyến chỉ tiêu phê duyệt, Hỗ trợ, Quản trị, Dashboard báo cáo, Phân quyền bảo mật đăng nhập, cột Kết quả chọn Đạt, Không đạt, Chưa thử, biên bản ký; phần FAST để nghiệm thu riêng. Còn: chọn đơn vị thí điểm, người ký; chạy nghiệm thu sau khi IT mở mạng và phát hành app) (15/2 đến 26/2): Thị trường (check-in 3 loại điểm, mất mạng, ngoài bán kính, km, báo cáo Excel), Hỗ trợ (gửi yêu cầu bằng nút nổi trên web và màn hình Hỗ trợ trên app, Quản trị đơn vị nhận và chuyển lên Quản trị hệ thống), Quản trị (tài khoản, 3 vai trò, thiết bị, đại lý), FAST (đại lý 2 chiều, công nợ, đối soát Thực bán), Dashboard (phạm vi từng vai trò).
 - [ ] **G3. Đào tạo và tài liệu** (tuần 22/2): hướng dẫn theo 3 vai trò, tài liệu vận hành cho IT.
 - [ ] **G4. Đưa vào dùng theo 3 đợt**: đợt 1 một đơn vị thí điểm từ 1/3; đợt 2 khoảng nửa số đơn vị từ 8/3; đợt 3 toàn bộ 300 đến 400 người từ 15/3/2027.
 
