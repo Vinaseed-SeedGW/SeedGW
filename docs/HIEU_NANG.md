@@ -1,7 +1,7 @@
 # Báo cáo hiệu năng và cấu hình vận hành (D5)
 
 Ngày đo: 01/12/2026
-Môi trường đo: máy chủ CDSV2 (Windows Server 2022, 4 vCPU, 8 GB RAM, PostgreSQL 16, Redis, MinIO chạy dịch vụ Windows), đo trên CSDL tạm cô lập `seedgw_loadtest` (15.800 đại lý, 20 tài khoản thử tải, đã xoá sạch sau khi đo).
+Môi trường đo (mục 3.1, 3.2): máy chủ CDSV2 (Windows Server 2022, 4 vCPU, 8 GB RAM, PostgreSQL 16, Redis, MinIO chạy dịch vụ Windows), đo trên CSDL tạm cô lập `seedgw_loadtest` (15.800 đại lý, 20 tài khoản thử tải, đã xoá sạch sau khi đo).
 
 ## 1. Quy mô thiết kế (300 đến 400 người dùng)
 
@@ -59,13 +59,24 @@ Kết quả xác minh sau lượt thử tải:
 - `EXPLAIN (ANALYZE, BUFFERS)` xác nhận `track_points` cắt bỏ bảng tháng không liên quan (`Subplans Removed: 2`) và đọc bằng `Bitmap Index Scan` trong **0,21 ms**.
 - `purgeExpiredTrackingData()` xoá đúng bảng tháng cũ `track_points_2025_01`, phiên ghi quá 45 ngày và check-in quá 18 tháng.
 
-## 4. Khuyến nghị cấu hình máy chủ CDSV2
+### 3.3. Thử tải lại sau khi nâng máy lên 8 vCPU, 16 GB (02/12/2026 trên CDSV2)
+Cùng lệnh và mức tải như 3.2 (20 luồng, 30 giây, lô 20 điểm), trên bản đang chạy `f12548f` (đã có chỉ mục D5). CSDL tạm `seedgw_loadtest` khôi phục từ bản sao lưu CSDL thật sáng 02/12 (15.806 đại lý), thêm 20 tài khoản `LOAD001` đến `LOAD020` giống KD001. Tiến trình web thử chạy riêng cổng 3099, Redis db 1, không đụng dữ liệu thật; đo xong đã xoá CSDL tạm và Redis db 1.
 
-Hiện `deploy/windows-test/cai-dat-may.ps1` đặt cho cấu hình 8 GB RAM:
-- PostgreSQL: `max_connections = 100`, `shared_buffers = 1GB`, `effective_cache_size = 3GB`, `work_mem = 16MB`, `maintenance_work_mem = 256MB`.
-- Redis: `maxmemory 512mb`, `maxmemory-policy noeviction`.
+| Lượt | Thành công | Lỗi | Tốc độ (req/s) | p50 (ms) | p95 (ms) | p99 (ms) |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 | 6.639 | 0 | 220,1 | 35 đến 42 | 53 đến 67 | 63 đến 77 |
+| 2 | 6.826 | 0 | 226,5 | 35 đến 41 | 47 đến 54 | 52 đến 58 |
 
-Khi IT nâng RAM CDSV2 lên **16 GB** và chạy đủ 300 đến 400 người dùng:
-- Đặt `?connection_limit=20&pool_timeout=15` trong `DATABASE_URL` cho tiến trình web và `?connection_limit=10` cho tiến trình worker (tổng tối đa 30 kết nối, còn dư lớn so với `max_connections = 100`).
-- Nâng `shared_buffers = 2GB` đến `3GB`, `effective_cache_size = 8GB`, `maintenance_work_mem = 512MB`.
-- Chạy định kỳ `scripts/load-test-mobile.mjs` trên CSDL tạm mỗi khi thêm truy vấn nặng mới vào API app.
+Nhận xét:
+- Vẫn **0 lỗi**, p95 dưới 70 ms, gấp khoảng 45 lần tải bình quân 5 req/s của 300 NVKD.
+- Tốc độ không tăng so với lần đo 4 vCPU (268 req/s). Lúc tải đỉnh, tiến trình web dùng khoảng 1,3 lõi trong khi cả máy chỉ bận khoảng 25%: **web chạy một tiến trình Node nên giới hạn ở khoảng 1 lõi, thêm vCPU không làm web nhanh hơn**. Lần đo này chạy trên dữ liệu thật nhiều lịch sử hơn CSDL tạm lần trước, nên con số hai lần không so thẳng được.
+- Muốn dùng hết 8 vCPU cho web thì chạy 2 đến 3 tiến trình web sau IIS. Việc này đã hoãn, chỉ làm khi thấy chậm lúc cao điểm hoặc trước đợt đưa vào dùng toàn công ty.
+
+## 4. Cấu hình máy chủ CDSV2
+
+Đã áp ngày 02/12/2026, sau khi IT nâng CDSV2 lên **8 vCPU, 16 GB RAM**; `deploy/windows-test/cai-dat-may.ps1` cũng đã đổi theo để lần cài lại không quay về mức 8 GB:
+- PostgreSQL (`C:\SeedGW\data\postgres\seedgw.conf`): `max_connections = 100`, `shared_buffers = 2GB`, `effective_cache_size = 8GB`, `work_mem = 16MB`, `maintenance_work_mem = 512MB`. Bản cũ lưu ở `seedgw.conf.bak-20261202`.
+- `DATABASE_URL` trong `seedgw.env` thêm `?connection_limit=20&pool_timeout=15`. Web và worker dùng chung tệp này nên mỗi tiến trình tối đa 20 kết nối, tổng 40, còn dư so với `max_connections = 100`.
+- Redis: `maxmemory 512mb`, `maxmemory-policy noeviction` (giữ nguyên).
+- CSDL thật lúc áp chỉ khoảng 53 MB nên `shared_buffers` 2 GB chưa có tác dụng rõ; sẽ có ích khi dữ liệu vượt khoảng 1 GB.
+- Chạy lại `scripts/load-test-mobile.mjs` trên CSDL tạm mỗi khi thêm truy vấn nặng mới vào API app.

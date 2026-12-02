@@ -1,6 +1,6 @@
 # Máy chủ TEST SeedGW trên Windows Server
 
-Chốt 26/11/2026: máy chủ TEST là **Windows Server 2022 `CDSV2` (10.10.8.44)**, 4 vCPU, 8 GB RAM, site IIS `SeedGWTEST`, tên miền `seedgwtest.vinaseed.com.vn`. Khác bản production (máy ảo Ubuntu + Docker, `deploy/production`), ở đây SeedGW **chạy thẳng trên Windows**, không dùng Docker.
+Chốt 26/11/2026: máy chủ TEST là **Windows Server 2022 `CDSV2` (10.10.8.44)**, 8 vCPU, 16 GB RAM (nâng từ 4 vCPU, 8 GB ngày 02/12/2026), site IIS `SeedGWTEST`, tên miền `seedgwtest.vinaseed.com.vn`. Khác bản production (máy ảo Ubuntu + Docker, `deploy/production`), ở đây SeedGW **chạy thẳng trên Windows**, không dùng Docker.
 
 ```
 Điện thoại, trình duyệt
@@ -135,7 +135,7 @@ Chốt 27/11/2026: ảnh check-in là ảnh cá nhân, nên người dùng kết
 | 1 | Router, tường lửa công ty (cổng mặc định `10.10.8.254`) | Chuyển cổng (NAT, port forwarding) TCP **443** và **80** từ IP công khai về `10.10.8.44`. Cho biết IP công khai dùng cho việc này (IP đi ra Internet của máy hiện là `116.97.240.18`). Nên giữ nguyên IP nguồn của người dùng khi chuyển (không SNAT), nếu không mọi người dùng sẽ cùng một IP và bị chặn đăng nhập theo IP cùng lúc |
 | 2 | Cloudflare › DNS | Bản ghi `A`, tên `seedgw`, giá trị là IP công khai ở bước 1, **Proxy status: DNS only** (mây xám) |
 | 3 | DNS nội bộ DC01 (`10.10.8.20`), không bắt buộc | Để máy trong công ty vào thẳng 10.10.8.44 (router nhiều khi không cho máy nội bộ gọi vào IP công khai của chính nó): DNS Manager › Forward Lookup Zones › New Zone › Primary, tên zone `seedgw.vinaseed.com.vn`, trong zone thêm bản ghi A để trống tên (same as parent) → `10.10.8.44`. Không tạo zone `vinaseed.com.vn` vì sẽ che mất các bản ghi khác của công ty |
-| 4 | VMware | Nâng RAM máy CDSV2 từ 8 lên 16 GB (hiện chỉ còn khoảng 1 GB trống), thêm một ổ dữ liệu khoảng 300 đến 400 GB cho ảnh check-in và sao lưu |
+| 4 | VMware | Đã xong 02/12/2026: nâng CDSV2 lên 8 vCPU, 16 GB RAM. Còn: thêm một ổ dữ liệu khoảng 300 đến 400 GB cho ảnh check-in và sao lưu |
 | 5 | Máy chủ tệp hoặc NAS | Một thư mục mạng để sao lưu hằng đêm ra ngoài máy này |
 
 **Chứng chỉ HTTPS:** Vinaseed đã có chứng chỉ cho đuôi `vinaseed.com.vn` (cần là chứng chỉ `*.vinaseed.com.vn` hoặc có tên `seedgw.vinaseed.com.vn`). IT xuất tệp `.pfx` **kèm khoá riêng** từ máy đang giữ chứng chỉ, chép vào máy này (ví dụ `C:\SeedGW\chung-chi\vinaseed.pfx`), mật khẩu tệp gửi riêng. Người quản trị tự chạy lệnh dưới bằng PowerShell **Run as administrator**; script tự hỏi mật khẩu tệp, nạp vào Local Computer › Personal, gắn vào binding `https` của site thay cho chứng chỉ tự ký:

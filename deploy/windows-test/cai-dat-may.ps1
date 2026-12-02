@@ -87,7 +87,7 @@ if (Test-Path $EnvFile) {
 # SeedGW TEST tren Windows Server. Tao boi deploy/windows-test/cai-dat-may.ps1 ngay $(Get-Date -Format 'yyyy-MM-dd HH:mm').
 # Chi Administrators doc va sua duoc; dich vu SeedGW (NetworkService) chi doc. KHONG chep tep nay sang may khac.
 
-DATABASE_URL=postgresql://seedgw:$pg@127.0.0.1:5432/seedgw
+DATABASE_URL=postgresql://seedgw:$pg@127.0.0.1:5432/seedgw?connection_limit=20&pool_timeout=15
 POSTGRES_USER=seedgw
 POSTGRES_PASSWORD=$pg
 POSTGRES_DB=seedgw
@@ -165,15 +165,16 @@ if (-not (Test-Path "$pgData\PG_VERSION")) {
     $conf = Join-Path $pgData 'postgresql.conf'
     Add-Content -Path $conf -Value "`r`ninclude_if_exists = 'seedgw.conf'" -Encoding ASCII
 }
-# May 8 GB RAM dung chung web, worker, Redis, MinIO: bo nho dem database khoang 1 GB.
+# May 16 GB RAM, 8 vCPU (nang 02/12/2026) dung chung web, worker, Redis, MinIO: bo nho dem database 2 GB.
+# Web va worker moi tien trinh toi da 20 ket noi (connection_limit trong DATABASE_URL), con du so voi 100.
 Write-Utf8NoBom (Join-Path $pgData 'seedgw.conf') @"
 listen_addresses = '127.0.0.1'
 port = 5432
 max_connections = 100
-shared_buffers = 1GB
-effective_cache_size = 3GB
+shared_buffers = 2GB
+effective_cache_size = 8GB
 work_mem = 16MB
-maintenance_work_mem = 256MB
+maintenance_work_mem = 512MB
 timezone = 'UTC'
 log_timezone = 'UTC'
 logging_collector = on
