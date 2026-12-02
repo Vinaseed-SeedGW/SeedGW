@@ -3,7 +3,12 @@ import { AppState } from 'react-native';
 import type { MobileSession } from '@seedgw/contracts/check-ins';
 import { loadSession, onSessionChange, serverEnabled } from '../api/session';
 import { syncNow } from '../sync/sync-queue';
-import { countPending, saveTesterProfile, type PendingCounts } from '../sync/track-db';
+import {
+  countPending,
+  saveTesterProfile,
+  setDataOwner,
+  type PendingCounts,
+} from '../sync/track-db';
 
 const SYNC_EVERY_MS = 60_000;
 
@@ -21,6 +26,8 @@ export function useSession() {
       if (!active) return;
       // File Excel trên app lấy tên, mã, đơn vị theo tài khoản đã đăng nhập.
       if (session) {
+        // Ảnh, điểm GPS, phiên ghi từ đây gắn mã người này; chỉ gửi khi đúng người đăng nhập.
+        setDataOwner(session.user.employeeCode);
         saveTesterProfile({
           employeeCode: session.user.employeeCode,
           employeeName: session.user.fullName,

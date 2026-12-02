@@ -170,6 +170,7 @@ function getDb(): SQLiteDatabase {
     'far_reason',
     'new_dealer',
     'customer_id',
+    'owner',
   ]) {
     if (!photoColumns.has(column)) opened.execSync(`ALTER TABLE photos ADD COLUMN ${column} TEXT`);
   }
@@ -180,6 +181,9 @@ function getDb(): SQLiteDatabase {
   addColumnIfMissing(opened, 'track_points', 'synced', 'INTEGER NOT NULL DEFAULT 1');
   addColumnIfMissing(opened, 'sessions', 'synced', 'INTEGER NOT NULL DEFAULT 1');
   addColumnIfMissing(opened, 'sessions', 'client_id', 'TEXT');
+  // 02/12/2026: mã nhân viên chủ bản ghi, để máy dùng chung không gửi dữ liệu người trước bằng tài khoản người sau.
+  addColumnIfMissing(opened, 'track_points', 'owner', 'TEXT');
+  addColumnIfMissing(opened, 'sessions', 'owner', 'TEXT');
   opened.execSync(`
     CREATE INDEX IF NOT EXISTS track_points_unsynced ON track_points (synced, recorded_at);
     DELETE FROM photos WHERE sync_status = 'draft' AND taken_at < ${Date.now() - DAY_MS};
@@ -200,17 +204,40 @@ function addColumnIfMissing(
   }
 }
 
+const OWNER_KEY = 'data_owner';
+
+/** Mã nhân viên đang đăng nhập, lưu trong SQLite để tác vụ nền ghi GPS cũng đọc được. */
+export function setDataOwner(employeeCode: string): void {
+  setMeta(OWNER_KEY, employeeCode);
+}
+
+function dataOwner(): string | null {
+  return getMeta(OWNER_KEY);
+}
+
+/**
+ * Điều kiện bản ghi của người đang đăng nhập. Bản ghi cũ chưa có chủ (trước 02/12/2026) coi như của người hiện
+ * tại như trước đây. Chưa đăng nhập lần nào (bản thử không nối máy chủ) thì không lọc.
+ */
+function mine(): { sql: string; args: string[] } {
+  const owner = dataOwner();
+  return owner
+    ? { sql: '(owner IS NULL OR owner = ?)', args: [owner] }
+    : { sql: '1 = 1', args: [] };
+}
+
 export function insertTrackPoints(
   locations: readonly LocationObject[],
   appState: string | null,
 ): number {
   if (locations.length === 0) return 0;
   const database = getDb();
+  const owner = dataOwner();
   let inserted = 0;
   database.withTransactionSync(() => {
     const statement = database.prepareSync(
-      `INSERT OR IGNORE INTO track_points (recorded_at, lat, lng, accuracy, speed, mocked, app_state, synced)
-       VALUES ($recordedAt, $lat, $lng, $accuracy, $speed, $mocked, $appState, 0)`,
+      `INSERT OR IGNORE INTO track_points (recorded_at, lat, lng, accuracy, speed, mocked, app_state, synced, owner)
+       VALUES ($recordedAt, $lat, $lng, $accuracy, $speed, $mocked, $appState, 0, $owner)`,
     );
     try {
       for (const location of locations) {
@@ -222,6 +249,7 @@ export function insertTrackPoints(
           $speed: location.coords.speed,
           $mocked: location.mocked ? 1 : 0,
           $appState: appState,
+          $owner: owner,
         });
         inserted += result.changes;
       }
@@ -303,9 +331,12 @@ export function saveClockOffsetMs(offsetMs: number): void {
 
 /** Giờ của điểm GPS cuối cùng đã ghi, để biết hành trình bị đứt khi app bị tắt. */
 export function getLastPointAt(): number | null {
+  const own = mine();
   return (
-    getDb().getFirstSync<{ at: number | null }>('SELECT MAX(recorded_at) AS at FROM track_points')
-      ?.at ?? null
+    getDb().getFirstSync<{ at: number | null }>(
+      `SELECT MAX(recorded_at) AS at FROM track_points WHERE ${own.sql}`,
+      ...own.args,
+    )?.at ?? null
   );
 }
 
@@ -326,26 +357,32 @@ export function saveTesterProfile(profile: TesterProfile): void {
   });
 }
 
+/** Phiên đang mở của người đang đăng nhập; phiên người trước để lại không nối tiếp sang người sau. */
 export function getOpenSession(): SessionRow | null {
+  const own = mine();
   return getDb().getFirstSync<SessionRow>(
-    'SELECT * FROM sessions WHERE ended_at IS NULL ORDER BY started_at DESC LIMIT 1',
+    `SELECT * FROM sessions WHERE ended_at IS NULL AND ${own.sql} ORDER BY started_at DESC LIMIT 1`,
+    ...own.args,
   );
 }
 
 export function openSession(at: number): void {
   if (getOpenSession()) return;
   getDb().runSync(
-    'INSERT INTO sessions (started_at, client_id, synced) VALUES (?, ?, 0)',
+    'INSERT INTO sessions (started_at, client_id, synced, owner) VALUES (?, ?, 0, ?)',
     at,
     newId(),
+    dataOwner(),
   );
 }
 
 export function closeSession(at: number, reason: SessionEndReason): void {
+  const own = mine();
   getDb().runSync(
-    'UPDATE sessions SET ended_at = ?, end_reason = ?, synced = 0 WHERE ended_at IS NULL',
+    `UPDATE sessions SET ended_at = ?, end_reason = ?, synced = 0 WHERE ended_at IS NULL AND ${own.sql}`,
     at,
     reason,
+    ...own.args,
   );
 }
 
@@ -360,8 +397,8 @@ export function insertPhoto(photo: {
 }): number {
   const base64Length = photo.dataUri.length - photo.dataUri.indexOf(',') - 1;
   const result = getDb().runSync(
-    `INSERT INTO photos (taken_at, lat, lng, accuracy, mocked, size_bytes, data_uri, address, client_id, sync_status)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft')`,
+    `INSERT INTO photos (taken_at, lat, lng, accuracy, mocked, size_bytes, data_uri, address, client_id, sync_status, owner)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?)`,
     photo.takenAt,
     photo.lat,
     photo.lng,
@@ -371,6 +408,7 @@ export function insertPhoto(photo: {
     photo.dataUri,
     photo.address,
     newId(),
+    dataOwner(),
   );
   return result.lastInsertRowId;
 }
@@ -408,12 +446,15 @@ export function updatePhotoAddress(id: number, address: string): void {
 }
 
 export function listPhotosBetween(from: number, to: number): PhotoSummary[] {
+  const own = mine();
   return getDb()
     .getAllSync<Pick<PhotoRow, 'id' | 'taken_at' | 'size_bytes' | 'address' | 'place_name'>>(
       `SELECT id, taken_at, size_bytes, address, place_name FROM photos
-       WHERE taken_at >= ? AND taken_at < ? AND sync_status != 'draft' ORDER BY taken_at DESC`,
+       WHERE taken_at >= ? AND taken_at < ? AND sync_status != 'draft' AND ${own.sql}
+       ORDER BY taken_at DESC`,
       from,
       to,
+      ...own.args,
     )
     .map((row) => ({
       id: row.id,
@@ -432,11 +473,14 @@ export function getPhotoDataUri(id: number): string | null {
 }
 
 export function readPhotosBetween(from: number, to: number): PhotoRecord[] {
+  const own = mine();
   return getDb()
     .getAllSync<PhotoRow>(
-      "SELECT * FROM photos WHERE taken_at >= ? AND taken_at < ? AND sync_status != 'draft' ORDER BY taken_at",
+      `SELECT * FROM photos WHERE taken_at >= ? AND taken_at < ? AND sync_status != 'draft' AND ${own.sql}
+       ORDER BY taken_at`,
       from,
       to,
+      ...own.args,
     )
     .map((row) => ({
       id: row.id,
@@ -458,11 +502,13 @@ export function readPhotosBetween(from: number, to: number): PhotoRecord[] {
 }
 
 function pointsBetween(from: number, to: number): PointRow[] {
+  const own = mine();
   return getDb().getAllSync<PointRow>(
     `SELECT recorded_at, lat, lng, accuracy, speed, mocked, app_state
-     FROM track_points WHERE recorded_at >= ? AND recorded_at < ? ORDER BY recorded_at`,
+     FROM track_points WHERE recorded_at >= ? AND recorded_at < ? AND ${own.sql} ORDER BY recorded_at`,
     from,
     to,
+    ...own.args,
   );
 }
 
@@ -485,11 +531,13 @@ export function readDayTrack(dayStart: number): DayTrack {
   const dayEnd = dayStart + DAY_MS;
   const points = pointsBetween(dayStart, dayEnd);
   // Phiên mở từ hôm trước vẫn tính cho các điểm sáng nay.
+  const own = mine();
   const sessions = getDb().getAllSync<SessionRow>(
-    `SELECT * FROM sessions WHERE started_at < ? AND (ended_at IS NULL OR ended_at >= ?)
+    `SELECT * FROM sessions WHERE started_at < ? AND (ended_at IS NULL OR ended_at >= ?) AND ${own.sql}
      ORDER BY started_at`,
     dayEnd,
     dayStart,
+    ...own.args,
   );
   const starts = sessions.map((s) => s.started_at);
   const raw: RawPoint[] = points.map((p) => ({
@@ -512,11 +560,14 @@ export function computeDayStats(dayStart: number): DayStats {
     if (point.app_state && point.app_state !== 'active') backgroundCount += 1;
   }
   const last = points.at(-1);
+  const own = mine();
   const photoCount =
     getDb().getFirstSync<{ n: number }>(
-      "SELECT COUNT(*) AS n FROM photos WHERE taken_at >= ? AND taken_at < ? AND sync_status != 'draft'",
+      `SELECT COUNT(*) AS n FROM photos
+       WHERE taken_at >= ? AND taken_at < ? AND sync_status != 'draft' AND ${own.sql}`,
       dayStart,
       dayEnd,
+      ...own.args,
     )?.n ?? 0;
 
   return {
@@ -536,11 +587,14 @@ export function computeDayStats(dayStart: number): DayStats {
 
 /** Các ngày (mốc 00:00 giờ Việt Nam) có điểm GPS hoặc ảnh, mới nhất trước. */
 export function listDaysWithData(limit: number): number[] {
+  const own = mine();
   const rows = getDb().getAllSync<{ day: number }>(
     `SELECT day FROM (
-       SELECT (recorded_at + ${VN_OFFSET_MS}) / ${DAY_MS} AS day FROM track_points
-       UNION SELECT (taken_at + ${VN_OFFSET_MS}) / ${DAY_MS} AS day FROM photos
+       SELECT (recorded_at + ${VN_OFFSET_MS}) / ${DAY_MS} AS day FROM track_points WHERE ${own.sql}
+       UNION SELECT (taken_at + ${VN_OFFSET_MS}) / ${DAY_MS} AS day FROM photos WHERE ${own.sql}
      ) GROUP BY day ORDER BY day DESC LIMIT ?`,
+    ...own.args,
+    ...own.args,
     limit,
   );
   return rows.map((row) => row.day * DAY_MS - VN_OFFSET_MS);
@@ -569,11 +623,14 @@ export type LocalHistoryRow = PhotoRecord & {
 };
 
 export function readLocalHistory(from: number, to: number): LocalHistoryRow[] {
+  const own = mine();
   return getDb()
     .getAllSync<PhotoRow & { client_id: string | null; sync_status: PhotoSyncStatus }>(
-      "SELECT * FROM photos WHERE taken_at >= ? AND taken_at < ? AND sync_status != 'draft' ORDER BY taken_at",
+      `SELECT * FROM photos WHERE taken_at >= ? AND taken_at < ? AND sync_status != 'draft' AND ${own.sql}
+       ORDER BY taken_at`,
       from,
       to,
+      ...own.args,
     )
     .map((row) => ({
       id: row.id,
@@ -598,9 +655,12 @@ export function readLocalHistory(from: number, to: number): LocalHistoryRow[] {
 }
 
 export function listQueuedCheckIns(limit: number): QueuedCheckIn[] {
+  const own = mine();
   return getDb()
     .getAllSync<PhotoRow & { client_id: string; sync_status: PhotoSyncStatus }>(
-      "SELECT * FROM photos WHERE sync_status IN ('pending', 'row_synced') ORDER BY taken_at LIMIT ?",
+      `SELECT * FROM photos WHERE sync_status IN ('pending', 'row_synced') AND ${own.sql}
+       ORDER BY taken_at LIMIT ?`,
+      ...own.args,
       limit,
     )
     .map((row) => ({
@@ -638,10 +698,12 @@ export function setCheckInSyncStatus(
 }
 
 export function listUnsyncedPoints(limit: number): TrackPoint[] {
+  const own = mine();
   return getDb()
     .getAllSync<PointRow>(
       `SELECT recorded_at, lat, lng, accuracy, speed, mocked, app_state FROM track_points
-       WHERE synced = 0 ORDER BY recorded_at LIMIT ?`,
+       WHERE synced = 0 AND ${own.sql} ORDER BY recorded_at LIMIT ?`,
+      ...own.args,
       limit,
     )
     .map((p) => ({
@@ -656,16 +718,21 @@ export function listUnsyncedPoints(limit: number): TrackPoint[] {
 }
 
 export function markPointsSynced(from: number, to: number): void {
+  const own = mine();
   getDb().runSync(
-    'UPDATE track_points SET synced = 1 WHERE synced = 0 AND recorded_at >= ? AND recorded_at <= ?',
+    `UPDATE track_points SET synced = 1
+     WHERE synced = 0 AND recorded_at >= ? AND recorded_at <= ? AND ${own.sql}`,
     from,
     to,
+    ...own.args,
   );
 }
 
 export function listUnsyncedSessions(): (SessionRow & { client_id: string })[] {
+  const own = mine();
   return getDb().getAllSync<SessionRow & { client_id: string }>(
-    'SELECT * FROM sessions WHERE synced = 0 AND client_id IS NOT NULL ORDER BY started_at',
+    `SELECT * FROM sessions WHERE synced = 0 AND client_id IS NOT NULL AND ${own.sql} ORDER BY started_at`,
+    ...own.args,
   );
 }
 
@@ -674,17 +741,26 @@ export function markSessionSynced(id: number, endedAt: number | null): void {
   getDb().runSync('UPDATE sessions SET synced = 1 WHERE id = ? AND ended_at IS ?', id, endedAt);
 }
 
-export type PendingCounts = { checkIns: number; failedCheckIns: number; points: number };
+export type PendingCounts = {
+  checkIns: number;
+  failedCheckIns: number;
+  points: number;
+  sessions: number;
+};
 
+/** Dữ liệu chờ gửi của người đang đăng nhập. Phiên ghi tính riêng để biết còn giờ kết thúc chưa gửi. */
 export function countPending(): PendingCounts {
   const database = getDb();
-  const one = (sql: string) => database.getFirstSync<{ n: number }>(sql)?.n ?? 0;
+  const own = mine();
+  const one = (sql: string) =>
+    database.getFirstSync<{ n: number }>(`${sql} AND ${own.sql}`, ...own.args)?.n ?? 0;
   return {
     checkIns: one(
       "SELECT COUNT(*) AS n FROM photos WHERE sync_status IN ('pending', 'row_synced')",
     ),
     failedCheckIns: one("SELECT COUNT(*) AS n FROM photos WHERE sync_status = 'failed'"),
     points: one('SELECT COUNT(*) AS n FROM track_points WHERE synced = 0'),
+    sessions: one('SELECT COUNT(*) AS n FROM sessions WHERE synced = 0 AND client_id IS NOT NULL'),
   };
 }
 

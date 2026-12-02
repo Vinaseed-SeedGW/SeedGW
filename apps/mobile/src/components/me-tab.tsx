@@ -74,13 +74,19 @@ export function MeTab({
       );
       return;
     }
+    const sync = account.sync;
     Alert.alert('Đăng xuất', 'Đăng xuất khỏi app trên máy này? App sẽ dừng ghi hành trình.', [
       { text: 'Không', style: 'cancel' },
       {
         text: 'Đăng xuất',
         style: 'destructive',
         onPress: () => {
-          void actions.stop().then(logout);
+          // Dừng ghi làm phiên ghi có giờ kết thúc mới: gửi lên trước khi đăng xuất. Mất mạng thì phiên được giữ
+          // trên máy theo mã nhân viên này, không gửi bằng tài khoản người đăng nhập sau.
+          void actions
+            .stop()
+            .then(() => sync.actions.syncNow())
+            .then(logout);
         },
       },
     ]);
