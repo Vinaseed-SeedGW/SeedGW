@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Clock,
   FileChartColumn,
+  LifeBuoy,
   MapPin,
   Navigation,
   Route,
@@ -58,8 +59,9 @@ import { ImpersonationBanner } from '@/features/shell/components/impersonation-b
 import { SystemFeaturesButton } from '@/features/shell/components/system-features-button';
 import { listSearchPages } from '@/features/shell/search-pages';
 import { SupportLauncher } from '@/features/support/components/support-launcher';
-import { requirePermission } from '@/server/auth/can';
+import { can, requirePermission } from '@/server/auth/can';
 import { getDashboard, getDashboardFilterOptions } from '@/server/queries/dashboard';
+import { getExecutiveExtras, type ExecutiveExtras } from '@/server/queries/executive';
 import { getGeoFilterOptions, getProvinceRegions } from '@/server/queries/regions';
 import { getSeasons } from '@/server/queries/seasons';
 
@@ -75,6 +77,10 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     searchParams,
   ]);
   const input = dashboardUrlParams(new Date(), seasons, provinces).parse(raw);
+  const access: ExecutiveAccess = {
+    executive: can(user, 'executive.overview.read'),
+    openSupport: can(user, 'support.request.manage'),
+  };
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -128,7 +134,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
             </Suspense>
           </section>
           <Suspense key={JSON.stringify(input)} fallback={<DashboardSkeleton />}>
-            <DashboardBody input={input} seasons={seasons} />
+            <DashboardBody input={input} seasons={seasons} access={access} />
           </Suspense>
         </div>
       </main>
@@ -201,14 +207,25 @@ function dealerHref(input: DashboardInput, extra: Record<string, string>): strin
   return `/kinh-doanh/dai-ly?${params.toString()}`;
 }
 
+type ExecutiveAccess = { executive: boolean; openSupport: boolean };
+
+/** Số yêu cầu hỗ trợ quá hạn mở thẳng hộp xử lý; người không xử lý hỗ trợ chỉ xem số. */
+const SUPPORT_OVERDUE_HREF = '/quan-tri/ho-tro?xem=dang-mo&han=qua-han';
+const LOW_COVERAGE_ROWS = 3;
+
 async function DashboardBody({
   input,
   seasons,
+  access,
 }: {
   input: DashboardInput;
   seasons: SeasonRange[];
+  access: ExecutiveAccess;
 }) {
-  const data = await getDashboard(input);
+  const [data, extras] = await Promise.all([
+    getDashboard(input),
+    access.executive ? getExecutiveExtras(input) : Promise.resolve(null),
+  ]);
   const updated = `Cập nhật lúc ${formatDateTime(data.updatedAt).slice(-5)}`;
 
   return (
@@ -313,12 +330,25 @@ async function DashboardBody({
             value={formatNumber(data.newDealers)}
             note={`Được duyệt trên ${formatNumber(data.growth.proposedDealers)} đề xuất trong kỳ`}
           />
+          {extras ? (
+            <Kpi
+              href={access.openSupport ? SUPPORT_OVERDUE_HREF : null}
+              icon={LifeBuoy}
+              label="Yêu cầu hỗ trợ quá hạn"
+              value={formatNumber(extras.supportOverdue)}
+              note="Chưa phản hồi hoặc chưa xử lý xong đúng hạn, tính tới bây giờ"
+            />
+          ) : null}
           <TargetSummary
             data={data}
             byArea={input.regionId !== null || input.provinceName !== null}
           />
         </div>
       </section>
+
+      {extras ? (
+        <ExecutiveSection input={input} data={data} extras={extras} access={access} />
+      ) : null}
 
       <DisciplineSection input={input} data={data} />
 
@@ -387,6 +417,163 @@ async function DashboardBody({
       <DealerSection input={input} data={data} />
       {data.staff ? <StaffSection data={data.staff} input={input} /> : null}
     </div>
+  );
+}
+
+/** Đường dẫn Báo cáo theo đơn vị, giữ kỳ và bộ lọc đang xem. */
+function unitReportHref(input: DashboardInput): string {
+  const params = new URLSearchParams({
+    theo: 'don-vi',
+    'tu-ngay': isoDateToDisplay(input.from),
+    'den-ngay': isoDateToDisplay(input.to),
+    ...(input.orgUnitId ? { 'don-vi': input.orgUnitId } : {}),
+    ...(input.regionId ? { vung: input.regionId } : {}),
+  });
+  return `/kinh-doanh/bao-cao?${params.toString()}`;
+}
+
+function coverageRatio(row: Coverage): number {
+  return row.active > 0 ? row.covered / row.active : 0;
+}
+
+/** Độ phủ thấp lên trước; bằng nhau thì nơi nhiều đại lý hơn lên trước vì bỏ sót nhiều hơn. */
+function byLowCoverage(a: Coverage, b: Coverage): number {
+  return coverageRatio(a) - coverageRatio(b) || b.active - a.active;
+}
+
+/**
+ * Khối điều hành (K6, IA §3.3) cho Quản trị hệ thống và Lãnh đạo đơn vị: Cần chú ý là chỗ có thể hành động,
+ * So sánh các đơn vị xếp theo lượt ghé thăm. Thực bán, công nợ, lỗi đồng bộ FAST thêm khi nối FAST.
+ */
+function ExecutiveSection({
+  input,
+  data,
+  extras,
+  access,
+}: {
+  input: DashboardInput;
+  data: DashboardResult;
+  extras: ExecutiveExtras;
+  access: ExecutiveAccess;
+}) {
+  const units = extras.units.map((unit) => ({
+    ...unit,
+    coverage: { covered: unit.dealersVisited, active: unit.activeDealers },
+  }));
+  const lowUnits = units
+    .filter((unit) => unit.activeDealers > 0)
+    .sort((a, b) => byLowCoverage(a.coverage, b.coverage))
+    .slice(0, LOW_COVERAGE_ROWS);
+  const lowRegions = data.dealers.coverageByRegion
+    .filter((row) => row.regionName !== 'Chưa có vùng')
+    .sort(byLowCoverage)
+    .slice(0, LOW_COVERAGE_ROWS);
+  const ranked = [...units].sort((a, b) => b.visits - a.visits);
+  const { dealers, kpi } = data;
+  const overdueDealers =
+    dealers.overdueByLevel[1] + dealers.overdueByLevel[2] + dealers.overdueByLevel[3];
+  const notCheckedIn = Math.max(kpi.staffTotal - kpi.staffCheckedInToday, 0);
+  const reportHref = unitReportHref(input);
+
+  return (
+    <section aria-labelledby="dieu-hanh" className="grid grid-cols-[minmax(0,1fr)] gap-3">
+      <h2 id="dieu-hanh" className="text-lg font-bold text-brand">
+        Điều hành
+      </h2>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <Panel title="Cần chú ý">
+          <ul className="grid gap-3">
+            {units.length > 1 ? (
+              <Attention href={reportHref} title="Đơn vị độ phủ thấp nhất">
+                {lowUnits.length === 0
+                  ? 'Chưa có đơn vị nào có đại lý đang hoạt động.'
+                  : lowUnits.map((unit) => `${unit.name} ${percent(unit.coverage)}`).join('; ')}
+              </Attention>
+            ) : null}
+            {lowRegions.length > 1 ? (
+              <Attention href="#dai-ly" title="Vùng độ phủ thấp nhất">
+                {lowRegions.map((row) => `${row.regionName} ${percent(row)}`).join('; ')}
+              </Attention>
+            ) : null}
+            <Attention
+              href={dealerHref(input, { 'ghe-tham': 'qua-moc' })}
+              title={`${formatNumber(overdueDealers)} đại lý quá mốc chưa ghé lại`}
+            >
+              Thêm {formatNumber(dealers.neverVisited)} đại lý chưa ghé lần nào,{' '}
+              {formatNumber(dealers.unassigned)} đại lý chưa gán nhân viên.
+            </Attention>
+            <Attention
+              href={data.staff ? '#nhan-vien' : null}
+              title={`${formatNumber(notCheckedIn)} nhân viên chưa check-in hôm nay`}
+            >
+              {data.staff
+                ? 'Danh sách ở phần Nhân viên bên dưới.'
+                : 'Trên tổng số NVKD đang hoạt động trong phạm vi.'}
+            </Attention>
+            <Attention
+              href={access.openSupport ? SUPPORT_OVERDUE_HREF : null}
+              title={`${formatNumber(extras.supportOverdue)} yêu cầu hỗ trợ quá hạn`}
+            >
+              Gồm cả báo lỗi mức chặn công việc.
+            </Attention>
+          </ul>
+        </Panel>
+        <Panel title="So sánh các đơn vị">
+          {ranked.length === 0 ? (
+            <p className="text-text-muted">Chưa có đơn vị nào trong phạm vi đang xem.</p>
+          ) : (
+            <div className="max-h-96 overflow-y-auto">
+              <Table
+                head={[
+                  'Đơn vị',
+                  'Lượt ghé thăm',
+                  'Đại lý được ghé',
+                  'Độ phủ',
+                  'Km',
+                  '% chỉ tiêu lượt',
+                ]}
+                rows={ranked.map((unit) => [
+                  unit.name,
+                  formatNumber(unit.visits),
+                  formatNumber(unit.dealersVisited),
+                  percent(unit.coverage),
+                  formatKm(unit.km),
+                  unit.target
+                    ? formatRate(targetPercent(unit.visits, unit.target.visitCountTarget))
+                    : 'Chưa có',
+                ])}
+              />
+            </div>
+          )}
+          <Link href={reportHref} className="text-sm font-bold text-brand">
+            Xem đầy đủ ở Báo cáo theo đơn vị
+          </Link>
+        </Panel>
+      </div>
+    </section>
+  );
+}
+
+function Attention({
+  href,
+  title,
+  children,
+}: {
+  href: string | null;
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <li className="grid gap-0.5">
+      {href ? (
+        <Link href={href} className="font-bold text-brand">
+          {title}
+        </Link>
+      ) : (
+        <span className="font-bold text-text">{title}</span>
+      )}
+      <span className="text-sm text-text-muted">{children}</span>
+    </li>
   );
 }
 
@@ -528,7 +715,7 @@ function DealerSection({ input, data }: { input: DashboardInput; data: Dashboard
             />
           )}
         </Panel>
-        <Panel title="Độ phủ theo cấp và theo đơn vị">
+        <Panel title="Độ phủ theo cấp, vùng và đơn vị">
           <Table
             head={['Cấp', 'Được ghé', 'Đang hoạt động', 'Độ phủ']}
             rows={dealers.coverageByLevel.map((row) => [
@@ -538,6 +725,19 @@ function DealerSection({ input, data }: { input: DashboardInput; data: Dashboard
               percent(row),
             ])}
           />
+          {dealers.coverageByRegion.length > 1 ? (
+            <div className="mt-4">
+              <Table
+                head={['Vùng', 'Được ghé', 'Đang hoạt động', 'Độ phủ']}
+                rows={dealers.coverageByRegion.map((row) => [
+                  row.regionName,
+                  formatNumber(row.covered),
+                  formatNumber(row.active),
+                  percent(row),
+                ])}
+              />
+            </div>
+          ) : null}
           {dealers.coverageByUnit.length > 1 ? (
             <div className="mt-4">
               <Table
@@ -631,7 +831,8 @@ function Kpi({
   note,
   extra,
 }: {
-  href: string;
+  // null: người xem không mở được danh sách tương ứng, ô chỉ hiện số.
+  href: string | null;
   icon?: LucideIcon;
   label: string;
   value: string;
@@ -642,11 +843,10 @@ function Kpi({
   const clamped =
     progress !== null && progress !== undefined ? Math.max(0, Math.min(100, progress)) : null;
 
-  return (
-    <Link
-      href={href}
-      className="tech-card group grid min-w-0 content-start gap-1.5 rounded-xl p-4.5 break-words"
-    >
+  const className =
+    'tech-card group grid min-w-0 content-start gap-1.5 rounded-xl p-4.5 break-words';
+  const body = (
+    <>
       <span className="flex items-start justify-between gap-2">
         <span className="text-sm text-text-muted">{label}</span>
         {Icon ? (
@@ -666,7 +866,14 @@ function Kpi({
       ) : null}
       {note ? <span className="text-sm text-text-muted">{note}</span> : null}
       {extra}
+    </>
+  );
+  return href ? (
+    <Link href={href} className={className}>
+      {body}
     </Link>
+  ) : (
+    <div className={className}>{body}</div>
   );
 }
 
