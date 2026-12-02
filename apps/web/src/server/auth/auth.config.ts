@@ -1,7 +1,10 @@
 import type { NextAuthConfig } from 'next-auth';
+import { REMEMBER_LOGIN_DAYS, SESSION_IDLE_HOURS } from '@seedgw/contracts/auth';
 import { DEFAULT_LANDING_PATH } from '@seedgw/contracts/landing';
 
-const SESSION_MAX_AGE_SECONDS = 60 * 60 * 12;
+// Hạn dài nhất của JWT và cookie là hạn Ghi nhớ đăng nhập; phiên không ghi nhớ bị cắt ở callback jwt.
+const SESSION_MAX_AGE_SECONDS = REMEMBER_LOGIN_DAYS * 86_400;
+const SESSION_IDLE_SECONDS = SESSION_IDLE_HOURS * 3_600;
 
 // File nay chay o middleware nen khong duoc import database hoac argon2.
 export const authConfig = {
@@ -21,12 +24,19 @@ export const authConfig = {
     },
     // Chi lay du lieu luc dang nhap. Du lieu gui len qua trigger update do client kiem soat.
     jwt({ token, user }) {
+      const now = Math.floor(Date.now() / 1000);
       if (user?.id) {
         token.userId = user.id;
         token.employeeCode = user.employeeCode;
         token.fullName = user.fullName;
         token.sessionVersion = user.sessionVersion;
+        token.remember = user.remember === true;
       }
+      // Không ghi nhớ: bỏ không quá 12 giờ thì thoát. Nằm trong JWT đã ký nên sửa cookie lựa chọn không kéo dài được.
+      if (!token.remember && token.lastActive !== undefined) {
+        if (now - token.lastActive > SESSION_IDLE_SECONDS) return null;
+      }
+      token.lastActive = now;
       return token;
     },
     session({ session, token }) {

@@ -6,6 +6,7 @@ declare module 'next-auth' {
     employeeCode: string;
     fullName: string;
     sessionVersion: number;
+    remember?: boolean;
   }
 
   interface Session {
@@ -24,5 +25,9 @@ declare module 'next-auth/jwt' {
     employeeCode: string;
     fullName: string;
     sessionVersion: number;
+    // Ghi nhớ đăng nhập trên web; phiên cũ trước 02/12/2026 không có thì coi như không ghi nhớ.
+    remember?: boolean;
+    // Giây Unix của lần dùng gần nhất, để thoát khi bỏ không quá 12 giờ.
+    lastActive?: number;
   }
 }

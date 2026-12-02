@@ -16,7 +16,7 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
   ...authConfig,
   providers: [
     Credentials({
-      credentials: { employeeCode: {}, password: {} },
+      credentials: { employeeCode: {}, password: {}, remember: {} },
       async authorize(raw, request) {
         const parsed = loginInput.safeParse(raw);
         if (!parsed.success) return null;
@@ -27,7 +27,7 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
         const result = await checkCredentials(parsed.data.employeeCode, parsed.data.password);
         if (result.status === 'locked') throw new LoginLockedError();
         if (result.status === 'invalid') await recordIpFailure(ip);
-        return result.status === 'ok' ? result.user : null;
+        return result.status === 'ok' ? { ...result.user, remember: parsed.data.remember } : null;
       },
     }),
   ],

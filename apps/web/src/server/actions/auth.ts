@@ -1,10 +1,18 @@
 'use server';
 
-import { headers } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { isRedirectError } from 'next/dist/client/components/redirect-error';
 import { after } from 'next/server';
 import { AuthError, CredentialsSignin } from 'next-auth';
-import { changePasswordInput, LOGIN_LOCK_MINUTES, loginInput } from '@seedgw/contracts/auth';
+import {
+  changePasswordInput,
+  isSessionCookieName,
+  LOGIN_LOCK_MINUTES,
+  loginInput,
+  REMEMBER_LOGIN_COOKIE,
+  REMEMBER_LOGIN_DAYS,
+} from '@seedgw/contracts/auth';
 import type { ActionResult } from '@seedgw/contracts/common';
 import { safeLandingPath } from '@seedgw/contracts/landing';
 import { toActionError, validationError } from '@/server/auth/action-error';
@@ -14,6 +22,36 @@ import { getClientIp, writeAudit } from '@/server/services/audit';
 import { stopImpersonation } from '@/server/services/impersonation';
 import { changeOwnPassword } from '@/server/services/users';
 
+const REMEMBER_MAX_AGE_SECONDS = REMEMBER_LOGIN_DAYS * 86_400;
+
+/**
+ * Ghi nhớ: giữ cookie lựa chọn 30 ngày. Không ghi nhớ: xoá cookie lựa chọn và đặt lại cookie phiên không có hạn,
+ * để trình duyệt xoá khi đóng. Lần gia hạn sau đó ở middleware cũng bỏ hạn theo cookie lựa chọn.
+ */
+async function applyRememberChoice(remember: boolean): Promise<void> {
+  const store = await cookies();
+  if (remember) {
+    store.set(REMEMBER_LOGIN_COOKIE, '1', {
+      maxAge: REMEMBER_MAX_AGE_SECONDS,
+      httpOnly: true,
+      sameSite: 'lax',
+      path: '/',
+      secure: process.env.AUTH_URL?.startsWith('https://') ?? false,
+    });
+    return;
+  }
+  store.delete(REMEMBER_LOGIN_COOKIE);
+  for (const cookie of store.getAll()) {
+    if (!isSessionCookieName(cookie.name) || !cookie.value) continue;
+    store.set(cookie.name, cookie.value, {
+      httpOnly: true,
+      sameSite: 'lax',
+      path: '/',
+      secure: cookie.name.startsWith('__Secure-'),
+    });
+  }
+}
+
 export async function loginAction(
   _previous: ActionResult<never> | null,
   formData: FormData,
@@ -21,6 +59,7 @@ export async function loginAction(
   const parsed = loginInput.safeParse({
     employeeCode: formData.get('employeeCode'),
     password: formData.get('password'),
+    remember: formData.get('remember'),
   });
   if (!parsed.success) {
     return {
@@ -35,10 +74,13 @@ export async function loginAction(
     const host = (await headers()).get('host') ?? undefined;
     await signIn('credentials', {
       ...parsed.data,
+      remember: String(parsed.data.remember),
       redirectTo: safeLandingPath(typeof landing === 'string' ? landing : null, host),
     });
     return null;
   } catch (error) {
+    // Đăng nhập đúng thì signIn ném lỗi chuyển hướng: lúc này cookie phiên đã được đặt.
+    if (isRedirectError(error)) await applyRememberChoice(parsed.data.remember);
     if (error instanceof CredentialsSignin && error.code === LOGIN_LOCKED_CODE) {
       return {
         ok: false,

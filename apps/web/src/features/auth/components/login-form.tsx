@@ -54,6 +54,23 @@ export function LoginForm({ callbackUrl }: { callbackUrl?: string }) {
           </button>
         </div>
       </div>
+      <label
+        htmlFor="remember"
+        className="mt-4 flex w-fit cursor-pointer items-start gap-2 text-sm text-text"
+      >
+        <input
+          id="remember"
+          name="remember"
+          type="checkbox"
+          className="mt-0.5 size-4 accent-brand"
+        />
+        <span>
+          Ghi nhớ đăng nhập
+          <span className="block text-text-muted">
+            Giữ đăng nhập 30 ngày trên máy này. Không chọn trên máy dùng chung.
+          </span>
+        </span>
+      </label>
       {result && !result.ok ? (
         <p
           role="alert"
