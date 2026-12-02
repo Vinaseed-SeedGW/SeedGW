@@ -16,3 +16,9 @@ allowBuilds:
 overrides:
   postcss@<8.5.23: ^8.5.23
   effect@<3.22.1: ^3.22.1
+  # 02/12/2026: rà lại, thêm bản vá cùng đời cho công cụ cài đặt và build (không chạy lúc phục vụ người dùng).
+  cross-spawn@>=7.0.0 <7.1.0: ^7.1.0
+  ws@>=7.0.0 <7.5.14: ^7.5.14
+  ws@>=8.0.0 <8.23.0: ^8.23.0
+  terser@>=5.0.0 <5.51.3: ^5.51.3
+  node-forge@<1.4.4: ^1.4.4
