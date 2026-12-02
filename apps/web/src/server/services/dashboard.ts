@@ -25,7 +25,12 @@ import { vietnamDayStart, vietnamNextDayStart, vietnamToday } from '@seedgw/cont
 import { db } from '@seedgw/db/client';
 import { getOrgUnitTreeIds } from '@seedgw/db/org-units';
 import { getScopedDb } from '@/server/auth/scoped-db';
-import { readProvinceFilter, type ProvinceFilter } from './regions';
+import {
+  listProvinceRegions,
+  listRegions,
+  readProvinceFilter,
+  type ProvinceFilter,
+} from './regions';
 import { readSystemSettings } from './settings';
 
 const DAY_MS = 86_400_000;
@@ -36,6 +41,42 @@ const RANKING_SIZE = 20;
 const NOT_CHECKED_IN_LIST_SIZE = 50;
 // Nhân viên đi thị trường là tài khoản vai trò Cán bộ nhân viên (duyệt K0); đổi theo khi có F3b.
 const FIELD_STAFF_ROLE = 'staff';
+
+type ProvinceCount = { provinceName: string | null; _count: { _all: number } };
+
+const NO_REGION = 'Chưa có vùng';
+
+/** Gộp số đại lý theo tỉnh thành theo vùng, giữ thứ tự vùng như Quản trị › Vùng và tỉnh. */
+function coverageByRegion(
+  active: ProvinceCount[],
+  covered: ProvinceCount[],
+  [regions, provinces]: [
+    { id: string; name: string }[],
+    { name: string; regionId: string | null }[],
+  ],
+): DashboardResult['dealers']['coverageByRegion'] {
+  const regionName = new Map(regions.map((region) => [region.id, region.name]));
+  const regionOf = (province: string | null) => {
+    const id = provinces.find((row) => row.name === province)?.regionId;
+    return (id && regionName.get(id)) || NO_REGION;
+  };
+  const totals = new Map<string, { active: number; covered: number }>();
+  const add = (rows: ProvinceCount[], key: 'active' | 'covered') => {
+    for (const row of rows) {
+      const name = regionOf(row.provinceName);
+      const entry = totals.get(name) ?? { active: 0, covered: 0 };
+      entry[key] += row._count._all;
+      totals.set(name, entry);
+    }
+  };
+  add(active, 'active');
+  add(covered, 'covered');
+  const order = [...regions.map((region) => region.name), NO_REGION];
+  return order.flatMap((name) => {
+    const entry = totals.get(name);
+    return entry && entry.active > 0 ? [{ regionName: name, ...entry }] : [];
+  });
+}
 
 function round1(value: number): number {
   return Math.round(value * 10) / 10;
@@ -136,6 +177,9 @@ export async function readDashboard(
     coveredByLevel,
     activeByUnit,
     coveredByUnit,
+    activeByProvince,
+    coveredByProvince,
+    regionCatalog,
   ] = await Promise.all([
     scoped.checkIn.count({ where: inPeriod }),
     scoped.checkIn.groupBy({ by: ['placeKind'], where: inPeriod, _count: { _all: true } }),
@@ -189,6 +233,13 @@ export async function readDashboard(
     scoped.dealer.groupBy({ by: ['level'], where: visitedInPeriod, _count: { _all: true } }),
     scoped.dealer.groupBy({ by: ['orgUnitId'], where: dealerScope, _count: { _all: true } }),
     scoped.dealer.groupBy({ by: ['orgUnitId'], where: visitedInPeriod, _count: { _all: true } }),
+    scoped.dealer.groupBy({ by: ['provinceName'], where: dealerScope, _count: { _all: true } }),
+    scoped.dealer.groupBy({
+      by: ['provinceName'],
+      where: visitedInPeriod,
+      _count: { _all: true },
+    }),
+    Promise.all([listRegions(), listProvinceRegions()]),
   ]);
 
   // K4c: gộp lượt ghé theo ngày, tuần hoặc tháng tuỳ độ dài kỳ.
@@ -378,6 +429,7 @@ export async function readDashboard(
           covered: coveredUnit.get(row.orgUnitId) ?? 0,
         }))
         .sort((a, b) => a.unitName.localeCompare(b.unitName, 'vi')),
+      coverageByRegion: coverageByRegion(activeByProvince, coveredByProvince, regionCatalog),
     },
     staff: showStaff
       ? await readStaff(staffScope, inPeriod, checkInScope, today, {

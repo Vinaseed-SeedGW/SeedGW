@@ -448,6 +448,8 @@ export type DashboardResult = {
     }[];
     coverageByLevel: (Coverage & { level: DealerLevel })[];
     coverageByUnit: (Coverage & { unitName: string })[];
+    // IA §3.2: độ phủ theo vùng, tính theo tỉnh của đại lý; đại lý chưa có tỉnh hoặc tỉnh chưa gắn vùng gom một dòng.
+    coverageByRegion: (Coverage & { regionName: string })[];
   };
   // Chỉ có khi người xem quản lý từ hai người trở lên (Quản trị đơn vị, Quản trị hệ thống).
   staff: {
