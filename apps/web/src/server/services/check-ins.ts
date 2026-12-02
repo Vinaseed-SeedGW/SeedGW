@@ -328,9 +328,9 @@ export async function saveTrackSession(user: MobileUser, input: TrackSessionInpu
     where: { clientId: input.clientId },
     select: { userId: true },
   });
-  if (existing && existing.userId !== user.id) {
-    throw new DomainError('CONFLICT', 'Mã phiên ghi đã được dùng');
-  }
+  // 02/12/2026: máy dùng chung đổi tài khoản thì app có thể gửi phiên ghi của người trước bằng token người sau.
+  // Báo lỗi thì app cũ kẹt hàng đợi, không gửi được check-in phía sau; nên bỏ qua, không sửa phiên của người khác.
+  if (existing && existing.userId !== user.id) return;
   const data = {
     startedAt: new Date(input.startedAt),
     endedAt: input.endedAt ? new Date(input.endedAt) : null,
