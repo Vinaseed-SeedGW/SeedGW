@@ -47,7 +47,9 @@ async function syncSessions(): Promise<string | null> {
         endReason: session.end_reason,
       },
     });
-    if (!result.ok) return result.message;
+    // 02/12/2026: máy chủ từ chối hẳn (dữ liệu sai, phiên của tài khoản khác) thì bỏ qua phiên này. Trước đây
+    // trả lỗi ở đây làm dừng cả lượt gửi, check-in phía sau kẹt mãi ở chờ gửi.
+    if (!result.ok && !isPermanent(result)) return result.message;
     markSessionSynced(session.id, session.ended_at);
   }
   return null;
@@ -74,9 +76,10 @@ async function syncPoints(): Promise<{ sent: number; error: string | null }> {
         })),
       },
     });
-    if (!result.ok) return { sent, error: result.message };
+    if (!result.ok && !isPermanent(result)) return { sent, error: result.message };
+    // Lô bị từ chối hẳn thì bỏ lô đó để các lô sau vẫn gửi được, không kẹt mãi.
     markPointsSynced(first.recordedAt, last.recordedAt);
-    sent += points.length;
+    if (result.ok) sent += points.length;
   }
   return { sent, error: null };
 }
