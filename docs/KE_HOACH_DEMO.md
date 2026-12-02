@@ -1,8 +1,16 @@
 # Kế hoạch demo SeedGW
 
-Bản 01/12/2026, thay cho kịch bản 27/11 trong `TASKS.md` (buổi 27/11 đã huỷ). Ngày demo chưa chốt, trong tài liệu gọi là **ngày D**.
+Bản 02/12/2026 (bản đầu 01/12), thay cho kịch bản 27/11 trong `TASKS.md` (buổi 27/11 đã huỷ). Ngày demo chưa chốt, trong tài liệu gọi là **ngày D**.
 
-Máy chủ dùng để demo: **CDSV2** `https://seedgw.vinaseed.com.vn`, bản `2f4f80c` (kiểm 01/12 lúc 09:07: `/api/health` trả `ok`, 5 dịch vụ `seedgw-*` đang chạy, RAM trống 1,8 trên 8 GB).
+Máy chủ dùng để demo: **CDSV2** `https://seedgw.vinaseed.com.vn`, bản `e602a07` triển khai 02/12 lúc 14:53. Kiểm 02/12 lúc 15:48: `/api/health` trả `ok`, 5 dịch vụ `seedgw-*` đang chạy, máy 8 vCPU, RAM trống 7,1 trên 16 GB, khởi động lại lần cuối 01/12 lúc 17:31 (sau khi nâng cấu hình). App trên điện thoại vào máy chủ qua **đường hầm Cloudflare tạm** chạy từ 02/12 lúc 10:01, vì tên miền chưa có DNS công khai.
+
+### Thay đổi so với bản 01/12
+
+- Máy chủ nâng 8 vCPU, 16 GB và thử tải lại 02/12: khoảng 220 lượt gọi mỗi giây, không lỗi (`docs/HIEU_NANG.md` mục 3.3). R4 hạ xuống Thấp.
+- CDSV2 đã chạy bản có D5, D7, M13, K4 (độ phủ theo vùng), K6 (khối Điều hành trên Dashboard), S1 (khách hàng), F1 (Ghi nhớ đăng nhập). M9 đã xử lý.
+- App đã thử trên điện thoại thật 02/12: 6 màn chính trên Android và iPhone ở cỡ chữ lớn nhất, check-in loại Khách hàng trên iPhone, đổi tài khoản ADMIN sang KD001 trên cùng máy, lượt lên máy chủ đúng người. M1, M2, M8 hạ mức.
+- Điện thoại đã vào được máy chủ (qua đường hầm), nên **đi thị trường lấy dữ liệu (D1) bắt đầu được ngay**, không phải chờ IT. Rủi ro mới: đường hầm đổi địa chỉ mỗi lần máy chủ khởi động lại (R1, R5).
+- Thêm vào kịch bản: check-in Khách hàng, hồ sơ khách hàng, độ phủ theo vùng, khối Điều hành. Thêm lỗi tiềm ẩn: Ghi nhớ đăng nhập, khách hàng thử KH00001, máy dùng chung tài khoản.
 
 ## 1. Mục tiêu buổi demo
 
@@ -25,7 +33,8 @@ Xếp theo mức gây ấn tượng. Cột "Thao tác" là việc bấm trực t
 | 3 | Đề xuất đại lý mới từ app, duyệt một bước (M10, M10b) | Nhân viên gặp đại lý chưa có trong danh mục thì tick "Đây là đại lý mới", quản lý duyệt trên web | Đề xuất trong lúc check-in, QL001 duyệt, KD001 nhận thông báo |
 | 4 | Bản đồ hành trình (V2b) | Vết GPS trong ngày, đoạn đứt nét đứt, điểm check-in đánh số có ảnh, đường nối khi xa đại lý | Mở tab Bản đồ của nhân viên vừa check-in |
 | 5 | Cờ nghi vấn không chặn (M4, M5) | Xa đại lý (bắt nhập lý do), di chuyển nhanh bất thường trên 120 km/h, máy root | Chỉ ra cờ trên Báo cáo check-in và Dashboard |
-| 6 | Dashboard ngay trên Hub (K0 tới K8, D3) | Độ phủ theo cấp và đơn vị, đại lý quá mốc chưa ghé, kỷ luật check-in, xếp hạng nhân viên, lọc Từ ngày Đến ngày, Vùng | Đổi khoảng ngày, lọc vùng, bấm sang danh sách đại lý quá mốc |
+| 6 | Dashboard ngay trên Hub (K0 tới K8, D3) | Độ phủ theo cấp, đơn vị và vùng, đại lý quá mốc chưa ghé, kỷ luật check-in, xếp hạng nhân viên, lọc Từ ngày Đến ngày, Vùng; khối Điều hành cho Lãnh đạo: Cần chú ý, So sánh đơn vị, hỗ trợ quá hạn | Đổi khoảng ngày, lọc vùng, bấm sang danh sách đại lý quá mốc; mở Cần chú ý |
+| 6b | Khách hàng nông dân, hợp tác xã (S1) | Check-in loại Khách hàng chọn từ danh sách của mình, lần đầu lấy toạ độ khách; hồ sơ có cây trồng, diện tích, đại lý hay mua, các lần viếng thăm | Check-in Khách hàng trên app, mở hồ sơ khách trên web thấy lượt vừa làm |
 | 7 | Danh mục đại lý sạch (A7, A7b, A7c, M10c) | 15.802 đại lý, 34 tỉnh mới, 3.321 xã phường, tìm không dấu, gộp trùng, sửa số điện thoại sai | Tìm "dai ly" không dấu, mở tab Đại lý trùng, Thêm đại lý có chọn xã |
 | 8 | Phân quyền 5 vai trò và phạm vi dữ liệu (F3, F3b) | Cùng một trang, mỗi người chỉ thấy dữ liệu của mình hoặc đơn vị mình; Ctrl K tìm đúng phạm vi | So Dashboard của KD001 và LD001; Ctrl K bằng KD001 không ra tài khoản |
 | 9 | Tuyến, Chỉ tiêu, phê duyệt nhiều cấp (S8, K3, A10b) | Giao chỉ tiêu cho đơn vị, nhân viên; tuyến đi Quản lý rồi Lãnh đạo duyệt; trả lại kèm lý do | Mở Giao chỉ tiêu, Cần duyệt, duyệt một phiếu |
@@ -33,7 +42,7 @@ Xếp theo mức gây ấn tượng. Cột "Thao tác" là việc bấm trực t
 | 11 | Đồng ý dữ liệu cá nhân (D8) | Theo Luật 91/2025/QH15: sổ chỉ ghi thêm, mã SHA-256 nối chuỗi, giấy xác nhận in được, trang kiểm chứng | Mở Đồng ý của tôi, in giấy xác nhận, kiểm chứng mã |
 | 12 | Vận hành và mở rộng (F5, F9, A8, API v1) | Nhật ký mọi thao tác, lỗi tự ghi, trang Tính năng hệ thống, đầu chờ API cho FAST và Hub công ty | Lướt Nhật ký thao tác, Tính năng hệ thống |
 
-**Không demo** (chưa xong hoặc chưa thử thật, chỉ nhắc ở phần Lộ trình): Thực bán, công nợ (đang ẩn, chờ FAST); đồng bộ đại lý 2 chiều với FAST; km theo đường đi (OSRM đang tắt trên CDSV2, hiện là km theo GPS); chọn khách hàng khi check-in trên app; nhận thông báo đẩy trên Android; cài iPhone qua TestFlight; nhập Excel tài khoản bằng file thật.
+**Không demo** (chưa xong hoặc chưa thử thật, chỉ nhắc ở phần Lộ trình): Thực bán, công nợ (đang ẩn, chờ FAST); đồng bộ đại lý 2 chiều với FAST; km theo đường đi (OSRM vẫn tắt trên CDSV2, kiểm 02/12, hiện là km theo GPS); nhận thông báo đẩy trên Android; cài iPhone qua TestFlight; nhập Excel tài khoản bằng file thật. Tài liệu đi kèm khi nói Lộ trình: kế hoạch đưa vào dùng 3 đợt (G4), kịch bản nghiệm thu 63 ca (G2), hướng dẫn sử dụng theo vai trò (G3), link ở `TASKS.md`.
 
 ## 3. Các trường hợp có thể xảy ra vấn đề
 
@@ -43,11 +52,11 @@ Mức: **Cao** là gần như chắc chắn xảy ra nếu không làm trước,
 
 | # | Tình huống | Mức | Làm trước | Xử lý tại chỗ |
 |---|---|---|---|---|
-| R1 | **Điện thoại không vào được máy chủ.** `seedgw.vinaseed.com.vn` chưa có chuyển cổng 443, 80, chưa có bản ghi DNS, đang dùng chứng chỉ tự ký, nên app ngoài Internet hay qua 4G đều không kết nối được | **Cao** | Gửi IT 4 việc ở `deploy/windows-test/README.md` (chuyển cổng, DNS only trên Cloudflare, nạp chứng chỉ .pfx của `vinaseed.com.vn`, DNS nội bộ DC01) chậm nhất D-7. Thử đăng nhập app bằng 4G ở D-3 | Chuyển sang phương án B ở mục 5: check-in ở chế độ máy bay (lượt vào hàng Chờ gửi), web trình bày bằng lượt đã có, chiếu video dự phòng phần gửi lên |
+| R1 | **Điện thoại không vào được máy chủ.** `seedgw.vinaseed.com.vn` chưa có chuyển cổng 443, 80, chưa có bản ghi DNS, đang dùng chứng chỉ tự ký. Từ 02/12 app vào qua đường hầm Cloudflare tạm (đã thử thật trên iPhone), nhưng địa chỉ đường hầm **đổi mỗi khi máy chủ hoặc đường hầm khởi động lại**, khi đó app mất kết nối tới lúc nhận bản cập nhật trỏ địa chỉ mới | TB | Gửi IT 4 việc ở `deploy/windows-test/README.md` (chuyển cổng, DNS only trên Cloudflare, nạp chứng chỉ .pfx của `vinaseed.com.vn`, DNS nội bộ DC01) chậm nhất D-7. Nếu IT chưa xong thì demo bằng đường hầm: không khởi động lại CDSV2 từ D-2 (R5); máy đã khởi động lại thì báo Claude chạy lại đường hầm và gửi bản cập nhật app **trước giờ demo ít nhất 1 tiếng**, mở app 2 lần để nhận. Thử app bằng 4G ở D-3 và sáng ngày D | Chuyển sang phương án B ở mục 5: check-in ở chế độ máy bay (lượt vào hàng Chờ gửi), web trình bày bằng lượt đã có, chiếu video dự phòng phần gửi lên |
 | R2 | **Máy trình chiếu không mở được web.** Hiện chỉ chính CDSV2 mở được (file hosts và chứng chỉ tự ký) | **Cao** | Hoặc trình chiếu từ CDSV2 qua Remote Desktop; hoặc trên laptop thêm `10.10.8.44 seedgw.vinaseed.com.vn` vào hosts và cài `C:\SeedGW\chung-chi\seedgw-test-seedgw.vinaseed.com.vn.cer` vào Trusted Root. Thử trên **đúng laptop, đúng mạng phòng họp** ở D-1 | Remote Desktop vào CDSV2, mở trình duyệt trên đó |
 | R3 | Trình duyệt hiện "Kết nối không riêng tư" trước người xem | TB | Như R2, cài chứng chỉ; mở sẵn mọi tab trước giờ | Không bấm "Tiếp tục" trước người xem, chuyển sang tab đã mở sẵn |
-| R4 | **Máy chủ chậm hoặc đơ** vì RAM 8 GB chỉ còn khoảng 1,8 GB trống; Dashboard kỳ dài nặng nhất | TB | Nhờ IT nâng 16 GB. Không build, không triển khai trên CDSV2 trong ngày D. Sáng ngày D mở lần lượt từng trang để làm nóng | Chọn khoảng ngày ngắn (7 ngày) trên Dashboard; đợi 2 tới 3 giây, không bấm liên tục |
-| R5 | **Windows tự cập nhật và khởi động lại CDSV2** | TB | Tạm dừng Windows Update 7 ngày từ D-2; không khởi động lại máy từ D-1 | Nếu đã khởi động lại: kiểm 5 dịch vụ `seedgw-*` Running và `/api/health` ra `ok` |
+| R4 | Máy chủ chậm. Đã nâng 8 vCPU, 16 GB (01/12), thử tải 02/12 khoảng 220 lượt gọi mỗi giây không lỗi, RAM trống 7,1 GB; Dashboard kỳ dài vẫn là trang nặng nhất | Thấp | Không build, không triển khai trên CDSV2 trong ngày D. Sáng ngày D mở lần lượt từng trang để làm nóng | Chọn khoảng ngày ngắn (7 ngày) trên Dashboard; đợi 2 tới 3 giây, không bấm liên tục |
+| R5 | **Windows tự cập nhật và khởi động lại CDSV2.** Khi còn dùng đường hầm, khởi động lại làm app mất kết nối (R1), như đã xảy ra 01/12 lúc 17:31 | TB | Tạm dừng Windows Update 7 ngày từ D-2; không khởi động lại máy từ D-2 | Kiểm 5 dịch vụ `seedgw-*` Running, `/api/health` ra `ok`; đường hầm làm theo R1 |
 | R6 | Có người triển khai bản mới đúng ngày D | Thấp | **Khoá bản từ D-2**: không merge `main`, không chạy `trien-khai.ps1`. Lịch đồng bộ git 30 phút chỉ kéo mã, không triển khai lại | Không sửa nóng trước người xem; ghi lỗi lại, sửa sau buổi |
 | R7 | Wi-Fi phòng họp yếu hoặc chặn | TB | Laptop cắm dây LAN công ty; điện thoại có 4G | Điện thoại dùng 4G (chỉ được khi R1 đã xong) |
 
@@ -55,10 +64,10 @@ Mức: **Cao** là gần như chắc chắn xảy ra nếu không làm trước,
 
 | # | Tình huống | Mức | Làm trước | Xử lý tại chỗ |
 |---|---|---|---|---|
-| D1 | **Dashboard, Bản đồ, Báo cáo thưa hoặc trống.** CDSV2 mới nhập đại lý 27/11 và tài khoản 30/11; dữ liệu nhóm thử 17 tới 26/11 nằm ở máy chủ thử cũ. Chưa kiểm được số lượt check-in trên CDSV2 (cần bạn mở Dashboard xem) | **Cao** | Ngay khi R1 xong, 2 tới 3 người đi thị trường thật 3 tới 5 ngày trước D, mỗi ngày từ 8 điểm. **Không tạo dữ liệu giả** (quy tắc dự án) | Nói rõ đây là dữ liệu đợt thử; trình bày trạng thái trống có hướng dẫn; dùng ảnh Dashboard đợt thử trong slide `docs/slides/assets/web-dashboard.png` |
+| D1 | **Dashboard, Bản đồ, Báo cáo thưa hoặc trống.** CDSV2 mới nhập đại lý 27/11 và tài khoản 30/11; dữ liệu nhóm thử 17 tới 26/11 nằm ở máy chủ thử cũ. Trên CDSV2 mới biết chắc có các lượt thử ngày 02/12 của ADMIN và KD001; chưa đếm tổng số lượt (cần bạn mở Dashboard xem, hoặc cho phép Claude đọc CSDL máy chủ) | **Cao** | App đã gửi được qua đường hầm, nên **bắt đầu ngay**: 2 tới 3 người đi thị trường thật, ít nhất 3 tới 5 ngày trước D, mỗi ngày từ 8 điểm, có cả check-in Khách hàng. **Không tạo dữ liệu giả** (quy tắc dự án) | Nói rõ đây là dữ liệu đợt thử; trình bày trạng thái trống có hướng dẫn; dùng ảnh Dashboard đợt thử trong slide `docs/slides/assets/web-dashboard.png` |
 | D2 | **Lộ dữ liệu cá nhân thật trên màn chiếu**: tên, số điện thoại 291 nhân viên, số điện thoại đại lý, ảnh check-in | TB | Demo bằng tài khoản mẫu KD001, QL001, LD001, QT001; lọc sẵn theo đơn vị có tài khoản mẫu | Không cuộn lâu ở danh sách Tài khoản, Đồng ý dữ liệu |
 | D3 | **Mật khẩu chung `12345678`** cho mọi tài khoản kể cả ADMIN bị lộ khi gõ trước người xem | TB | Đăng nhập sẵn mọi cửa sổ; khi trình chiếu trang đăng nhập chỉ cho xem, không gõ | Nếu buộc phải gõ: tắt chiếu màn hình lúc gõ. Sau buổi đổi mật khẩu ADMIN, QT001 |
-| D4 | Dữ liệu tạo trong buổi (đại lý đề xuất, yêu cầu hỗ trợ, khách hàng) lẫn vào dữ liệu thật | Cao | Thống nhất tên có chữ **"THỬ DEMO"** | Sau buổi: từ chối đại lý thử, đóng yêu cầu hỗ trợ, ghi lại mã để dọn |
+| D4 | Dữ liệu tạo trong buổi (đại lý đề xuất, yêu cầu hỗ trợ, khách hàng) lẫn vào dữ liệu thật. Khách hàng chưa có trạng thái Ngừng hoạt động, nên **KH00001 THỬ** (tạo khi thử S1) vẫn nằm trong danh sách Khách hàng của KD001 | Cao | Thống nhất tên có chữ **"THỬ DEMO"**. Dùng luôn KH00001 THỬ cho phần check-in Khách hàng, không tạo khách mới | Sau buổi: từ chối đại lý thử, đóng yêu cầu hỗ trợ, ghi lại mã để dọn |
 | D5 | **Đại lý gần tôi không ra đại lý nào** vì phần lớn đại lý chưa có toạ độ | Cao | D-1 chọn 2 đến 3 đại lý gần nơi demo đã có toạ độ (hoặc đi check-in lần đầu để tạo đề xuất toạ độ rồi duyệt) và gán cho KD001 | Check-in loại Điểm khác, kết hợp đề xuất đại lý mới |
 | D6 | GPS trong phòng kín lệch xa, check-in bị cờ Xa đại lý | TB | Thử ở đúng phòng họp D-1 | Biến thành điểm cộng: chỉ ra app bắt nhập lý do và web gắn cờ, không chặn |
 
@@ -66,10 +75,11 @@ Mức: **Cao** là gần như chắc chắn xảy ra nếu không làm trước,
 
 | # | Tình huống | Mức | Làm trước | Xử lý tại chỗ |
 |---|---|---|---|---|
-| M1 | **Chưa xác định bản app nào trỏ về CDSV2.** Bản SeedGW (production) cần biến `EXPO_PUBLIC_API_URL` trên EAS và một bản build; bản SeedGW Thử trỏ máy chủ thử cũ | **Cao** | D-5: tạo biến trên EAS môi trường production, build APK production (và iPhone nếu kịp), cài lên 2 điện thoại demo, đăng nhập KD001 | Dùng video dự phòng |
-| M2 | App tinh gọn 3 tab (M12, gửi qua cập nhật 25/11) và giao diện mới đồng nhất web (M13, 01/12) **chưa thử trên điện thoại thật** | **Cao** | Tổng duyệt toàn bộ phần app trên đúng 2 điện thoại demo ở D-2 | Video dự phòng |
-| M8 | iPhone cài theo Chế độ nhà phát triển (M13, `docs/CAI_APP_DIEN_THOAI.md`): máy chưa đăng ký UDID trước khi build thì **không cài được**; chưa bật Developer Mode thì app không mở | TB | Đăng ký UDID iPhone demo, build lại bản iPhone sau khi đăng ký, bật Developer Mode, mở app thử ở D-3 | Dùng điện thoại Android |
-| M9 | Máy chủ CDSV2 vẫn chạy bản `2f4f80c`; thay đổi web ngày 01/12 (D5 tối ưu API app, D7 giao diện 42 trang) **chưa triển khai** | TB | Nếu muốn demo các thay đổi này: triển khai và thử lại trước D-2, sau đó khoá bản | Demo đúng bản đang chạy, không nhắc thay đổi chưa triển khai |
+| M1 | Bản app dùng để demo. 02/12: bản **SeedGW Thử** trên Android và iPhone của bạn đã nhận bản cập nhật trỏ CDSV2 qua đường hầm, check-in lên máy chủ đúng người. Bản SeedGW (production) chưa build, không cần cho buổi demo | Thấp | Demo bằng SeedGW Thử. Mỗi lần đổi địa chỉ đường hầm thì mở app 2 lần để nhận bản cập nhật | Dùng video dự phòng |
+| M2 | Phần app **chưa thử trên điện thoại thật**: check-in ở chế độ máy bay rồi tự gửi, đề xuất đại lý mới (tick Đây là đại lý mới), Đại lý gần tôi ở nơi demo. Đã thử 02/12: 6 màn chính ở cỡ chữ lớn nhất trên Android và iPhone, check-in Khách hàng, đổi tài khoản | TB | Tổng duyệt đúng 3 phần trên ở D-2 trên 2 điện thoại demo | Video dự phòng |
+| M8 | iPhone thứ hai (nếu có) cài theo Chế độ nhà phát triển (M13, `docs/CAI_APP_DIEN_THOAI.md`): máy chưa đăng ký UDID trước khi build thì **không cài được**; chưa bật Developer Mode thì app không mở. iPhone của bạn đã chạy được | Thấp | Chỉ khi cần thêm iPhone: đăng ký UDID, build lại, bật Developer Mode, mở app thử ở D-3 | Dùng iPhone của bạn hoặc Android |
+| M9 | Bản trên CDSV2 khác bản muốn demo | Đã xử lý 02/12 | CDSV2 chạy `e602a07`, có đủ D5, D7, M13, K4, K6, S1, F1. Từ D-2 khoá bản (R6) | Demo đúng bản đang chạy |
+| M10 | Điện thoại demo trước đó đăng nhập tài khoản khác (ADMIN): dữ liệu chờ gửi từ trước bản sửa 02/12 chưa gắn người, sẽ gửi theo tài khoản đang đăng nhập | Thấp | Trước khi đổi sang KD001: để app gửi hết hàng Chờ gửi, rồi mới đăng xuất | Không ảnh hưởng buổi demo nếu hàng Chờ gửi trống |
 | M3 | Hộp thoại xin quyền vị trí, máy ảnh, thông báo hiện giữa buổi; iPhone có thể hiện tiếng Anh | TB | Cấp quyền trước: vị trí "Luôn cho phép", máy ảnh, thông báo; đã đồng ý chia sẻ vị trí | Cho phép nhanh, nói "lần đầu dùng app mới hỏi" |
 | M4 | Lượt vừa check-in hiện km, địa chỉ là "Đang tính" vì worker gộp việc sau 3 phút | TB | Nói trước khi chiếu; có sẵn lượt check-in làm từ sáng để chỉ km | Quay lại trang sau phần Dashboard, lượt đã tính xong |
 | M5 | Thông báo đẩy không tới (Android chưa thử nhận thật) | TB | Không hứa thông báo đẩy trên Android | Chỉ chuông thông báo trên web |
@@ -80,8 +90,8 @@ Mức: **Cao** là gần như chắc chắn xảy ra nếu không làm trước,
 
 | # | Tình huống | Làm trước |
 |---|---|---|
-| P1 | Quên đang Đăng nhập thay, thao tác nhầm vai trò (nhật ký ghi dưới tên quản trị) | Dùng 3 hồ sơ trình duyệt riêng cho KD001, QL001, LD001 hoặc QT001, đặt màu hoặc tên hồ sơ khác nhau; Đăng nhập thay chỉ để giới thiệu tính năng |
-| P2 | Chạy quá giờ | Có bản rút gọn 12 phút ở mục 4 |
+| P1 | Quên đang Đăng nhập thay, thao tác nhầm vai trò (nhật ký ghi dưới tên quản trị) | Dùng 3 hồ sơ trình duyệt riêng cho KD001, QL001, ADMIN, đặt màu hoặc tên hồ sơ khác nhau; Đăng nhập thay chỉ để giới thiệu tính năng |
+| P2 | Chạy quá giờ | Có bản rút gọn khoảng 20 phút ở mục 4 |
 | P3 | Câu hỏi khó về FAST, iPhone, bảo mật, chi phí | Chuẩn bị câu trả lời ở mục 6 |
 | P4 | Lỗi bất ngờ trên trang | Không sửa trước người xem; nói "đã tự ghi vào Lỗi hệ thống", mở `/quan-tri/loi-he-thong` cho xem, đây cũng là một tính năng |
 
@@ -101,6 +111,9 @@ Rà trong mã nguồn ngày 01/12/2026. Đây là cách hệ thống được th
 | Dashboard sau check-in | Số đếm hôm nay lên ngay; **km và địa chỉ của lượt vừa làm** có thể chưa có | Worker tính km sau 3 phút kể từ lần gửi cuối | Đặt bước Dashboard sau ít nhất 3 phút kể từ check-in, đúng như thứ tự kịch bản |
 | Hỗ trợ cập nhật tức thì | Có thể **không tự hiện**, phải tải lại trang | Cập nhật tức thì (SSE) đã thử trên máy chủ thử cũ chạy Caddy. Trên CDSV2 đã kiểm cấu hình 01/12: IIS không giữ dữ liệu (`responseBufferLimit="0"`), không nén, chờ tối đa 10 phút, máy chủ gửi tín hiệu giữ kết nối mỗi 25 giây. **Chưa đo thật bằng một phiên đăng nhập** | Thử ở D-2 với 2 cửa sổ. Nếu không tự hiện thì báo Claude trước khoá bản; trong buổi bấm F5 |
 | Đồng ý dữ liệu cá nhân | Bấm **Rút lại đồng ý** thì app của KD001 **không check-in được** cho tới khi đồng ý lại, và dòng rút lại **ghi vĩnh viễn** | Sổ đồng ý chỉ ghi thêm, có trigger chặn sửa xoá | **Không bấm Rút lại** trong buổi; chỉ mở giấy xác nhận và trang Kiểm chứng |
+| Đăng nhập sẵn từ hôm trước | **Phải đăng nhập lại** nếu lúc đăng nhập không chọn Ghi nhớ đăng nhập: phiên mất khi đóng trình duyệt và hết sau 12 giờ | F1 (02/12): chỉ khi chọn Ghi nhớ mới giữ 30 ngày | Khi đặt 3 hồ sơ trình duyệt ở D-1, **chọn Ghi nhớ đăng nhập** |
+| Cửa sổ C dùng QT001 | **Không thấy** nút Giao chỉ tiêu, khối Điều hành trên Dashboard, Nhật ký thao tác, Tính năng hệ thống | QT001 là Quản trị đơn vị: không có quyền giao chỉ tiêu, xem Tổng quan điều hành, không có quyền quản trị hệ thống | Cửa sổ C dùng **ADMIN** (Quản trị hệ thống) cho bước 1, 5, 6, 7, 9, 10 |
+| Check-in Khách hàng | Ô chọn khách hàng **chỉ có khách của nhân viên đang đăng nhập** | Phạm vi dữ liệu | Dùng KD001 và KH00001 THỬ; nhân viên khác gõ tên tay vẫn lưu nhưng không gắn khách |
 | Đăng nhập thay | Tự hết sau **30 phút**, trang chuyển về tài khoản gốc giữa lúc nói | Giới hạn an toàn của tính năng | Chỉ dùng để giới thiệu, không dùng thay cho 3 hồ sơ trình duyệt |
 | Gõ sai mật khẩu | Gõ sai **10 lần trong 15 phút** thì tài khoản bị khoá 5 phút; **30 lần cùng một IP** thì cả IP bị chặn | Chống dò mật khẩu | Đăng nhập sẵn; nếu người xem tự đăng nhập thử trên mạng công ty, họ dùng chung IP với máy trình chiếu |
 | Dashboard trên màn chiếu | Mục **Nhân viên chưa check-in hôm nay** hiện tên thật của nhiều nhân viên | Dữ liệu thật 291 người | Lọc theo đơn vị có tài khoản mẫu trước khi chiếu |
@@ -109,26 +122,26 @@ Rà trong mã nguồn ngày 01/12/2026. Đây là cách hệ thống được th
 | Yêu cầu hỗ trợ "THỬ DEMO" | Chiếm một mã HT thật, không xoá được | Mã cấp theo dải mỗi năm, nhật ký đầy đủ | Sau buổi chuyển Đã xong |
 | Xuất Excel | Trình duyệt hỏi nơi lưu hoặc hiện thanh tải xuống | Cài đặt trình duyệt của laptop | D-1 đặt trình duyệt tự lưu vào Tải xuống, mở sẵn Excel |
 
-## 4. Kịch bản demo (khoảng 27 phút)
+## 4. Kịch bản demo (khoảng 33 phút)
 
-Chuẩn bị: 3 cửa sổ trình duyệt đã đăng nhập (A: **KD001** Nhân viên kinh doanh, B: **QL001** Quản lý, C: **QT001** hoặc **ADMIN**); điện thoại đăng nhập **KD001**, đang chiếu lên màn hình. Mỗi bước mở sẵn trang thành tab.
+Chuẩn bị: 3 cửa sổ trình duyệt đã đăng nhập có chọn Ghi nhớ đăng nhập (A: **KD001** Nhân viên kinh doanh, B: **QL001** Quản lý, C: **ADMIN** Quản trị hệ thống; QT001 thiếu quyền ở bước 6, 7, 10); điện thoại đăng nhập **KD001**, đang chiếu lên màn hình. Mỗi bước mở sẵn trang thành tab.
 
 | Bước | Thời gian | Ai | Trang | Thao tác | Câu chốt |
 |---|---|---|---|---|---|
 | 0. Bài toán | 2' | | Slide | Quản lý thị trường hiện rời rạc: Zalo, Excel, gọi điện hỏi | "SeedGW gom check-in, đại lý, tuyến, chỉ tiêu, báo cáo vào một chỗ" |
 | 1. Vào hệ thống | 2' | C | `/login` rồi `/hub` | Cho xem trang đăng nhập (không gõ), Hub 2 bộ phận, Việc cần làm có số thật, Ctrl K tìm không dấu một đại lý | "Mở máy là biết hôm nay cần làm gì" |
-| 2. Check-in trực tiếp | 6' | Điện thoại | Tab Hôm nay | (a) Dòng chỉ tiêu tháng, tuyến hôm nay, Chỉ đường. (b) Đại lý gần tôi, chụp ảnh, xem giờ và địa chỉ in trên ảnh. (c) Bật chế độ máy bay, check-in Điểm khác, tick **Đây là đại lý mới**, điền "THỬ DEMO ...", thấy Chờ gửi. (d) Tắt máy bay, app tự gửi | "Giờ trên ảnh là giờ máy chủ. Mất sóng ở ruộng vẫn check-in được, không mất lượt nào" |
-| 3. Web nhận ngay | 4' | B | `/kinh-doanh/check-in`, tab Bản đồ | Lượt vừa làm, ảnh, cờ; Bản đồ hành trình trong ngày; Xuất Excel | "Quản lý không cần gọi hỏi em đang ở đâu" |
+| 2. Check-in trực tiếp | 7' | Điện thoại | Tab Hôm nay | (a) Dòng chỉ tiêu tháng, tuyến hôm nay, Chỉ đường. (b) Đại lý gần tôi, chụp ảnh, xem giờ và địa chỉ in trên ảnh. (c) Check-in loại **Khách hàng**, chọn KH00001 THỬ. (d) Bật chế độ máy bay, check-in Điểm khác, tick **Đây là đại lý mới**, điền "THỬ DEMO ...", thấy Chờ gửi. (e) Tắt máy bay, app tự gửi | "Giờ trên ảnh là giờ máy chủ. Mất sóng ở ruộng vẫn check-in được, không mất lượt nào. Gặp nông dân cũng ghi được" |
+| 3. Web nhận ngay | 5' | B, rồi A | `/kinh-doanh/check-in`, tab Bản đồ, `/kinh-doanh/khach-hang` | Lượt vừa làm, ảnh, cờ; Bản đồ hành trình trong ngày; Xuất Excel. Cửa sổ A mở hồ sơ KH00001 THỬ, phần Viếng thăm có lượt vừa làm | "Quản lý không cần gọi hỏi em đang ở đâu" |
 | 4. Duyệt đại lý mới | 2' | B rồi A | `/kinh-doanh/can-duyet`, tab Đại lý mới | QL001 duyệt đại lý vừa đề xuất; sang cửa sổ A thấy chuông thông báo | "Danh mục đại lý lớn lên từ thị trường, có ảnh và toạ độ" |
 | 5. Danh mục sạch | 3' | C | `/quan-tri/dai-ly` | Lọc Vùng, Tỉnh; tab Đại lý trùng, Số điện thoại sai; Thêm đại lý chọn tỉnh, xã mới | "Danh mục cũ có hàng nghìn số điện thoại sai và đại lý trùng, hệ thống chỉ ra để sửa" (đọc số thật trên tab trước khi nói) |
-| 6. Dashboard | 3' | Lãnh đạo (C hoặc LD001) | `/dashboard` | Đổi Từ ngày Đến ngày, lọc Vùng; độ phủ, đại lý quá mốc theo cấp, kỷ luật check-in, xếp hạng nhân viên; bấm vào số để xem danh sách | "Một màn hình là biết đại lý nào bị bỏ quên" |
+| 6. Dashboard | 3' | C | `/dashboard` | Khối Điều hành: Cần chú ý, So sánh đơn vị. Đổi Từ ngày Đến ngày, lọc Vùng; độ phủ theo vùng và theo cấp, đại lý quá mốc, kỷ luật check-in, xếp hạng nhân viên; bấm vào số để xem danh sách | "Một màn hình là biết vùng nào, đại lý nào bị bỏ quên" |
 | 7. Chỉ tiêu, tuyến, báo cáo | 2' | C | `/kinh-doanh/chi-tieu?tab=giao`, `/kinh-doanh/tuyen-vieng-tham`, `/kinh-doanh/bao-cao` | Giao chỉ tiêu (lượt, đại lý, ngày đi thị trường, % tuyến); báo cáo theo đơn vị, xuất Excel | "Giao việc, đo kết quả trên cùng một số liệu" |
 | 8. Phân quyền | 1' | A | `/dashboard` | Cùng trang nhưng KD001 chỉ thấy số của mình; Ctrl K không ra tài khoản | "Mỗi người chỉ thấy đúng phạm vi, máy chủ kiểm chứ không chỉ ẩn nút" |
 | 9. Hỗ trợ tức thì | 1,5' | A và C cạnh nhau | Nút nổi Hỗ trợ, `/quan-tri/ho-tro` | A gửi "THỬ DEMO" kèm ảnh chụp màn hình; C thấy ngay không tải lại, trả lời; A có số đỏ | "Thay cho nhắn Zalo rời rạc, có người nhận, có thời hạn" |
 | 10. Tin cậy và tuân thủ | 1,5' | A rồi C | `/dong-y-cua-toi`, `/kiem-chung-dong-y`, `/quan-tri/nhat-ky`, `/quan-tri/tinh-nang` | Giấy xác nhận đồng ý, kiểm chứng mã; nhật ký thao tác; trang Tính năng hệ thống | "Sẵn sàng cho Luật Bảo vệ dữ liệu cá nhân 91/2025" |
-| 11. Lộ trình, hỏi đáp | 3' | | Slide | FAST (đại lý 2 chiều, Thực bán, công nợ), phát hành app, mở mạng máy chủ, nghiệm thu, dùng thật theo 3 đợt từ 1/3/2027 | |
+| 11. Lộ trình, hỏi đáp | 3' | | Slide, tài liệu G4 | Mở mạng máy chủ, phát hành app, nghiệm thu 63 ca (G2), dùng thật theo 3 đợt từ 1/3/2027 (G4), hướng dẫn theo vai trò (G3); FAST (đại lý 2 chiều, Thực bán, công nợ) khi FAST cấp API | |
 
-**Bản rút gọn 12 phút**: bước 1, 2, 3, 4, 6, 11.
+**Bản rút gọn khoảng 20 phút**: bước 1, 2 (bỏ c), 3 (bỏ phần khách hàng), 4, 6, 11. Bản 01/12 ghi 27 và 12 phút là cộng sai, nay cộng lại theo cột Thời gian.
 
 ## 5. Phương án dự phòng
 
@@ -148,6 +161,8 @@ Chuẩn bị: 3 cửa sổ trình duyệt đã đăng nhập (A: **KD001** Nhân
 | Dữ liệu và ảnh lưu ở đâu? | Máy chủ của công ty (CDSV2), kết nối thẳng HTTPS, không qua bên thứ ba. Ảnh 45 ngày, check-in 18 tháng, có sao lưu |
 | iPhone cài thế nào? | Đang làm TestFlight, phát hành chính thức qua App Store không công khai; Android cài file APK |
 | Hao pin không? | Ghi hành trình theo tham số (5 giây, tự dừng 20:00), chỉnh được ở Tham số; đã đo trong đợt thử |
+| Máy chủ chịu được bao nhiêu người? | Thử tải 02/12 trên CDSV2: khoảng 220 lượt gọi mỗi giây, không lỗi, gấp khoảng 45 lần tải bình quân của 300 nhân viên. Trước khi dùng toàn công ty sẽ chạy thêm tiến trình web để dùng hết 8 vCPU |
+| Nhiều người dùng chung một điện thoại được không? | Được. Lượt chờ gửi, ảnh, hành trình gắn với tài khoản đang đăng nhập; đăng xuất thì app dừng ghi, gửi giờ kết thúc rồi mới thoát (đã thử 02/12 trên iPhone) |
 | Bao giờ dùng thật? | Mở mạng máy chủ và phát hành app trước, nghiệm thu tháng 2, dùng 3 đợt từ 1/3/2027 |
 | Chi phí? | Không thuê phần mềm; chi phí đã biết: Apple 99 USD một năm, Google Play khoảng 25 USD một lần; API FAST chưa biết |
 
@@ -156,10 +171,11 @@ Chuẩn bị: 3 cửa sổ trình duyệt đã đăng nhập (A: **KD001** Nhân
 | Khi | Việc | Ai |
 |---|---|---|
 | D-7 | Chốt ngày, phòng, máy chiếu, mạng dây, người xem. Gửi IT 4 việc của R1 và nâng RAM 16 GB | Bạn |
-| D-5 | Biến `EXPO_PUBLIC_API_URL` trên EAS production, build và cài app trên 2 điện thoại (M1). Bắt đầu đi thị trường lấy dữ liệu thật (D1) | Bạn và Claude |
+| Ngay từ 02/12 | Đi thị trường lấy dữ liệu thật (D1), app đã gửi được qua đường hầm | Bạn và nhóm thử |
+| D-5 | Kiểm số lượt trên Dashboard đủ cho buổi demo chưa (D1). Nếu IT đã mở mạng: đổi app sang tên miền, gửi bản cập nhật | Bạn và Claude |
 | D-3 | Thử app bằng 4G từ ngoài công ty: đăng nhập, check-in, ảnh lên web | Bạn |
-| D-2 | **Khoá bản** (R6), hoãn Windows Update (R5), sao lưu bằng `sao-luu.ps1`. Tổng duyệt toàn bộ kịch bản có bấm giờ, ghi lỗi. Quay video dự phòng | Bạn và Claude |
-| D-1 | Ở đúng phòng họp: thử laptop mở web (R2), chiếu màn hình điện thoại (M6), GPS (D6). Chọn đại lý gần (D5). Đặt 3 hồ sơ trình duyệt (P1). Xoá thông báo cũ, đóng yêu cầu hỗ trợ cũ để màn hình gọn | Bạn |
+| D-2 | **Khoá bản** (R6), hoãn Windows Update, không khởi động lại CDSV2 (R5), sao lưu bằng `sao-luu.ps1`. Tổng duyệt toàn bộ kịch bản có bấm giờ, ghi lỗi; thử 3 phần app chưa thử (M2) và Hỗ trợ tức thì với 2 cửa sổ. Quay video dự phòng | Bạn và Claude |
+| D-1 | Ở đúng phòng họp: thử laptop mở web (R2), chiếu màn hình điện thoại (M6), GPS (D6). Chọn đại lý gần (D5). Đặt 3 hồ sơ trình duyệt KD001, QL001, ADMIN, chọn Ghi nhớ đăng nhập (P1). Xoá thông báo cũ, đóng yêu cầu hỗ trợ cũ để màn hình gọn | Bạn |
 | Ngày D, trước 30 phút | Danh sách kiểm tra dưới đây | Bạn |
 | Sau buổi | Dọn dữ liệu "THỬ DEMO" (D4), đổi mật khẩu ADMIN, QT001 (D3), ghi góp ý vào `TASKS.md`, mở khoá bản | Bạn và Claude |
 
@@ -170,6 +186,8 @@ Chuẩn bị: 3 cửa sổ trình duyệt đã đăng nhập (A: **KD001** Nhân
 - [ ] Trang Lỗi hệ thống không có lỗi mới trong ngày.
 - [ ] 3 cửa sổ trình duyệt đã đăng nhập đúng tài khoản, các tab của mục 4 đã mở và tải xong, không có cảnh báo chứng chỉ.
 - [ ] Ngay trước khi chiếu trang có ảnh: tải lại trang (link ảnh hết hạn sau 15 phút).
+- [ ] Nếu còn dùng đường hầm: máy chủ không khởi động lại từ D-2, đường hầm đang chạy; điện thoại mở tab Lịch sử khi có mạng thấy lượt trên máy chủ (không hiện báo mất mạng).
+- [ ] Tab Bản đồ hành trình hiện nền bản đồ.
 - [ ] Điện thoại: đã mở app 2 lần sau bản cập nhật gần nhất, đăng nhập KD001, pin trên 80%, vị trí bật, có 4G, đang chiếu lên màn hình.
 - [ ] Hàng Chờ gửi trên app đang trống.
 - [ ] Video dự phòng và slide mở sẵn.
