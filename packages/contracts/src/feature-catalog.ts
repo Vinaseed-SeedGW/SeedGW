@@ -176,11 +176,12 @@ export function getSystemFeatures(): readonly SystemFeatureItem[] {
       code: 'S1',
       name: 'Khách hàng (nông dân, hợp tác xã)',
       area: 'SALES',
-      status: 'IN_PROGRESS',
+      status: 'ACTIVE',
       platform: 'BOTH',
-      summary: 'Danh sách, hồ sơ, cây trồng, diện tích (ha), đại lý hay mua và lịch sử viếng thăm.',
+      summary:
+        'Danh sách, hồ sơ, cây trồng, diện tích (ha), đại lý hay mua, lịch sử viếng thăm và trạng thái Ngừng hoạt động; chọn khách hàng khi check-in trên app.',
       href: '/kinh-doanh/khach-hang',
-      note: 'Phần web đã đạt 30/11; còn bổ sung trạng thái Ngừng hoạt động và thử chọn khách hàng khi check-in trên app.',
+      note: 'Web đạt 30/11, chọn khách hàng khi check-in trên iPhone đạt 02/12, thêm trạng thái Ngừng hoạt động 03/12/2026.',
     },
     {
       id: 'support-desk',
