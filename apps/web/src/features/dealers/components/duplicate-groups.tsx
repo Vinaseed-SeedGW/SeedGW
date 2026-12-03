@@ -71,7 +71,7 @@ function GroupCard({ group }: { group: DuplicateGroup }) {
         ) : null}
       </div>
       <div className="mt-2 overflow-x-auto">
-        <table className="w-full min-w-180 border-collapse text-left text-sm">
+        <table className="table-stack w-full border-collapse text-left text-sm xl:min-w-180">
           <thead>
             <tr className="border-b border-border text-text-muted">
               <th scope="col" className="py-1.5 pr-2 font-bold">
@@ -97,7 +97,7 @@ function GroupCard({ group }: { group: DuplicateGroup }) {
           <tbody>
             {group.members.map((member) => (
               <tr key={member.id} className="border-b border-border align-top">
-                <td className="py-1.5 pr-2">
+                <td className="py-1.5 pr-2" data-label="Giữ lại">
                   <input
                     type="radio"
                     name={`giu-${group.kind}-${group.value}`}
@@ -107,7 +107,7 @@ function GroupCard({ group }: { group: DuplicateGroup }) {
                     aria-label={`Giữ lại ${memberLabel(member)}`}
                   />
                 </td>
-                <td className="py-1.5 pr-2">
+                <td className="py-1.5 pr-2" data-label="Gộp vào">
                   <input
                     type="checkbox"
                     className="size-4 accent-brand"
@@ -117,7 +117,7 @@ function GroupCard({ group }: { group: DuplicateGroup }) {
                     aria-label={`Gộp ${memberLabel(member)} vào đại lý giữ lại`}
                   />
                 </td>
-                <td className="py-1.5 pr-2">
+                <td className="py-1.5 pr-2" data-label="Đại lý">
                   <a
                     href={`/quan-tri/dai-ly/${member.id}`}
                     target="_blank"
@@ -135,18 +135,20 @@ function GroupCard({ group }: { group: DuplicateGroup }) {
                     <span className="block text-text-muted">Chủ: {member.ownerName}</span>
                   ) : null}
                 </td>
-                <td className="py-1.5 pr-2">
+                <td className="py-1.5 pr-2" data-label="Địa chỉ">
                   {member.address}
                   <span className="block text-text-muted">
                     {member.provinceName ?? 'Chưa có tỉnh'}
                     {member.hasLocation ? ', có toạ độ' : ''}
                   </span>
                 </td>
-                <td className="py-1.5 pr-2">
+                <td className="py-1.5 pr-2" data-label="Phụ trách">
                   {member.assignedUserName ?? 'Chưa gán'}
                   <span className="block text-text-muted">{member.orgUnitName ?? ''}</span>
                 </td>
-                <td className="py-1.5">{formatNumber(member.checkInCount)}</td>
+                <td className="py-1.5" data-label="Check-in">
+                  {formatNumber(member.checkInCount)}
+                </td>
               </tr>
             ))}
           </tbody>

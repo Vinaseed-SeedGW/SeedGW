@@ -32,7 +32,11 @@ const COLUMNS: ColumnDef<AuditLogSummary>[] = [
     ),
     meta: { label: 'Người thực hiện' },
   },
-  { accessorKey: 'actionLabel', header: 'Thao tác', meta: { label: 'Thao tác' } },
+  {
+    accessorKey: 'actionLabel',
+    header: 'Thao tác',
+    meta: { label: 'Thao tác', className: 'min-w-32 whitespace-normal!' },
+  },
   {
     accessorKey: 'entityLabel',
     header: 'Đối tượng',
@@ -42,7 +46,7 @@ const COLUMNS: ColumnDef<AuditLogSummary>[] = [
         <span className="block text-sm text-text-muted">{row.original.entityTypeLabel}</span>
       </>
     ),
-    meta: { label: 'Đối tượng' },
+    meta: { label: 'Đối tượng', className: 'min-w-36 whitespace-normal!' },
   },
   {
     id: 'changes',
@@ -62,7 +66,10 @@ const COLUMNS: ColumnDef<AuditLogSummary>[] = [
     accessorKey: 'ip',
     header: 'Địa chỉ IP',
     cell: ({ row }) => row.original.ip ?? '',
-    meta: { label: 'Địa chỉ IP', className: SECONDARY_COLUMN },
+    meta: {
+      label: 'Địa chỉ IP',
+      className: `${SECONDARY_COLUMN} min-w-28 break-all whitespace-normal!`,
+    },
   },
 ];
 

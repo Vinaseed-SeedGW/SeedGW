@@ -13,7 +13,8 @@ function SectionRoot({ label, children }: RootProps) {
   return (
     <nav aria-label={label} className="mt-3 border-b border-border">
       <ScrollActiveTab>
-        <div className="flex min-w-max gap-1">{children}</div>
+        {/* Dưới 768 px tab xuống dòng để thấy hết mà không phải vuốt ngang. */}
+        <div className="flex gap-x-1 max-md:flex-wrap md:min-w-max">{children}</div>
       </ScrollActiveTab>
     </nav>
   );

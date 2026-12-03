@@ -123,7 +123,7 @@ function Visits({ visits }: { visits: CustomerVisit[] }) {
         </p>
       ) : (
         <div className="mt-3 overflow-x-auto">
-          <table className="w-full min-w-[560px] border-collapse">
+          <table className="table-stack w-full border-collapse md:min-w-[560px]">
             <thead>
               <tr className="text-left text-sm text-text-muted">
                 <th className={cell}>Thời điểm</th>
@@ -135,7 +135,7 @@ function Visits({ visits }: { visits: CustomerVisit[] }) {
             <tbody>
               {visits.map((visit) => (
                 <tr key={visit.id}>
-                  <td className={`${cell} whitespace-nowrap tabular-nums`}>
+                  <td className={`${cell} whitespace-nowrap tabular-nums`} data-label="Thời điểm">
                     {formatDateTime(visit.capturedAt)}
                     {visit.flagged ? (
                       <span className="mt-1 block w-fit rounded-md bg-warning-soft px-1.5 text-sm">
@@ -143,11 +143,13 @@ function Visits({ visits }: { visits: CustomerVisit[] }) {
                       </span>
                     ) : null}
                   </td>
-                  <td className={cell}>{visit.userName}</td>
-                  <td className={cell}>
+                  <td className={cell} data-label="Nhân viên">
+                    {visit.userName}
+                  </td>
+                  <td className={cell} data-label="Ghi chú">
                     {visit.note || <span className="text-text-muted">Không có</span>}
                   </td>
-                  <td className={cell}>
+                  <td className={cell} data-label="Địa chỉ lúc chụp">
                     {visit.address ?? <span className="text-text-muted">Đang lấy</span>}
                   </td>
                 </tr>

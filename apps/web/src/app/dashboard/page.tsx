@@ -895,10 +895,11 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
+/** Dưới 768 px mỗi dòng thành một thẻ: ô đầu là tiêu đề thẻ, các ô sau kèm tên cột. */
 function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-96 text-sm">
+      <table className="table-stack w-full text-sm">
         <thead>
           <tr className="border-b border-border text-left text-text-muted">
             {head.map((cell) => (
@@ -912,10 +913,16 @@ function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
           {rows.map((row, index) => (
             <tr
               key={index}
-              className="border-b border-border transition-colors last:border-b-0 hover:bg-brand-soft/40"
+              className="border-b border-border transition-colors last:border-b-0 hover:bg-brand-soft/40 max-md:grid max-md:grid-cols-2 max-md:gap-x-3"
             >
               {row.map((cell, cellIndex) => (
-                <td key={cellIndex} className="py-2 pr-3">
+                <td
+                  key={cellIndex}
+                  className={
+                    cellIndex === 0 ? 'py-2 pr-3 max-md:col-span-2 max-md:font-bold' : 'py-2 pr-3'
+                  }
+                  data-label={cellIndex === 0 ? undefined : head[cellIndex]}
+                >
                   {cell}
                 </td>
               ))}

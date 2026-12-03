@@ -103,7 +103,7 @@ export function TargetCompare({ view }: Props) {
   const rows = metrics(view.proposed, view.approved, view.progress);
   return (
     <div className="mt-2 overflow-x-auto">
-      <table className="w-full min-w-120 border-collapse text-left">
+      <table className="table-stack w-full border-collapse text-left md:min-w-120">
         <thead>
           <tr className="border-b border-border text-sm text-text-muted">
             <th scope="col" className="py-2 pr-3 font-bold">
@@ -127,13 +127,13 @@ export function TargetCompare({ view }: Props) {
               row.isRate ? `${formatNumber(val)}%` : `${formatNumber(val)} ${row.unit}`;
             return (
               <tr key={row.label} className="border-b border-border">
-                <th scope="row" className="py-2 pr-3 font-normal">
+                <th scope="row" className="py-2 pr-3 font-normal max-md:font-bold">
                   {row.label}
                 </th>
-                <td className="py-2 pr-3 font-bold">
+                <td className="py-2 pr-3 font-bold" data-label="Đề nghị">
                   {row.proposed > 0 ? valueWithUnit(row.proposed) : 'Không đặt'}
                 </td>
-                <td className="py-2 pr-3">
+                <td className="py-2 pr-3" data-label="Đang hiệu lực">
                   {row.approved === null ? (
                     <span className="text-text-muted">Chưa có</span>
                   ) : row.approved === 0 ? (
@@ -142,7 +142,7 @@ export function TargetCompare({ view }: Props) {
                     valueWithUnit(row.approved)
                   )}
                 </td>
-                <td className="py-2">
+                <td className="py-2" data-label="Thực tế trong tháng">
                   {row.actual === null ? (
                     <span className="text-text-muted">
                       {row.isRate ? 'Chưa có tuyến' : 'Có khi nối FAST'}

@@ -34,7 +34,7 @@ export const DETAIL_COLUMNS: ColumnDef<UserSummary>[] = [
   {
     accessorKey: 'orgUnitName',
     header: 'Đơn vị',
-    meta: { label: 'Đơn vị', className: SECONDARY_COLUMN },
+    meta: { label: 'Đơn vị', className: `${SECONDARY_COLUMN} min-w-40 whitespace-normal!` },
   },
   {
     accessorKey: 'jobTitle',
@@ -52,7 +52,7 @@ export const DETAIL_COLUMNS: ColumnDef<UserSummary>[] = [
     id: 'roles',
     header: 'Vai trò',
     cell: ({ row }) => row.original.roleNames.join(', '),
-    meta: { label: 'Vai trò', className: SECONDARY_COLUMN },
+    meta: { label: 'Vai trò', className: `${SECONDARY_COLUMN} min-w-36 whitespace-normal!` },
   },
   {
     accessorKey: 'status',

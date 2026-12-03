@@ -51,6 +51,12 @@ declare module '@tanstack/react-table' {
 const SEARCH_DEBOUNCE_MS = 300;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const NUMBER_FORMAT = new Intl.NumberFormat('vi-VN');
+// Cột chỉ ẩn trên điện thoại cho bảng đủ chỗ thì hiện lại ở dạng thẻ, vì thẻ không thiếu bề ngang.
+const PHONE_ONLY_HIDDEN = /(^|\s)max-md:hidden(?=\s|$)/g;
+// Cột ẩn tới màn rộng thì giữ ẩn ở dạng thẻ, không thêm lớp hiển thị để khỏi tranh nhau display.
+const HIDDEN_WHEN_NARROW = /(^|\s)max-(lg|xl|2xl):hidden(\s|$)/;
+// Dạng thẻ bật theo bề rộng khung bảng (dưới 56rem) chứ không theo màn hình, để máy tính bảng và
+// màn 1024 px có thanh menu cũng không phải vuốt ngang.
 const CONTROL_CLASS = 'h-9 min-w-0 max-w-full rounded-md border border-input bg-surface px-2.5';
 const BUTTON_CLASS =
   'inline-flex h-9 flex-none items-center gap-1.5 rounded-md border border-brand bg-surface px-3 font-bold text-brand hover:bg-brand-soft disabled:cursor-not-allowed disabled:opacity-50';
@@ -489,6 +495,75 @@ function SortHeader({ label, sortKey }: { label: ReactNode; sortKey: string }) {
   );
 }
 
+/** Nhãn của cột khi hiện dạng thẻ trên điện thoại, lấy meta.label rồi tới tiêu đề dạng chữ. */
+function columnLabel(column: { id: string; columnDef: ColumnDef<unknown> }): string {
+  const { meta, header } = column.columnDef;
+  if (meta?.label) return meta.label;
+  return typeof header === 'string' ? header : '';
+}
+
+/**
+ * Dưới 768 px tiêu đề bảng bị ẩn vì mỗi dòng thành một thẻ, nên chọn tất cả và sắp xếp chuyển lên
+ * thanh này.
+ */
+function CardControls() {
+  const { state, actions } = useDataTable();
+  const { table } = state;
+  const sortId = useId();
+  const columns = table.getVisibleLeafColumns();
+  const selectable = columns.some((column) => column.id === 'select');
+  const sortable = columns.flatMap((column) => {
+    const sortKey = column.columnDef.meta?.sortKey;
+    const label = columnLabel(column);
+    return sortKey && label ? [{ sortKey, label }] : [];
+  });
+  if (!selectable && sortable.length === 0) return null;
+
+  return (
+    <div className="mb-2 flex flex-wrap items-center justify-between gap-2 @4xl:hidden">
+      {selectable ? (
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            className="size-4 accent-brand"
+            checked={table.getIsAllPageRowsSelected()}
+            ref={(element) => {
+              if (element) element.indeterminate = table.getIsSomePageRowsSelected();
+            }}
+            onChange={table.getToggleAllPageRowsSelectedHandler()}
+          />
+          Chọn tất cả trong trang
+        </label>
+      ) : null}
+      {sortable.length > 0 ? (
+        <div className="flex min-w-0 items-center gap-1.5 text-sm">
+          <label htmlFor={sortId} className="flex-none text-text-muted">
+            Sắp xếp
+          </label>
+          <select
+            id={sortId}
+            className={cn(CONTROL_CLASS, 'w-52')}
+            value={state.sort ?? ''}
+            onChange={(event) =>
+              actions.setParams({ 'sap-xep': event.target.value || null, trang: null })
+            }
+          >
+            <option value="">Mặc định</option>
+            {sortable.map(({ sortKey, label }) => [
+              <option key={sortKey} value={sortKey}>
+                {`${label}, tăng dần`}
+              </option>,
+              <option key={`-${sortKey}`} value={`-${sortKey}`}>
+                {`${label}, giảm dần`}
+              </option>,
+            ])}
+          </select>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 function ariaSort(current: string | null, sortKey: string | undefined) {
   if (!sortKey) return undefined;
   if (current === sortKey) return 'ascending' as const;
@@ -522,11 +597,16 @@ function Body({
 
   return (
     <div
-      className={cn('mt-3 overflow-x-auto transition-opacity', state.isPending && 'opacity-60')}
+      className={cn(
+        '@container mt-3 overflow-x-auto transition-opacity',
+        state.isPending && 'opacity-60',
+      )}
       aria-busy={state.isPending}
     >
-      <table className="w-full border-collapse">
-        <thead>
+      {rows.length > 0 ? <CardControls /> : null}
+      {/* Khung bảng hẹp thì mỗi dòng thành một thẻ nhãn và giá trị để không phải vuốt ngang. */}
+      <table className="w-full border-collapse @max-4xl:block">
+        <thead className="@max-4xl:hidden">
           {table.getHeaderGroups().map((headerGroup) => (
             <tr key={headerGroup.id}>
               {headerGroup.headers.map((header) => {
@@ -553,22 +633,44 @@ function Body({
             </tr>
           ))}
         </thead>
-        <tbody>
+        <tbody className="@max-4xl:flex @max-4xl:flex-col @max-4xl:gap-2">
           {rows.length === 0
             ? null
             : rows.map((row) => (
-                <tr key={row.id} className="hover:bg-surface-subtle">
-                  {row.getVisibleCells().map((cell) => (
-                    <td
-                      key={cell.id}
-                      className={cn(
-                        'border-b border-surface-subtle px-2 py-2 whitespace-nowrap',
-                        cell.column.columnDef.meta?.className,
-                      )}
-                    >
-                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                    </td>
-                  ))}
+                <tr
+                  key={row.id}
+                  className="hover:bg-surface-subtle @max-4xl:block @max-4xl:rounded-md @max-4xl:border @max-4xl:border-border @max-4xl:px-3 @max-4xl:py-1"
+                >
+                  {row.getVisibleCells().map((cell) => {
+                    const label = columnLabel(cell.column);
+                    const metaClass = cell.column.columnDef.meta?.className?.replace(
+                      PHONE_ONLY_HIDDEN,
+                      ' ',
+                    );
+                    const cardDisplay = HIDDEN_WHEN_NARROW.test(metaClass ?? '')
+                      ? null
+                      : label
+                        ? '@max-4xl:grid @max-4xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] @max-4xl:items-baseline @max-4xl:gap-x-3'
+                        : '@max-4xl:block';
+                    return (
+                      <td
+                        key={cell.id}
+                        className={cn(
+                          'border-b border-surface-subtle px-2 py-2 whitespace-nowrap',
+                          '@max-4xl:max-w-none @max-4xl:min-w-0 @max-4xl:px-0 @max-4xl:py-1.5 @max-4xl:text-left @max-4xl:break-words @max-4xl:whitespace-normal @max-4xl:last:border-b-0',
+                          cardDisplay,
+                          metaClass,
+                        )}
+                      >
+                        {label ? (
+                          <span className="text-sm text-text-muted @4xl:hidden">{label}</span>
+                        ) : null}
+                        <div className="min-w-0">
+                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                        </div>
+                      </td>
+                    );
+                  })}
                 </tr>
               ))}
         </tbody>
@@ -616,7 +718,7 @@ function Pagination({ itemLabel }: { itemLabel: string }) {
         Hiển thị {NUMBER_FORMAT.format(from)} - {NUMBER_FORMAT.format(to)} trên{' '}
         {NUMBER_FORMAT.format(meta.total)} {itemLabel}
       </span>
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <button
           type="button"
           className="text-brand disabled:text-text-muted"

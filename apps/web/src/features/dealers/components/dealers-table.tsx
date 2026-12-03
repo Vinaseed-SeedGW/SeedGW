@@ -65,7 +65,7 @@ function columns(
     {
       accessorKey: 'name',
       header: 'Tên đại lý',
-      meta: { label: 'Tên đại lý', sortKey: 'name', className: 'min-w-52 whitespace-normal!' },
+      meta: { label: 'Tên đại lý', sortKey: 'name', className: 'min-w-40 whitespace-normal!' },
       cell: ({ row }) => (
         <>
           {row.original.name}
@@ -87,8 +87,19 @@ function columns(
     {
       id: 'province',
       header: 'Tỉnh, thành phố',
-      meta: { label: 'Tỉnh, thành phố', className: SECONDARY_COLUMN },
-      cell: ({ row }) => row.original.provinceName ?? '',
+      meta: {
+        label: 'Tỉnh, thành phố',
+        className: `${SECONDARY_COLUMN} min-w-24 whitespace-normal!`,
+      },
+      // Toạ độ ghi thành dòng phụ dưới tỉnh để bảng vừa màn 1280 px mà không mất thông tin.
+      cell: ({ row }) => (
+        <>
+          {row.original.provinceName ?? ''}
+          <span className="block text-sm text-text-muted">
+            {row.original.hasLocation ? 'Đã có toạ độ' : 'Chưa có toạ độ'}
+          </span>
+        </>
+      ),
     },
     {
       id: 'orgUnit',
@@ -115,16 +126,12 @@ function columns(
         ),
     },
     {
-      id: 'location',
-      header: 'Toạ độ',
-      meta: { label: 'Toạ độ', className: SECONDARY_COLUMN },
-      cell: ({ row }) =>
-        row.original.hasLocation ? 'Đã có' : <span className="text-text-muted">Chưa có</span>,
-    },
-    {
       id: 'lastVisitedAt',
       header: 'Lần ghé gần nhất',
-      meta: { label: 'Lần ghé gần nhất', className: SECONDARY_COLUMN },
+      meta: {
+        label: 'Lần ghé gần nhất',
+        className: `${SECONDARY_COLUMN} min-w-24 whitespace-normal!`,
+      },
       cell: ({ row }) =>
         row.original.lastVisitedAt ? (
           formatDate(row.original.lastVisitedAt)

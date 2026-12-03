@@ -47,7 +47,7 @@ function columns(basePath: string): ColumnDef<CustomerSummary>[] {
     {
       accessorKey: 'name',
       header: 'Khách hàng',
-      meta: { label: 'Khách hàng', sortKey: 'name', className: 'min-w-56 whitespace-normal!' },
+      meta: { label: 'Khách hàng', sortKey: 'name', className: 'min-w-44 whitespace-normal!' },
       cell: ({ row }) => (
         <>
           <Link href={`${basePath}/${row.original.id}`} className="hover:underline">
@@ -89,7 +89,7 @@ function columns(basePath: string): ColumnDef<CustomerSummary>[] {
     {
       id: 'dealers',
       header: 'Đại lý hay mua',
-      meta: { label: 'Đại lý hay mua', className: `${WIDE_COLUMN} min-w-48 whitespace-normal!` },
+      meta: { label: 'Đại lý hay mua', className: `${WIDE_COLUMN} min-w-40 whitespace-normal!` },
       cell: ({ row }) =>
         row.original.dealerNames.length > 0
           ? row.original.dealerNames.join(', ')
@@ -98,13 +98,17 @@ function columns(basePath: string): ColumnDef<CustomerSummary>[] {
     {
       id: 'assignee',
       header: 'Phụ trách',
-      meta: { label: 'Phụ trách', className: WIDE_COLUMN },
+      meta: { label: 'Phụ trách', className: `${WIDE_COLUMN} min-w-28 whitespace-normal!` },
       cell: ({ row }) => row.original.assignedUserName ?? muted('Chưa gán'),
     },
     {
       id: 'lastVisitedAt',
       header: 'Lần ghé gần nhất',
-      meta: { label: 'Lần ghé gần nhất', sortKey: '-lastVisitedAt' },
+      meta: {
+        label: 'Lần ghé gần nhất',
+        sortKey: '-lastVisitedAt',
+        className: 'min-w-24 whitespace-normal!',
+      },
       cell: ({ row }) =>
         row.original.lastVisitedAt ? (
           <span className="tabular-nums">{formatDate(row.original.lastVisitedAt)}</span>

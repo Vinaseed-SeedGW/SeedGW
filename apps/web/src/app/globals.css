@@ -2,6 +2,7 @@
 @import '@seedgw/ui/styles/tokens.css';
 @import '@seedgw/ui/styles/shell.css';
 @import '@seedgw/ui/styles/tech-theme.css';
+@import '@seedgw/ui/styles/table-stack.css';
 
 @source '../../../../packages/ui/src';
 

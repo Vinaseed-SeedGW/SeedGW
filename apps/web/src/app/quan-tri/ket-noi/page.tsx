@@ -152,7 +152,7 @@ export default async function ConnectionsPage() {
             <p className="text-text-muted">Chưa đồng bộ lần nào.</p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left">
+              <table className="table-stack w-full text-left">
                 <thead className="text-sm text-text-muted">
                   <tr>
                     <th scope="col" className="py-1 pr-3 font-normal">
@@ -172,21 +172,26 @@ export default async function ConnectionsPage() {
                 <tbody>
                   {overview.runs.map((run) => (
                     <tr key={run.id} className="border-t border-border align-top">
-                      <td className="py-1.5 pr-3 whitespace-nowrap">
+                      <td className="py-1.5 pr-3 md:whitespace-nowrap" data-label="Bắt đầu">
                         {formatDateTime(run.startedAt)}
                       </td>
-                      <td className="py-1.5 pr-3 whitespace-nowrap">
+                      <td className="py-1.5 pr-3 md:whitespace-nowrap" data-label="Cách chạy">
                         {run.trigger === 'MANUAL' ? 'Bấm đồng bộ' : 'Tự động'}
                         <span className="block text-sm text-text-muted">
                           {run.sinceAt ? `Sửa từ ${formatDateTime(run.sinceAt)}` : 'Lấy toàn bộ'}
                         </span>
                       </td>
-                      <td className="py-1.5 pr-3">
+                      <td className="py-1.5 pr-3" data-label="Kết quả">
                         <StatusBadge tone={STATUS_TONE[run.status]}>
                           {FAST_SYNC_STATUS_LABEL[run.status]}
                         </StatusBadge>
                       </td>
-                      <td className="py-1.5 text-sm">{run.message ?? ''}</td>
+                      <td
+                        className="py-1.5 text-sm"
+                        data-label={run.message ? 'Chi tiết' : undefined}
+                      >
+                        {run.message ?? ''}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -241,7 +246,7 @@ export default async function ConnectionsPage() {
             thì API tự khoá (trả HTTP 503).
           </p>
           <div className="mt-3 overflow-x-auto">
-            <table className="w-full text-left text-sm">
+            <table className="table-stack w-full text-left text-sm">
               <thead className="text-text-muted">
                 <tr>
                   <th scope="col" className="py-1.5 pr-3 font-normal">
@@ -264,14 +269,18 @@ export default async function ConnectionsPage() {
                     key={`${endpoint.method}-${endpoint.path}`}
                     className="border-t border-border align-top"
                   >
-                    <td className="py-2 pr-3 font-bold whitespace-nowrap">{endpoint.method}</td>
-                    <td className="py-2 pr-3 whitespace-nowrap">
+                    <td className="py-2 pr-3 font-bold whitespace-nowrap" data-label="Phương thức">
+                      {endpoint.method}
+                    </td>
+                    <td className="py-2 pr-3 md:whitespace-nowrap" data-label="Đường dẫn">
                       <code>{endpoint.path}</code>
                     </td>
-                    <td className="py-2 pr-3 whitespace-nowrap">
+                    <td className="py-2 pr-3 md:whitespace-nowrap" data-label="Khoá xác thực">
                       <code>{endpoint.authEnv}</code>
                     </td>
-                    <td className="py-2 text-text-muted">{endpoint.summary}</td>
+                    <td className="py-2 text-text-muted" data-label="Mục đích">
+                      {endpoint.summary}
+                    </td>
                   </tr>
                 ))}
               </tbody>

@@ -1,0 +1,53 @@
+/*
+ * Bang tu dung (khong qua DataTable) dat lop table-stack de duoi 768 px moi dong thanh mot the:
+ * tieu de cot an di, ten cot lay tu data-label cua o va hien phia tren gia tri. Dat trong layer
+ * components de lop tien ich md:min-w-* cua bang van thang khi man hinh rong.
+ */
+@layer components {
+  @media (width < 48rem) {
+    .table-stack,
+    .table-stack tbody,
+    .table-stack tr,
+    .table-stack td,
+    .table-stack tbody th {
+      display: block;
+      min-width: 0;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    .table-stack thead {
+      display: none;
+    }
+
+    .table-stack tbody {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .table-stack tbody tr {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.25rem 0.75rem;
+    }
+
+    .table-stack tbody td,
+    .table-stack tbody th {
+      padding: 0.375rem 0;
+      text-align: left;
+    }
+
+    .table-stack tbody tr > :last-child {
+      border-bottom-width: 0;
+    }
+
+    .table-stack td[data-label]::before {
+      content: attr(data-label);
+      display: block;
+      color: var(--text-muted);
+      font-size: 0.875rem;
+      font-weight: 400;
+    }
+  }
+}

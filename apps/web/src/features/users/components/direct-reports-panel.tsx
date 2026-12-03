@@ -69,7 +69,7 @@ function ReportList({
     <>
       <p className="mt-3 font-bold">{`${reports.length} người trong nhóm`}</p>
       <div className="mt-2 overflow-x-auto">
-        <table className="w-full min-w-[520px] border-collapse">
+        <table className="table-stack w-full border-collapse md:min-w-[520px]">
           <thead>
             <tr className="text-left text-sm text-text-muted">
               <th className={cell}>Nhân viên</th>
@@ -83,7 +83,7 @@ function ReportList({
           <tbody>
             {reports.map((report) => (
               <tr key={report.id}>
-                <td className={cell}>
+                <td className={cell} data-label="Nhân viên">
                   <Link
                     href={`/quan-tri/tai-khoan/${report.id}`}
                     className="text-brand hover:underline"
@@ -94,10 +94,10 @@ function ReportList({
                     <span className="block text-sm text-text-muted">{report.jobTitle}</span>
                   ) : null}
                 </td>
-                <td className={cell}>
+                <td className={cell} data-label="Đơn vị">
                   {report.orgUnitName ?? <span className="text-text-muted">Chưa có</span>}
                 </td>
-                <td className={cell}>
+                <td className={cell} data-label="Trạng thái">
                   <UserStatusBadge status={report.status} />
                 </td>
                 <td className={`${cell} text-right`}>

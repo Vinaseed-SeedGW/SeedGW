@@ -52,9 +52,14 @@ export default async function RouteRegisterPage({ searchParams }: PageProps) {
 
       {people ? (
         <form method="get" className="mt-3 flex flex-wrap items-end gap-2">
-          <label className="grid gap-1 text-sm">
+          {/* Tên đơn vị dài làm ô chọn rộng hơn màn hình điện thoại, nên giới hạn theo khung. */}
+          <label className="grid w-full min-w-0 gap-1 text-sm sm:w-auto sm:max-w-md">
             Đăng ký cho
-            <select name="nhan-vien" defaultValue={employeeCode ?? ''} className={CONTROL}>
+            <select
+              name="nhan-vien"
+              defaultValue={employeeCode ?? ''}
+              className={`${CONTROL} w-full min-w-0`}
+            >
               <option value="">Chính tôi</option>
               {people.employees.map((employee) => (
                 <option key={employee.code} value={employee.code}>
