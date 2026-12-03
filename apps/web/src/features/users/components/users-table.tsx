@@ -14,6 +14,8 @@ const STATUS_OPTIONS = (Object.keys(USER_STATUS_LABEL) as UserStatus[]).map((val
 const DEVICE_OPTIONS = [{ value: 'cho-duyet', label: 'Có máy chờ duyệt' }];
 
 const SECONDARY_COLUMN = 'max-md:hidden';
+// Cột phụ hiện từ 1280 px, ở 1024 px có menu trái nên bảng không đủ chỗ.
+const WIDE_COLUMN = 'max-xl:hidden';
 
 export const SELECT_COLUMN = selectionColumn<UserSummary>();
 
@@ -38,6 +40,13 @@ export const DETAIL_COLUMNS: ColumnDef<UserSummary>[] = [
     accessorKey: 'jobTitle',
     header: 'Chức danh',
     meta: { label: 'Chức danh', className: SECONDARY_COLUMN },
+  },
+  {
+    id: 'manager',
+    header: 'Quản lý trực tiếp',
+    cell: ({ row }) =>
+      row.original.managerLabel ?? <span className="text-text-muted">Chưa có</span>,
+    meta: { label: 'Quản lý trực tiếp', className: WIDE_COLUMN },
   },
   {
     id: 'roles',
@@ -65,14 +74,23 @@ function getUserId(user: UserSummary) {
   return user.id;
 }
 
+type Option = { value: string; label: string };
+
 type UsersTableViewProps = {
   columns: ColumnDef<UserSummary>[];
   data: ListUsersResult;
+  orgUnitOptions: Option[];
   bulkActions?: ReactNode;
   children: ReactNode;
 };
 
-export function UsersTableView({ columns, data, bulkActions, children }: UsersTableViewProps) {
+export function UsersTableView({
+  columns,
+  data,
+  orgUnitOptions,
+  bulkActions,
+  children,
+}: UsersTableViewProps) {
   return (
     <DataTable.Root
       columns={columns}
@@ -91,6 +109,14 @@ export function UsersTableView({ columns, data, bulkActions, children }: UsersTa
             allLabel="Tất cả trạng thái"
             options={STATUS_OPTIONS}
           />
+          {orgUnitOptions.length > 1 ? (
+            <DataTable.MenuFilter
+              param="don-vi"
+              label="Lọc theo đơn vị"
+              allLabel="Tất cả đơn vị"
+              options={orgUnitOptions}
+            />
+          ) : null}
           <DataTable.SelectFilter
             param="thiet-bi"
             label="Lọc theo thiết bị"
@@ -110,12 +136,13 @@ export function UsersTableView({ columns, data, bulkActions, children }: UsersTa
 
 type UsersTableProps = {
   data: ListUsersResult;
+  orgUnitOptions: Option[];
   children: ReactNode;
 };
 
-export function UsersTable({ data, children }: UsersTableProps) {
+export function UsersTable({ data, orgUnitOptions, children }: UsersTableProps) {
   return (
-    <UsersTableView columns={READ_ONLY_COLUMNS} data={data}>
+    <UsersTableView columns={READ_ONLY_COLUMNS} data={data} orgUnitOptions={orgUnitOptions}>
       {children}
     </UsersTableView>
   );

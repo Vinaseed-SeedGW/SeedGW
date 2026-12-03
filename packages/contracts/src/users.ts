@@ -11,11 +11,17 @@ export const userSummary = z.object({
   fullName: z.string(),
   orgUnitName: z.string().nullable(),
   jobTitle: z.string().nullable(),
+  /** Quản lý trực tiếp, dạng `QL001 - Họ tên`. */
+  managerLabel: z.string().nullable(),
   roleNames: z.array(z.string()),
   status: userStatus,
   createdAt: z.iso.datetime(),
 });
 export type UserSummary = z.infer<typeof userSummary>;
+
+/** Lọc tài khoản chưa có đơn vị. */
+export const USER_ORG_UNIT_NONE = 'NONE';
+export const USER_ORG_UNIT_NONE_SLUG = 'chua-co';
 
 const userSort = z.enum([
   'employeeCode',
@@ -32,6 +38,7 @@ const USERS_PAGE_SIZE = 20;
 export const listUsersInput = z.object({
   q: z.string().trim().max(100).optional(),
   status: userStatus.optional(),
+  orgUnitId: z.union([z.uuid(), z.literal(USER_ORG_UNIT_NONE)]).optional(),
   /** Chỉ tài khoản có máy đang chờ duyệt (khi bật tham số Duyệt máy mới). */
   devicePending: z.boolean().optional(),
   sort: userSort.default(DEFAULT_USER_SORT),
@@ -48,6 +55,10 @@ export const usersUrlParams = z
   .object({
     q: z.string().trim().max(100).optional().catch(undefined),
     'trang-thai': userStatus.optional().catch(undefined),
+    'don-vi': z
+      .union([z.literal(USER_ORG_UNIT_NONE_SLUG).transform(() => USER_ORG_UNIT_NONE), z.uuid()])
+      .optional()
+      .catch(undefined),
     'thiet-bi': z.enum(['cho-duyet']).optional().catch(undefined),
     'sap-xep': userSort.catch(DEFAULT_USER_SORT),
     trang: z.coerce.number().int().positive().max(1_000_000).catch(1),
@@ -55,6 +66,7 @@ export const usersUrlParams = z
   .transform((url): ListUsersInput => ({
     q: url.q || undefined,
     status: url['trang-thai'],
+    orgUnitId: url['don-vi'],
     devicePending: url['thiet-bi'] === 'cho-duyet' || undefined,
     sort: url['sap-xep'],
     page: url.trang,
@@ -208,6 +220,52 @@ export const setUserPasswordInput = z
 export type SetUserPasswordInput = z.infer<typeof setUserPasswordInput>;
 
 export const exportUsersInput = z.object({
-  filter: listUsersInput.pick({ q: true, status: true, sort: true }),
+  filter: listUsersInput.pick({ q: true, status: true, orgUnitId: true, sort: true }),
   ids: z.array(z.uuid()).max(MAX_EXPORT_ROWS),
 });
+
+// ---------- Nhân viên cấp dưới trực tiếp (nhóm của Quản lý) ----------
+
+export const MAX_TEAM_CHANGES = 200;
+
+/** Thêm người vào nhóm (đổi Quản lý trực tiếp của họ thành người này) hoặc bỏ khỏi nhóm. */
+export const updateDirectReportsInput = z
+  .object({
+    managerId: z.uuid(),
+    addIds: z.array(z.uuid()).max(MAX_TEAM_CHANGES, `Mỗi lần tối đa ${MAX_TEAM_CHANGES} người`),
+    removeIds: z.array(z.uuid()).max(MAX_TEAM_CHANGES, `Mỗi lần tối đa ${MAX_TEAM_CHANGES} người`),
+  })
+  .refine((value) => value.addIds.length + value.removeIds.length > 0, {
+    message: 'Chưa chọn nhân viên nào',
+  })
+  .refine((value) => !value.addIds.includes(value.managerId), {
+    message: 'Một người không thể tự quản lý chính mình',
+  });
+export type UpdateDirectReportsInput = z.infer<typeof updateDirectReportsInput>;
+
+export type DirectReport = {
+  id: string;
+  employeeCode: string;
+  fullName: string;
+  orgUnitName: string | null;
+  jobTitle: string | null;
+  status: UserStatus;
+};
+
+/** Người có thể thêm vào nhóm: đang hoạt động, trong phạm vi người sửa, chưa thuộc nhóm này. */
+export type DirectReportCandidate = {
+  id: string;
+  employeeCode: string;
+  fullName: string;
+  orgUnitId: string | null;
+  /** Quản lý trực tiếp hiện tại, thêm vào nhóm này thì đổi sang người mới. */
+  currentManagerLabel: string | null;
+};
+
+export type DirectReportsPanelData = {
+  reports: DirectReport[];
+  candidates: DirectReportCandidate[];
+  orgUnits: SelectOption[];
+  /** Đơn vị chọn sẵn khi mở ô thêm: đơn vị của người quản lý. */
+  defaultOrgUnitId: string | null;
+};

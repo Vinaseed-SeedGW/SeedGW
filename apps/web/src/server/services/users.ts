@@ -9,6 +9,7 @@ import {
   type CreatedUser,
   type CreateUserInput,
   type SetUserPasswordInput,
+  type UpdateDirectReportsInput,
   type UpdateUserInput,
   type UserAllowedActions,
 } from '@seedgw/contracts/users';
@@ -486,4 +487,131 @@ export async function setMobileDeviceStatus(
     deviceName: device.name,
     previousStatus: device.status,
   };
+}
+
+export type DirectReportChange = {
+  kind: 'ADD' | 'REMOVE';
+  id: string;
+  employeeCode: string;
+  changes: AuditChanges;
+};
+
+/**
+ * Thêm người vào nhóm của một tài khoản (đặt Quản lý trực tiếp của họ là người này) hoặc bỏ khỏi nhóm.
+ * Mọi người liên quan phải trong phạm vi và không có quyền cao hơn người sửa; lỗi một người thì không ghi ai.
+ */
+export async function updateDirectReports(
+  actor: CurrentUser,
+  input: UpdateDirectReportsInput,
+): Promise<DirectReportChange[]> {
+  const scoped = await getScopedDb();
+  const addIds = [...new Set(input.addIds)];
+  const removeIds = [...new Set(input.removeIds)].filter((id) => !addIds.includes(id));
+
+  const [manager, members] = await Promise.all([
+    scoped.user.findUnique({
+      where: { id: input.managerId },
+      select: {
+        id: true,
+        employeeCode: true,
+        fullName: true,
+        isActive: true,
+        roles: USER_ROLES_SELECT,
+      },
+    }),
+    scoped.user.findMany({
+      where: { id: { in: [...addIds, ...removeIds] } },
+      select: {
+        id: true,
+        employeeCode: true,
+        isActive: true,
+        managerId: true,
+        manager: { select: { employeeCode: true, fullName: true } },
+        roles: USER_ROLES_SELECT,
+      },
+    }),
+  ]);
+  if (!manager) {
+    throw new DomainError(
+      'NOT_FOUND',
+      'Không tìm thấy tài khoản quản lý hoặc ngoài phạm vi của bạn',
+    );
+  }
+  if (addIds.length > 0 && !manager.isActive) {
+    throw new DomainError('CONFLICT', 'Tài khoản này đang bị khoá, không thêm người vào nhóm được');
+  }
+  if (members.length !== addIds.length + removeIds.length) {
+    throw new DomainError('VALIDATION', 'Có nhân viên không tồn tại hoặc ngoài phạm vi của bạn');
+  }
+  assertWithinActor(actor, manager.roles);
+  for (const member of members) assertWithinActor(actor, member.roles);
+
+  const toAdd = members.filter(
+    (member) => addIds.includes(member.id) && member.managerId !== manager.id,
+  );
+  const inactive = toAdd.find((member) => !member.isActive);
+  if (inactive) {
+    throw new DomainError('CONFLICT', `Tài khoản ${inactive.employeeCode} đang bị khoá`);
+  }
+  // Chỉ bỏ người đang thuộc nhóm này; người đã đổi sang nhóm khác thì giữ nguyên.
+  const toRemove = members.filter(
+    (member) => removeIds.includes(member.id) && member.managerId === manager.id,
+  );
+
+  const nextLabel = managerLabel(manager);
+  await db.$transaction(async (tx) => {
+    if (toAdd.length > 0) {
+      // Chạy tuần tự với các lần đổi Quản lý trực tiếp khác để không tạo vòng quản lý.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(${MANAGER_TREE_LOCK_KEY})`;
+      for (const member of toAdd) {
+        const rows = await tx.$queryRaw<unknown[]>`
+          WITH RECURSIVE chain (id, manager_id, depth) AS (
+            SELECT id, manager_id, 1 FROM users WHERE id = ${manager.id}::uuid
+            UNION ALL
+            SELECT u.id, u.manager_id, c.depth + 1
+            FROM users u JOIN chain c ON u.id = c.manager_id
+            WHERE c.depth < ${MANAGER_CHAIN_MAX_DEPTH}
+          )
+          SELECT 1 FROM chain WHERE id = ${member.id}::uuid LIMIT 1
+        `;
+        if (rows.length > 0) {
+          throw new DomainError(
+            'CONFLICT',
+            `${member.employeeCode} đang là cấp trên của ${manager.employeeCode}, thêm vào sẽ tạo vòng quản lý`,
+          );
+        }
+      }
+      await tx.user.updateMany({
+        where: { id: { in: toAdd.map((member) => member.id) } },
+        data: { managerId: manager.id },
+      });
+    }
+    if (toRemove.length > 0) {
+      await tx.user.updateMany({
+        where: {
+          id: { in: toRemove.map((member) => member.id) },
+          managerId: manager.id,
+        },
+        data: { managerId: null },
+      });
+    }
+  });
+
+  return [
+    ...toAdd.map((member) => ({
+      kind: 'ADD' as const,
+      id: member.id,
+      employeeCode: member.employeeCode,
+      changes: auditChanges(
+        { directManager: managerLabel(member.manager) },
+        { directManager: nextLabel },
+      ),
+    })),
+    ...toRemove.map((member) => ({
+      kind: 'REMOVE' as const,
+      id: member.id,
+      employeeCode: member.employeeCode,
+      changes: auditChanges({ directManager: nextLabel }, { directManager: null }),
+    })),
+  ];
 }

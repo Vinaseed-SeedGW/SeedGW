@@ -27,12 +27,18 @@ const MANAGED_COLUMNS: ColumnDef<UserSummary>[] = [
 
 type ManagedUsersTableProps = {
   data: ListUsersResult;
+  orgUnitOptions: { value: string; label: string }[];
   children: ReactNode;
 };
 
-export function ManagedUsersTable({ data, children }: ManagedUsersTableProps) {
+export function ManagedUsersTable({ data, orgUnitOptions, children }: ManagedUsersTableProps) {
   return (
-    <UsersTableView columns={MANAGED_COLUMNS} data={data} bulkActions={<UsersBulkActions />}>
+    <UsersTableView
+      columns={MANAGED_COLUMNS}
+      data={data}
+      orgUnitOptions={orgUnitOptions}
+      bulkActions={<UsersBulkActions />}
+    >
       {children}
     </UsersTableView>
   );

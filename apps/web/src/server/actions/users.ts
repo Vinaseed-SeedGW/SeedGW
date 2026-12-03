@@ -15,6 +15,7 @@ import {
   setMobileDeviceStatusInput,
   setUserPasswordInput,
   setUsersActiveInput,
+  updateDirectReportsInput,
   updateUserInput,
   type CreatedUser,
   type MobileDeviceStatus,
@@ -34,6 +35,7 @@ import {
   setUserPassword,
   setMobileDeviceStatus,
   setUsersActive,
+  updateDirectReports,
   updateUser,
 } from '@/server/services/users';
 
@@ -47,6 +49,7 @@ const USER_EXPORT_COLUMNS: ReadonlyArray<ExcelColumn<UserSummary>> = [
   { header: 'Mã nhân viên', width: 16, value: (row) => row.employeeCode },
   { header: 'Họ tên', width: 30, value: (row) => row.fullName },
   { header: 'Đơn vị', width: 24, value: (row) => row.orgUnitName ?? '' },
+  { header: 'Quản lý trực tiếp', width: 30, value: (row) => row.managerLabel ?? '' },
   { header: 'Chức danh', width: 24, value: (row) => row.jobTitle ?? '' },
   { header: 'Vai trò', width: 30, value: (row) => row.roleNames.join(', ') },
   {
@@ -59,6 +62,46 @@ const USER_EXPORT_COLUMNS: ReadonlyArray<ExcelColumn<UserSummary>> = [
 
 function revalidateAccounts() {
   revalidatePath('/quan-tri/tai-khoan', 'layout');
+}
+
+/** Thêm, bỏ nhân viên cấp dưới trực tiếp ở trang chi tiết tài khoản. */
+export async function updateDirectReportsAction(
+  raw: unknown,
+): Promise<ActionResult<{ added: number; removed: number }>> {
+  try {
+    const user = await requireUser();
+    assertCan(user, 'admin.user.manage');
+
+    const parsed = updateDirectReportsInput.safeParse(raw);
+    if (!parsed.success) return validationError(parsed.error);
+
+    const [changes, ip] = await Promise.all([
+      updateDirectReports(user, parsed.data),
+      getClientIp(),
+    ]);
+    if (changes.length > 0) {
+      after(() =>
+        writeAuditMany(
+          changes.map((change) => ({
+            actor: user,
+            action: 'user.update' as const,
+            entityType: 'User' as const,
+            entityId: change.id,
+            entityLabel: change.employeeCode,
+            changes: change.changes,
+            ip,
+          })),
+        ),
+      );
+      // Phiếu đang chờ Quản lý duyệt chuyển sang người quản lý mới.
+      await syncPendingApprovers(user, ip);
+      revalidateAccounts();
+    }
+    const added = changes.filter((change) => change.kind === 'ADD').length;
+    return { ok: true, data: { added, removed: changes.length - added } };
+  } catch (error) {
+    return toActionError(error);
+  }
 }
 
 export async function createUserAction(raw: unknown): Promise<ActionResult<CreatedUser>> {

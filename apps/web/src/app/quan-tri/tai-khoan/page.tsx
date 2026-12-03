@@ -10,7 +10,7 @@ import { UsersExportButton } from '@/features/users/components/users-export-butt
 import { UsersTable } from '@/features/users/components/users-table';
 import { can, requirePermission } from '@/server/auth/can';
 import { requireUser } from '@/server/auth/current-user';
-import { listUsers } from '@/server/queries/users';
+import { listUserOrgUnitFilter, listUsers } from '@/server/queries/users';
 
 export const metadata: Metadata = { title: 'Tài khoản' };
 
@@ -54,16 +54,26 @@ export default async function AccountsPage({ searchParams }: PageProps) {
 }
 
 async function AccountsResults({ input }: { input: ListUsersInput }) {
-  const [user, data] = await Promise.all([requireUser(), listUsers(input)]);
+  const [user, data, orgUnitOptions] = await Promise.all([
+    requireUser(),
+    listUsers(input),
+    listUserOrgUnitFilter(),
+  ]);
   const exportButton = (
     <Can permission="admin.user.export">
-      <UsersExportButton filter={{ q: input.q, status: input.status, sort: input.sort }} />
+      <UsersExportButton
+        filter={{ q: input.q, status: input.status, orgUnitId: input.orgUnitId, sort: input.sort }}
+      />
     </Can>
   );
 
   return can(user, 'admin.user.manage') ? (
-    <ManagedUsersTable data={data}>{exportButton}</ManagedUsersTable>
+    <ManagedUsersTable data={data} orgUnitOptions={orgUnitOptions}>
+      {exportButton}
+    </ManagedUsersTable>
   ) : (
-    <UsersTable data={data}>{exportButton}</UsersTable>
+    <UsersTable data={data} orgUnitOptions={orgUnitOptions}>
+      {exportButton}
+    </UsersTable>
   );
 }

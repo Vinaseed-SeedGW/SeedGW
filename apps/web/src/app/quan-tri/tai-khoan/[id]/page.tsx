@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { FormPage } from '@seedgw/ui/form-page';
+import { DirectReportsPanel } from '@/features/users/components/direct-reports-panel';
 import { UserDevicesPanel } from '@/features/users/components/user-devices-panel';
 import { UserEditForm } from '@/features/users/components/user-edit-form';
 import { UserSecurityPanel } from '@/features/users/components/user-security-panel';
 import { requirePermission } from '@/server/auth/can';
-import { getUserDetail, getUserFormOptions } from '@/server/queries/users';
+import { getDirectReportsPanel, getUserDetail, getUserFormOptions } from '@/server/queries/users';
 
 export const metadata: Metadata = { title: 'Chi tiết tài khoản' };
 
@@ -17,9 +18,12 @@ export default async function AccountDetailPage({ params }: PageProps) {
   const user = await getUserDetail(id);
   if (!user) notFound();
 
-  const options = user.allowed.edit
-    ? await getUserFormOptions({ editingUserId: user.id, currentManagerId: user.managerId })
-    : null;
+  const [options, team] = user.allowed.edit
+    ? await Promise.all([
+        getUserFormOptions({ editingUserId: user.id, currentManagerId: user.managerId }),
+        getDirectReportsPanel(user.id),
+      ])
+    : [null, null];
 
   return (
     <FormPage title={user.fullName} backHref="/quan-tri/tai-khoan" backLabel="Tài khoản">
@@ -34,6 +38,9 @@ export default async function AccountDetailPage({ params }: PageProps) {
           {user.roleNames.join(', ')}.
         </p>
       )}
+      {team ? (
+        <DirectReportsPanel managerId={user.id} managerName={user.fullName} data={team} />
+      ) : null}
       <UserSecurityPanel user={user} />
       <UserDevicesPanel devices={user.devices} />
     </FormPage>

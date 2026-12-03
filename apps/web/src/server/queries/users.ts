@@ -1,13 +1,16 @@
 import 'server-only';
 import type { Prisma } from '@prisma/client';
 import { escapeLikePattern, normalizeSearchText } from '@seedgw/contracts/text';
-import type {
-  ListUsersInput,
-  ListUsersResult,
-  SelectOption,
-  UserDetail,
-  UserFormOptions,
-  UserSummary,
+import {
+  USER_ORG_UNIT_NONE,
+  USER_ORG_UNIT_NONE_SLUG,
+  type DirectReportsPanelData,
+  type ListUsersInput,
+  type ListUsersResult,
+  type SelectOption,
+  type UserDetail,
+  type UserFormOptions,
+  type UserSummary,
 } from '@seedgw/contracts/users';
 import { db } from '@seedgw/db/client';
 import { z } from 'zod';
@@ -31,6 +34,7 @@ export const USER_SUMMARY_SELECT = {
   isActive: true,
   createdAt: true,
   orgUnit: { select: { name: true } },
+  manager: { select: { employeeCode: true, fullName: true } },
   roles: { select: { role: { select: { name: true } } } },
 } satisfies Prisma.UserSelect;
 
@@ -43,6 +47,7 @@ export function toUserSummary(row: UserSummaryRow): UserSummary {
     fullName: row.fullName,
     orgUnitName: row.orgUnit?.name ?? null,
     jobTitle: row.jobTitle,
+    managerLabel: row.manager ? `${row.manager.employeeCode} - ${row.manager.fullName}` : null,
     roleNames: row.roles.map((userRole) => userRole.role.name),
     status: row.isActive ? 'ACTIVE' : 'LOCKED',
     createdAt: row.createdAt.toISOString(),
@@ -52,12 +57,14 @@ export function toUserSummary(row: UserSummaryRow): UserSummary {
 export function userWhere({
   q,
   status,
+  orgUnitId,
   devicePending,
-}: Pick<ListUsersInput, 'q' | 'status' | 'devicePending'>) {
+}: Pick<ListUsersInput, 'q' | 'status' | 'orgUnitId' | 'devicePending'>) {
   const search = q ? normalizeSearchText(q) : '';
   return {
     ...(search ? { searchText: { contains: escapeLikePattern(search) } } : {}),
     ...(status ? { isActive: status === 'ACTIVE' } : {}),
+    ...(orgUnitId ? { orgUnitId: orgUnitId === USER_ORG_UNIT_NONE ? null : orgUnitId } : {}),
     ...(devicePending ? { mobileDevices: { some: { status: 'PENDING' as const } } } : {}),
   } satisfies Prisma.UserWhereInput;
 }
@@ -227,5 +234,97 @@ export async function listUsers(input: ListUsersInput): Promise<ListUsersResult>
     total,
     page: input.page,
     pageSize: input.pageSize,
+  };
+}
+
+/** Bộ lọc Đơn vị trên danh sách tài khoản: đơn vị đang có tài khoản trong phạm vi, kèm số tài khoản. */
+export async function listUserOrgUnitFilter(): Promise<SelectOption[]> {
+  const [user, scoped] = await Promise.all([requireUser(), getScopedDb()]);
+  assertCan(user, 'admin.user.read');
+  const [groups, units] = await Promise.all([
+    scoped.user.groupBy({ by: ['orgUnitId'], _count: { _all: true } }),
+    db.orgUnit.findMany({ select: { id: true, name: true, parentId: true } }),
+  ]);
+  const counts = new Map(groups.map((group) => [group.orgUnitId, group._count._all]));
+  const options = buildOrgUnitLabels(units)
+    .filter((unit) => counts.has(unit.value))
+    .map((unit) => ({ value: unit.value, label: `${unit.label} (${counts.get(unit.value)})` }));
+  const unassigned = counts.get(null);
+  if (unassigned) {
+    options.push({ value: USER_ORG_UNIT_NONE_SLUG, label: `Chưa có đơn vị (${unassigned})` });
+  }
+  return options;
+}
+
+/**
+ * Nhân viên cấp dưới trực tiếp của một tài khoản và người có thể thêm vào nhóm.
+ * Vai trò Quản lý (phạm vi Nhóm của tôi) chỉ thấy dữ liệu của những người này.
+ */
+export async function getDirectReportsPanel(managerId: string): Promise<DirectReportsPanelData> {
+  const [user, scoped] = await Promise.all([requireUser(), getScopedDb()]);
+  assertCan(user, 'admin.user.manage');
+
+  const [manager, reports, others, units] = await Promise.all([
+    scoped.user.findUnique({ where: { id: managerId }, select: { orgUnitId: true } }),
+    scoped.user.findMany({
+      where: { managerId },
+      orderBy: { employeeCode: 'asc' },
+      select: {
+        id: true,
+        employeeCode: true,
+        fullName: true,
+        jobTitle: true,
+        isActive: true,
+        orgUnit: { select: { name: true } },
+      },
+    }),
+    scoped.user.findMany({
+      where: {
+        isActive: true,
+        id: { not: managerId },
+        OR: [{ managerId: null }, { managerId: { not: managerId } }],
+      },
+      orderBy: { employeeCode: 'asc' },
+      select: {
+        id: true,
+        employeeCode: true,
+        fullName: true,
+        orgUnitId: true,
+        manager: { select: { employeeCode: true, fullName: true } },
+        roles: USER_ROLES_SELECT,
+      },
+    }),
+    db.orgUnit.findMany({ select: { id: true, name: true, parentId: true } }),
+  ]);
+
+  // Không đưa vào danh sách người có quyền cao hơn người sửa: máy chủ cũng chặn khi lưu.
+  const candidates = others.filter(
+    (row) =>
+      !exceedsActor(
+        user,
+        row.roles.map(({ role }) => role),
+      ),
+  );
+  const usedUnits = new Set(candidates.map((row) => row.orgUnitId));
+  return {
+    reports: reports.map((row) => ({
+      id: row.id,
+      employeeCode: row.employeeCode,
+      fullName: row.fullName,
+      orgUnitName: row.orgUnit?.name ?? null,
+      jobTitle: row.jobTitle,
+      status: row.isActive ? 'ACTIVE' : 'LOCKED',
+    })),
+    candidates: candidates.map((row) => ({
+      id: row.id,
+      employeeCode: row.employeeCode,
+      fullName: row.fullName,
+      orgUnitId: row.orgUnitId,
+      currentManagerLabel: row.manager
+        ? `${row.manager.employeeCode} - ${row.manager.fullName}`
+        : null,
+    })),
+    orgUnits: buildOrgUnitLabels(units).filter((unit) => usedUnits.has(unit.value)),
+    defaultOrgUnitId: manager?.orgUnitId ?? null,
   };
 }

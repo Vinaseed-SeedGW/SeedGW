@@ -5,7 +5,7 @@ import { DataTable } from '@seedgw/ui/data-table';
 import { exportUsersAction } from '@/server/actions/users';
 
 type UsersExportButtonProps = {
-  filter: Pick<ListUsersInput, 'q' | 'status' | 'sort'>;
+  filter: Pick<ListUsersInput, 'q' | 'status' | 'orgUnitId' | 'sort'>;
 };
 
 export function UsersExportButton({ filter }: UsersExportButtonProps) {
