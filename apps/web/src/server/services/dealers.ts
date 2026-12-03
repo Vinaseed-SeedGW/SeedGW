@@ -3,7 +3,9 @@ import type { Prisma } from '@prisma/client';
 import { auditChanges, type AuditChanges } from '@seedgw/contracts/audit';
 import {
   DEALER_LEVEL_LABEL,
+  DEALER_ORG_UNIT_NONE,
   DEALER_STATUS_LABEL,
+  type AssignDealerInput,
   type BulkAssignDealersInput,
   type BulkMoveDealersInput,
   type DealerFilter,
@@ -54,7 +56,11 @@ export function dealerWhere(filter: DealerFilter, cutoffs: VisitCutoffs): Prisma
     ...(search ? { searchText: { contains: escapeLikePattern(search) } } : {}),
     ...(filter.level ? { level: filter.level } : {}),
     ...(filter.status ? { status: filter.status } : {}),
-    ...(filter.orgUnitId ? { orgUnitId: filter.orgUnitId } : {}),
+    ...(filter.orgUnitId === DEALER_ORG_UNIT_NONE
+      ? { orgUnitId: null }
+      : filter.orgUnitId
+        ? { orgUnitId: filter.orgUnitId }
+        : {}),
     ...(filter.unassignedOnly ? { assignedUserId: null } : {}),
     ...(filter.missingLocationOnly ? { lat: null } : {}),
   };
@@ -100,7 +106,7 @@ const ASSIGNEE_OUTSIDE_UNIT =
 async function assertAssignableUser(
   userId: string | null,
   orgUnitId: string | null,
-): Promise<{ name: string; unitPath: string[] } | null> {
+): Promise<{ name: string; orgUnitId: string | null; unitPath: string[] } | null> {
   if (!userId) return null;
   const scoped = await getScopedDb();
   const user = await scoped.user.findFirst({
@@ -118,7 +124,7 @@ async function assertAssignableUser(
       assignedUserId: ASSIGNEE_OUTSIDE_UNIT,
     });
   }
-  return { name: user.fullName, unitPath };
+  return { name: user.fullName, orgUnitId: user.orgUnitId, unitPath };
 }
 
 async function assertAssignableUnit(orgUnitId: string): Promise<string> {
@@ -250,6 +256,69 @@ export async function updateDealer(
         ...(locationChanged ? { locatedAt: input.lat === null ? null : new Date() } : {}),
         orgUnitId: input.orgUnitId,
         assignedUserId: input.assignedUserId,
+      },
+    });
+  }
+  return {
+    id: input.id,
+    label: current.code ?? current.legacyCode ?? current.name,
+    changes,
+  };
+}
+
+/**
+ * Gán nhân viên phụ trách cho một đại lý ngay trên danh sách. Nếu đại lý chưa có đơn vị phụ trách,
+ * đơn vị của nhân viên được chọn sẽ tự động gán làm đơn vị phụ trách của đại lý.
+ */
+export async function assignDealer(input: AssignDealerInput): Promise<UpdateOutcome> {
+  const scoped = await getScopedDb();
+  const current = await scoped.dealer.findUnique({
+    where: { id: input.id },
+    select: {
+      name: true,
+      code: true,
+      legacyCode: true,
+      orgUnitId: true,
+      orgUnit: { select: { name: true } },
+      assignedUserId: true,
+      assignedUser: { select: { fullName: true } },
+    },
+  });
+  if (!current) {
+    throw new DomainError('NOT_FOUND', 'Không tìm thấy đại lý hoặc bạn không có quyền xem');
+  }
+
+  const assignee = await assertAssignableUser(input.assignedUserId, current.orgUnitId);
+  let nextOrgUnitId = current.orgUnitId;
+  let nextOrgUnitName = current.orgUnit?.name ?? null;
+  if (!current.orgUnitId && assignee) {
+    if (!assignee.orgUnitId) {
+      throw new DomainError(
+        'VALIDATION',
+        'Đại lý chưa có đơn vị phụ trách. Chọn nhân viên đã thuộc đơn vị hoặc đổi đơn vị trước.',
+      );
+    }
+    nextOrgUnitName = await assertAssignableUnit(assignee.orgUnitId);
+    nextOrgUnitId = assignee.orgUnitId;
+  }
+
+  const changes = auditChanges(
+    {
+      orgUnit: current.orgUnit?.name ?? null,
+      assignedUser: current.assignedUser?.fullName ?? null,
+    },
+    {
+      orgUnit: nextOrgUnitName,
+      assignedUser: assignee?.name ?? null,
+    },
+  );
+
+  if (Object.keys(changes).length > 0) {
+    await scoped.dealer.update({
+      where: { id: input.id },
+      data: {
+        assignedUserId: input.assignedUserId,
+        ...(nextOrgUnitId !== current.orgUnitId ? { orgUnitId: nextOrgUnitId } : {}),
       },
     });
   }

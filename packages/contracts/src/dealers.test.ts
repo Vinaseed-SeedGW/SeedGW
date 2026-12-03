@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  assignDealerInput,
+  DEALER_ORG_UNIT_NONE,
   dealersUrlParams,
   normalizeVnPhone,
   parseLegacyDealerCode,
@@ -175,5 +177,22 @@ describe('dealersUrlParams', () => {
       sort: 'name',
     });
     expect(dealersUrlParams.parse({ cap: '9' }).level).toBeUndefined();
+    expect(dealersUrlParams.parse({ 'don-vi': 'chua-co' }).orgUnitId).toBe(DEALER_ORG_UNIT_NONE);
+  });
+});
+
+describe('assignDealerInput', () => {
+  it('nhận id hợp lệ và nhân viên null hoặc uuid', () => {
+    const id = '6f1c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e5f';
+    const userId = '7f1c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e5f';
+    expect(assignDealerInput.parse({ id, assignedUserId: userId })).toEqual({
+      id,
+      assignedUserId: userId,
+    });
+    expect(assignDealerInput.parse({ id, assignedUserId: null })).toEqual({
+      id,
+      assignedUserId: null,
+    });
+    expect(assignDealerInput.safeParse({ id: 'bad', assignedUserId: null }).success).toBe(false);
   });
 });

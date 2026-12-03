@@ -1,9 +1,19 @@
 'use client';
 
 import { useState } from 'react';
-import { userFitsUnit, type DealerFilter, type DealerFormOptions } from '@seedgw/contracts/dealers';
+import {
+  DEALER_ORG_UNIT_NONE,
+  userFitsUnit,
+  type DealerFilter,
+  type DealerFormOptions,
+  type DealerSummary,
+} from '@seedgw/contracts/dealers';
 import { ConfirmDialog } from '@seedgw/ui/confirm-dialog';
-import { bulkAssignDealersAction, bulkMoveDealersAction } from '@/server/actions/dealers';
+import {
+  assignDealerAction,
+  bulkAssignDealersAction,
+  bulkMoveDealersAction,
+} from '@/server/actions/dealers';
 
 export type BulkMode = 'ASSIGN' | 'MOVE';
 
@@ -22,7 +32,12 @@ export function DealerBulkDialog({ mode, scopeLabel, target, options, onClose, o
   const [value, setValue] = useState('');
   const isAssign = mode === 'ASSIGN';
   // Đang lọc một đơn vị và không chọn dòng thì chỉ hiện nhân viên của đơn vị đó (K7b).
-  const unitId = target.ids.length === 0 ? target.filter.orgUnitId : undefined;
+  const unitId =
+    target.ids.length === 0 &&
+    target.filter.orgUnitId &&
+    target.filter.orgUnitId !== DEALER_ORG_UNIT_NONE
+      ? target.filter.orgUnitId
+      : undefined;
   const users = unitId ? options.users.filter((user) => userFitsUnit(user, unitId)) : options.users;
 
   return (
@@ -57,6 +72,63 @@ export function DealerBulkDialog({ mode, scopeLabel, target, options, onClose, o
         {isAssign
           ? 'Nhân viên chỉ phụ trách đại lý của đơn vị mình (hoặc đơn vị cấp trên). Đại lý của đơn vị khác trong số đã chọn được bỏ qua.'
           : 'Nhân viên phụ trách không thuộc đơn vị mới sẽ được bỏ gán để gán lại. Đổi tên, mã hoặc vị trí của đơn vị thì sửa ở trang Cơ cấu tổ chức.'}
+      </p>
+    </ConfirmDialog>
+  );
+}
+
+type AssignDialogProps = {
+  dealer: DealerSummary;
+  options: DealerFormOptions;
+  onClose: () => void;
+};
+
+/** Gán nhân viên phụ trách cho một đại lý ngay từ cuối dòng trên bảng danh sách. */
+export function DealerAssignDialog({ dealer, options, onClose }: AssignDialogProps) {
+  const [value, setValue] = useState(dealer.assignedUserId ?? '');
+  const fitting = dealer.orgUnitId
+    ? options.users.filter((user) => userFitsUnit(user, dealer.orgUnitId))
+    : options.users.filter((user) => user.unitPath.length > 0);
+  const keepCurrent =
+    dealer.assignedUserId !== null && !fitting.some((user) => user.value === dealer.assignedUserId);
+  const users = keepCurrent
+    ? [
+        {
+          value: dealer.assignedUserId ?? '',
+          label: dealer.assignedUserName ?? 'Nhân viên hiện tại',
+        },
+        ...fitting,
+      ]
+    : fitting;
+
+  return (
+    <ConfirmDialog
+      title="Gán nhân viên phụ trách"
+      confirmLabel="Gán"
+      tone="primary"
+      successMessage="Đã gán nhân viên phụ trách"
+      onClose={onClose}
+      onConfirm={() => assignDealerAction({ id: dealer.id, assignedUserId: value || null })}
+    >
+      <p className="font-bold">{dealer.name}</p>
+      <p className="mt-0.5 text-sm text-text-muted">
+        {dealer.orgUnitName ?? 'Chưa có đơn vị phụ trách'}
+      </p>
+      <label className="mt-3 block text-sm font-bold">
+        Nhân viên phụ trách
+        <select className={SELECT_CLASS} value={value} onChange={(e) => setValue(e.target.value)}>
+          <option value="">Bỏ gán, để chờ gán</option>
+          {users.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <p className="mt-2 text-sm text-text-muted">
+        {dealer.orgUnitId
+          ? 'Chỉ chọn nhân viên thuộc đơn vị phụ trách của đại lý hoặc đơn vị con.'
+          : 'Đại lý chưa có đơn vị phụ trách. Khi gán nhân viên, đơn vị của nhân viên sẽ được đặt làm đơn vị phụ trách.'}
       </p>
     </ConfirmDialog>
   );

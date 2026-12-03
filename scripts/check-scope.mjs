@@ -10,7 +10,7 @@ const QUERIES = join(ROOT, 'apps/web/src/server/queries');
 const SCOPED = join(ROOT, 'packages/db/src/scoped-client.ts');
 
 const scopedSource = readFileSync(SCOPED, 'utf8');
-const models = [...scopedSource.matchAll(/^\s{2}([A-Z][A-Za-z]+): \{ ownerField/gm)].map(
+const models = [...scopedSource.matchAll(/^\s{2}([A-Z][A-Za-z]+): \{\s*ownerField/gm)].map(
   (match) => match[1].charAt(0).toLowerCase() + match[1].slice(1),
 );
 if (models.length === 0) {

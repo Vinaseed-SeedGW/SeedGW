@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import {
-  DEALER_ASSIGNEE_UNASSIGNED,
   DEALER_LEVEL_LABEL,
   DEALER_LEVELS,
   DEALER_STATUS_LABEL,
@@ -17,7 +16,7 @@ import { formatDate, formatNumber } from '@seedgw/contracts/format';
 import { DataTable, selectionColumn, useDataTable, type ColumnDef } from '@seedgw/ui/data-table';
 import { StatusBadge } from '@seedgw/ui/status-badge';
 import { exportDealersAction } from '@/server/actions/dealers';
-import { DealerBulkDialog, type BulkMode } from './dealer-bulk-dialog';
+import { DealerAssignDialog, DealerBulkDialog, type BulkMode } from './dealer-bulk-dialog';
 
 const SECONDARY_COLUMN = 'max-md:hidden';
 
@@ -29,8 +28,6 @@ const STATUS_OPTIONS = [
   { value: 'dang-hoat-dong', label: DEALER_STATUS_LABEL.ACTIVE },
   { value: 'ngung-hoat-dong', label: DEALER_STATUS_LABEL.INACTIVE },
 ];
-const ASSIGNEE_OPTIONS = [{ value: DEALER_ASSIGNEE_UNASSIGNED, label: 'Chưa gán nhân viên' }];
-const LOCATION_OPTIONS = [{ value: 'chua-co', label: 'Chưa có toạ độ' }];
 // K7b: đại lý có tỉnh nằm ngoài Tỉnh phụ trách của đơn vị đang quản lý nó.
 const AREA_OPTIONS = [{ value: 'ngoai', label: 'Ngoài địa bàn đơn vị' }];
 
@@ -43,8 +40,14 @@ const VISIT_OPTIONS = [
   { value: 'chua-ghe', label: 'Chưa ghé lần nào' },
 ];
 
-function columns(basePath: string): ColumnDef<DealerSummary>[] {
-  return [
+const ROW_ACTION_CLASS =
+  'inline-flex h-8 items-center rounded-md border border-brand bg-surface px-2.5 text-sm font-bold text-brand hover:bg-brand-soft';
+
+function columns(
+  basePath: string,
+  onAssign: ((dealer: DealerSummary) => void) | null,
+): ColumnDef<DealerSummary>[] {
+  const list: ColumnDef<DealerSummary>[] = [
     selectionColumn<DealerSummary>(),
     {
       id: 'code',
@@ -62,7 +65,7 @@ function columns(basePath: string): ColumnDef<DealerSummary>[] {
     {
       accessorKey: 'name',
       header: 'Tên đại lý',
-      meta: { label: 'Tên đại lý', sortKey: 'name', className: 'min-w-56 whitespace-normal!' },
+      meta: { label: 'Tên đại lý', sortKey: 'name', className: 'min-w-52 whitespace-normal!' },
       cell: ({ row }) => (
         <>
           {row.original.name}
@@ -90,13 +93,17 @@ function columns(basePath: string): ColumnDef<DealerSummary>[] {
     {
       id: 'orgUnit',
       header: 'Đơn vị phụ trách',
-      meta: { label: 'Đơn vị phụ trách', className: `${SECONDARY_COLUMN} whitespace-normal!` },
-      cell: ({ row }) => row.original.orgUnitName ?? '',
+      meta: {
+        label: 'Đơn vị phụ trách',
+        className: `${SECONDARY_COLUMN} min-w-32 max-w-48 break-words whitespace-normal!`,
+      },
+      cell: ({ row }) =>
+        row.original.orgUnitName ?? <span className="text-text-muted">Chưa có đơn vị</span>,
     },
     {
       id: 'assignee',
       header: 'Nhân viên phụ trách',
-      meta: { label: 'Nhân viên phụ trách', className: 'whitespace-normal!' },
+      meta: { label: 'Nhân viên phụ trách', className: 'min-w-32 max-w-48 whitespace-normal!' },
       cell: ({ row }) =>
         row.original.assignedUserName ?? (
           <span className="text-text-muted">
@@ -126,6 +133,21 @@ function columns(basePath: string): ColumnDef<DealerSummary>[] {
         ),
     },
   ];
+
+  if (onAssign) {
+    list.push({
+      id: 'assign',
+      header: 'Thao tác',
+      enableHiding: false,
+      meta: { label: 'Thao tác', className: 'text-right' },
+      cell: ({ row }) => (
+        <button type="button" className={ROW_ACTION_CLASS} onClick={() => onAssign(row.original)}>
+          Gán nhân viên
+        </button>
+      ),
+    });
+  }
+  return list;
 }
 
 function getDealerId(dealer: DealerSummary) {
@@ -149,9 +171,12 @@ export function DealersTable({
   areaFilter,
   editOptions,
 }: Props) {
+  const [assignTarget, setAssignTarget] = useState<DealerSummary | null>(null);
+  const showOrgUnitFilter = orgUnitFilter.length > 1 || Boolean(filter.orgUnitId);
+
   return (
     <DataTable.Root
-      columns={columns(basePath)}
+      columns={columns(basePath, editOptions ? setAssignTarget : null)}
       data={data.items}
       getRowId={getDealerId}
       total={data.total}
@@ -173,12 +198,14 @@ export function DealersTable({
             allLabel="Mọi trạng thái"
             options={STATUS_OPTIONS}
           />
-          <DataTable.SelectFilter
-            param="don-vi"
-            label="Lọc theo đơn vị phụ trách"
-            allLabel="Tất cả đơn vị"
-            options={orgUnitFilter}
-          />
+          {showOrgUnitFilter ? (
+            <DataTable.MenuFilter
+              param="don-vi"
+              label="Lọc theo đơn vị phụ trách"
+              allLabel="Tất cả đơn vị"
+              options={orgUnitFilter}
+            />
+          ) : null}
           <DataTable.SelectFilter
             param="vung"
             label="Lọc theo vùng"
@@ -199,18 +226,6 @@ export function DealersTable({
             options={AREA_OPTIONS}
           />
           <DataTable.SelectFilter
-            param="nhan-vien"
-            label="Lọc theo nhân viên phụ trách"
-            allLabel="Đã gán và chưa gán"
-            options={ASSIGNEE_OPTIONS}
-          />
-          <DataTable.SelectFilter
-            param="toa-do"
-            label="Lọc theo toạ độ"
-            allLabel="Có và chưa có toạ độ"
-            options={LOCATION_OPTIONS}
-          />
-          <DataTable.SelectFilter
             param="ghe-tham"
             label="Lọc theo lần ghé thăm"
             allLabel="Mọi lần ghé thăm"
@@ -219,18 +234,30 @@ export function DealersTable({
         </DataTable.Filters>
         <DataTable.Columns />
         <DataTable.Export action={(ids) => exportDealersAction(filter, ids)} />
-        {editOptions ? (
-          <BulkButtons filter={filter} total={data.total} options={editOptions} />
+        {editOptions?.canMoveOrgUnit ? (
+          <MoveOrgUnitButton filter={filter} total={data.total} options={editOptions} />
         ) : null}
       </DataTable.Toolbar>
+      {editOptions ? <SelectedBulkBar filter={filter} options={editOptions} /> : null}
       <DataTable.Body emptyMessage="Không có đại lý nào khớp bộ lọc." />
       <DataTable.Pagination itemLabel="đại lý" />
+      {assignTarget && editOptions ? (
+        <DealerAssignDialog
+          key={assignTarget.id}
+          dealer={assignTarget}
+          options={editOptions}
+          onClose={() => setAssignTarget(null)}
+        />
+      ) : null}
     </DataTable.Root>
   );
 }
 
-/** Gán nhân viên, đổi đơn vị cho dòng đã chọn, không chọn thì áp cho mọi đại lý khớp bộ lọc. */
-function BulkButtons({
+const TOOLBAR_BUTTON_CLASS =
+  'inline-flex h-9 flex-none items-center rounded-md border border-brand bg-surface px-3 font-bold text-brand hover:bg-brand-soft disabled:opacity-50';
+
+/** Đổi đơn vị hàng loạt cho các dòng đã chọn, hoặc mọi đại lý khớp bộ lọc khi chưa chọn dòng. */
+function MoveOrgUnitButton({
   filter,
   total,
   options,
@@ -240,39 +267,65 @@ function BulkButtons({
   options: DealerFormOptions;
 }) {
   const { state, actions } = useDataTable();
-  const [mode, setMode] = useState<BulkMode | null>(null);
+  const [open, setOpen] = useState(false);
   const selected = state.selectedIds.length;
   const scopeLabel =
     selected > 0
       ? `${formatNumber(selected)} đại lý đã chọn`
       : `tất cả ${formatNumber(total)} đại lý đang lọc`;
-  const buttonClass =
-    'inline-flex h-9 flex-none items-center rounded-md border border-brand bg-surface px-3 font-bold text-brand hover:bg-brand-soft disabled:opacity-50';
 
   return (
     <>
       <button
         type="button"
-        className={buttonClass}
+        className={TOOLBAR_BUTTON_CLASS}
         disabled={total === 0}
-        onClick={() => setMode('ASSIGN')}
+        onClick={() => setOpen(true)}
       >
-        Gán nhân viên
+        Đổi đơn vị
       </button>
-      {options.canMoveOrgUnit ? (
-        <button
-          type="button"
-          className={buttonClass}
-          disabled={total === 0}
-          onClick={() => setMode('MOVE')}
-        >
-          Đổi đơn vị
-        </button>
+      {open ? (
+        <DealerBulkDialog
+          mode="MOVE"
+          scopeLabel={scopeLabel}
+          target={{ filter, ids: state.selectedIds }}
+          options={options}
+          onClose={() => setOpen(false)}
+          onDone={actions.clearSelection}
+        />
       ) : null}
+    </>
+  );
+}
+
+/** Thanh thao tác hàng loạt chỉ hiện khi đã tích chọn một hoặc nhiều đại lý. */
+function SelectedBulkBar({
+  filter,
+  options,
+}: {
+  filter: DealerFilter;
+  options: DealerFormOptions;
+}) {
+  const { state, actions } = useDataTable();
+  const [mode, setMode] = useState<BulkMode | null>(null);
+  const selected = state.selectedIds.length;
+
+  return (
+    <>
+      <DataTable.BulkActions>
+        <button type="button" className={ROW_ACTION_CLASS} onClick={() => setMode('ASSIGN')}>
+          Gán nhân viên
+        </button>
+        {options.canMoveOrgUnit ? (
+          <button type="button" className={ROW_ACTION_CLASS} onClick={() => setMode('MOVE')}>
+            Đổi đơn vị
+          </button>
+        ) : null}
+      </DataTable.BulkActions>
       {mode ? (
         <DealerBulkDialog
           mode={mode}
-          scopeLabel={scopeLabel}
+          scopeLabel={`${formatNumber(selected)} đại lý đã chọn`}
           target={{ filter, ids: state.selectedIds }}
           options={options}
           onClose={() => setMode(null)}

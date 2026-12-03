@@ -13,6 +13,7 @@ import {
 import {
   ArrowDown,
   ArrowUp,
+  ChevronDown,
   ChevronsUpDown,
   Columns3,
   Download,
@@ -278,6 +279,76 @@ function SelectFilter({ param, label, allLabel, options, resetParams = [] }: Sel
         </option>
       ))}
     </select>
+  );
+}
+
+/**
+ * Bộ lọc chọn một mục hỗ trợ xuống dòng cho nhãn dài (như tên đơn vị) để thanh lọc gọn và cân đối.
+ */
+function MenuFilter({ param, label, allLabel, options, resetParams = [] }: SelectFilterProps) {
+  const { state, actions } = useDataTable();
+  const { open, setOpen, containerRef } = useDismissable();
+  const current = state.readParam(param) ?? '';
+  const selected = options.find((option) => option.value === current);
+
+  function choose(value: string) {
+    setOpen(false);
+    actions.setParams({
+      [param]: value || null,
+      trang: null,
+      ...Object.fromEntries(resetParams.map((name) => [name, null])),
+    });
+  }
+
+  return (
+    <div ref={containerRef} className="relative min-w-0">
+      <button
+        type="button"
+        aria-label={label}
+        aria-expanded={open}
+        aria-haspopup="listbox"
+        className="inline-flex min-h-9 w-full min-w-0 items-center justify-between gap-1.5 rounded-md border border-input bg-surface px-2.5 py-1 text-left leading-snug hover:bg-brand-soft md:w-auto md:max-w-52"
+        onClick={() => setOpen((value) => !value)}
+      >
+        <span className="min-w-0 break-words whitespace-normal">{selected?.label ?? allLabel}</span>
+        <ChevronDown size={15} className="flex-none text-text-muted" aria-hidden />
+      </button>
+      {open ? (
+        <div
+          role="listbox"
+          aria-label={label}
+          className="absolute top-full left-0 z-20 mt-1 max-h-72 w-72 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-md border border-border bg-surface p-1 shadow-md"
+        >
+          <button
+            type="button"
+            role="option"
+            aria-selected={current === ''}
+            className={cn(
+              'block w-full rounded-sm px-2 py-1.5 text-left leading-snug break-words whitespace-normal hover:bg-brand-soft',
+              current === '' && 'bg-brand-soft font-bold text-brand',
+            )}
+            onClick={() => choose('')}
+          >
+            {allLabel}
+          </button>
+          {options.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              role="option"
+              aria-selected={current === option.value}
+              className={cn(
+                'block w-full rounded-sm px-2 py-1.5 text-left leading-snug break-words whitespace-normal hover:bg-brand-soft',
+                current === option.value && 'bg-brand-soft font-bold text-brand',
+              )}
+              onClick={() => choose(option.value)}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -605,6 +676,7 @@ export const DataTable = {
   Search,
   Filters,
   SelectFilter,
+  MenuFilter,
   DateFilter,
   Columns,
   Export,

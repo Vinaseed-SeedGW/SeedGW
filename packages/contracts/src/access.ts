@@ -283,6 +283,8 @@ export type ScopeContext = {
 export type ScopeFields = {
   ownerField: string;
   orgUnitField: string;
+  /** Cho phép mọi đơn vị xem bản ghi chưa gắn đơn vị phụ trách (orgUnitId = null). */
+  includeUnassignedOrgUnit?: boolean;
 };
 
 // Truong dang user.orgUnitId duoc doi thanh dieu kien long qua quan he.
@@ -292,9 +294,19 @@ function fieldFilter(path: string, value: unknown): Record<string, unknown> {
     .reduceRight<unknown>((filter, key) => ({ [key]: filter }), value) as Record<string, unknown>;
 }
 
+function orgUnitScopeFilter(
+  orgUnitField: string,
+  value: unknown,
+  includeUnassigned?: boolean,
+): Record<string, unknown> {
+  const matched = fieldFilter(orgUnitField, value);
+  if (!includeUnassigned) return matched;
+  return { OR: [matched, fieldFilter(orgUnitField, null)] };
+}
+
 export function scopeWhere(
   context: ScopeContext,
-  { ownerField, orgUnitField }: ScopeFields,
+  { ownerField, orgUnitField, includeUnassignedOrgUnit }: ScopeFields,
 ): Record<string, unknown> {
   // Nguoi chua gan don vi chi thay du lieu cua chinh minh.
   const ownOnly = { [ownerField]: context.userId };
@@ -303,10 +315,16 @@ export function scopeWhere(
     case 'ALL':
       return {};
     case 'ORG_UNIT':
-      return context.orgUnitId ? fieldFilter(orgUnitField, context.orgUnitId) : ownOnly;
+      return context.orgUnitId
+        ? orgUnitScopeFilter(orgUnitField, context.orgUnitId, includeUnassignedOrgUnit)
+        : ownOnly;
     case 'ORG_UNIT_TREE':
       return context.orgUnitTreeIds.length > 0
-        ? fieldFilter(orgUnitField, { in: [...context.orgUnitTreeIds] })
+        ? orgUnitScopeFilter(
+            orgUnitField,
+            { in: [...context.orgUnitTreeIds] },
+            includeUnassignedOrgUnit,
+          )
         : ownOnly;
     case 'TEAM':
       return context.teamUserIds.length > 0

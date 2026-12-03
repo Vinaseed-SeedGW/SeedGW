@@ -12,8 +12,12 @@ const SCOPED_MODELS: Record<string, ScopeFields> = {
   DailyVisitStat: { ownerField: 'userId', orgUnitField: 'orgUnitId' },
   TrackPoint: { ownerField: 'userId', orgUnitField: 'user.orgUnitId' },
   TrackSession: { ownerField: 'userId', orgUnitField: 'user.orgUnitId' },
-  // Nhan vien thay dai ly duoc giao, quan ly thay theo don vi phu trach cua dai ly.
-  Dealer: { ownerField: 'assignedUserId', orgUnitField: 'orgUnitId' },
+  // Nhan vien thay dai ly duoc giao; don vi thay dai ly cua don vi minh va dai ly chua co don vi.
+  Dealer: {
+    ownerField: 'assignedUserId',
+    orgUnitField: 'orgUnitId',
+    includeUnassignedOrgUnit: true,
+  },
   // S1: khach hang theo nguoi phu trach va don vi, nhu dai ly.
   Customer: { ownerField: 'assignedUserId', orgUnitField: 'orgUnitId' },
   // Theo don vi phu trach dai ly luc de xuat, nhan vien chi thay de xuat cua minh.

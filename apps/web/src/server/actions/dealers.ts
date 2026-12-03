@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { auditChanges } from '@seedgw/contracts/audit';
 import { MAX_EXPORT_ROWS, type ActionResult, type ExportedFile } from '@seedgw/contracts/common';
 import {
+  assignDealerInput,
   bulkAssignDealersInput,
   bulkMoveDealersInput,
   commitDealerImportInput,
@@ -30,6 +31,7 @@ import {
   rematchDealerAssignees,
 } from '@/server/services/dealer-import';
 import {
+  assignDealer,
   bulkAssignDealers,
   bulkMoveDealers,
   buildDealerWhere,
@@ -62,6 +64,34 @@ export async function updateDealerAction(raw: unknown): Promise<ActionResult<{ i
         writeAudit({
           actor: user,
           action: 'dealer.update',
+          entityType: 'Dealer',
+          entityId: outcome.id,
+          entityLabel: outcome.label,
+          changes: outcome.changes,
+          ip,
+        }),
+      );
+    }
+    revalidateDealers();
+    return { ok: true, data: { id: outcome.id } };
+  } catch (error) {
+    return toActionError(error);
+  }
+}
+
+export async function assignDealerAction(raw: unknown): Promise<ActionResult<{ id: string }>> {
+  try {
+    const user = await requireUser();
+    assertCanEditDealers(user);
+    const parsed = assignDealerInput.safeParse(raw);
+    if (!parsed.success) return validationError(parsed.error);
+
+    const [outcome, ip] = await Promise.all([assignDealer(parsed.data), getClientIp()]);
+    if (Object.keys(outcome.changes).length > 0) {
+      after(() =>
+        writeAudit({
+          actor: user,
+          action: 'dealer.assign',
           entityType: 'Dealer',
           entityId: outcome.id,
           entityLabel: outcome.label,

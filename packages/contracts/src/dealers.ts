@@ -82,7 +82,9 @@ export const dealerSummary = z.object({
   status: dealerStatus,
   phone: z.string().nullable(),
   provinceName: z.string().nullable(),
+  orgUnitId: z.uuid().nullable(),
   orgUnitName: z.string().nullable(),
+  assignedUserId: z.uuid().nullable(),
   assignedUserName: z.string().nullable(),
   legacyAssigneeName: z.string().nullable(),
   hasLocation: z.boolean(),
@@ -114,11 +116,15 @@ const DEFAULT_DEALER_SORT = 'name';
 export const DEALER_PROVINCE_NONE = 'NONE';
 export const DEALER_PROVINCE_NONE_SLUG = 'chua-co';
 
+/** Lọc đại lý chưa có đơn vị phụ trách (mọi đơn vị đều xem được để nhận quản lý). */
+export const DEALER_ORG_UNIT_NONE = 'NONE';
+export const DEALER_ORG_UNIT_NONE_SLUG = 'chua-co';
+
 export const listDealersInput = z.object({
   q: z.string().trim().max(100).optional(),
   level: dealerLevel.optional(),
   status: dealerStatus.optional(),
-  orgUnitId: z.uuid().optional(),
+  orgUnitId: z.union([z.uuid(), z.literal(DEALER_ORG_UNIT_NONE)]).optional(),
   regionId: z.uuid().optional(),
   province: z.union([z.enum(PROVINCES), z.literal(DEALER_PROVINCE_NONE)]).optional(),
   // Đại lý có tỉnh không nằm trong Tỉnh phụ trách của đơn vị đang quản lý nó (đơn vị chưa khai báo thì
@@ -146,7 +152,10 @@ export const dealersUrlParams = z
     q: z.string().trim().max(100).optional().catch(undefined),
     cap: z.coerce.number().pipe(dealerLevel).optional().catch(undefined),
     'trang-thai': z.enum(['dang-hoat-dong', 'ngung-hoat-dong']).optional().catch(undefined),
-    'don-vi': z.uuid().optional().catch(undefined),
+    'don-vi': z
+      .union([z.literal(DEALER_ORG_UNIT_NONE_SLUG).transform(() => DEALER_ORG_UNIT_NONE), z.uuid()])
+      .optional()
+      .catch(undefined),
     vung: z.uuid().optional().catch(undefined),
     tinh: z
       .string()
@@ -210,8 +219,6 @@ export const dealerDetail = dealerSummary.extend({
       legacyCode: z.string().nullable(),
     })
     .nullable(),
-  orgUnitId: z.uuid().nullable(),
-  assignedUserId: z.uuid().nullable(),
   legacyOrgUnitName: z.string().nullable(),
   // A7b: lần check-in gần nhất tại đại lý, để mở bản đồ chọn toạ độ đúng chỗ khi đại lý chưa có toạ độ.
   lastCheckInPoint: z.object({ lat: z.number(), lng: z.number() }).nullable(),
@@ -245,6 +252,12 @@ export const updateDealerInput = z
     message: 'Nhập đủ cả vĩ độ và kinh độ',
   });
 export type UpdateDealerInput = z.infer<typeof updateDealerInput>;
+
+export const assignDealerInput = z.object({
+  id: z.uuid(),
+  assignedUserId: z.uuid().nullable(),
+});
+export type AssignDealerInput = z.infer<typeof assignDealerInput>;
 
 // ---------- Thao tác hàng loạt ----------
 

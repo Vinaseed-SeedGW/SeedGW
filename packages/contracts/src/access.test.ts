@@ -263,6 +263,21 @@ describe('pham vi du lieu', () => {
     });
   });
 
+  it('cho phep moi don vi xem ban ghi chua co don vi khi bat includeUnassignedOrgUnit', () => {
+    const dealerFields = { ...fields, includeUnassignedOrgUnit: true };
+    expect(scopeWhere({ ...context, dataScope: 'ORG_UNIT' }, dealerFields)).toEqual({
+      OR: [{ orgUnitId: 'o1' }, { orgUnitId: null }],
+    });
+    expect(scopeWhere({ ...context, dataScope: 'ORG_UNIT_TREE' }, dealerFields)).toEqual({
+      OR: [{ orgUnitId: { in: ['o1', 'o2'] } }, { orgUnitId: null }],
+    });
+    expect(scopeWhere({ ...context, dataScope: 'ALL' }, dealerFields)).toEqual({});
+    expect(scopeWhere(context, dealerFields)).toEqual({ assignedUserId: 'u1' });
+    expect(scopeWhere({ ...context, dataScope: 'TEAM' }, dealerFields)).toEqual({
+      assignedUserId: { in: ['u1', 'u2', 'u3'] },
+    });
+  });
+
   it('lay pham vi rong nhat khi co nhieu vai tro', () => {
     expect(widestDataScope(['OWN', 'ORG_UNIT_TREE', 'ORG_UNIT'])).toBe('ORG_UNIT_TREE');
     expect(widestDataScope([])).toBe('OWN');

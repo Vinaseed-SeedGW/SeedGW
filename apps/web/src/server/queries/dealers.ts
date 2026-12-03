@@ -2,13 +2,14 @@ import 'server-only';
 import type { Prisma } from '@prisma/client';
 import type { PermissionCode } from '@seedgw/contracts/access';
 import type { CheckInRow } from '@seedgw/contracts/check-ins';
-import type {
-  DealerDetail,
-  DealerFormOptions,
-  DealerLevel,
-  DealerSummary,
-  ListDealersInput,
-  ListDealersResult,
+import {
+  DEALER_ORG_UNIT_NONE_SLUG,
+  type DealerDetail,
+  type DealerFormOptions,
+  type DealerLevel,
+  type DealerSummary,
+  type ListDealersInput,
+  type ListDealersResult,
 } from '@seedgw/contracts/dealers';
 import { db } from '@seedgw/db/client';
 import { mapTileConfig } from '@/server/integrations/map-tiles';
@@ -34,6 +35,8 @@ const SUMMARY_SELECT = {
   lat: true,
   legacyAssigneeName: true,
   lastVisitedAt: true,
+  orgUnitId: true,
+  assignedUserId: true,
   orgUnit: { select: { name: true } },
   assignedUser: { select: { fullName: true } },
 } satisfies Prisma.DealerSelect;
@@ -50,7 +53,9 @@ function toSummary(row: SummaryRecord): DealerSummary {
     status: row.status,
     phone: row.phone,
     provinceName: row.provinceName,
+    orgUnitId: row.orgUnitId,
     orgUnitName: row.orgUnit?.name ?? null,
+    assignedUserId: row.assignedUserId,
     assignedUserName: row.assignedUser?.fullName ?? null,
     legacyAssigneeName: row.legacyAssigneeName,
     hasLocation: row.lat !== null,
@@ -104,8 +109,6 @@ export async function getDealer(id: string, entry: DealerEntry): Promise<DealerD
       legacyAdminArea: true,
       lng: true,
       locatedAt: true,
-      orgUnitId: true,
-      assignedUserId: true,
       legacyOrgUnitName: true,
       createdAt: true,
       updatedAt: true,
@@ -131,8 +134,6 @@ export async function getDealer(id: string, entry: DealerEntry): Promise<DealerD
     lng: row.lng,
     locatedAt: row.locatedAt?.toISOString() ?? null,
     parent: row.parent,
-    orgUnitId: row.orgUnitId,
-    assignedUserId: row.assignedUserId,
     legacyOrgUnitName: row.legacyOrgUnitName,
     lastCheckInPoint: row.checkIns[0] ?? null,
     mergedInto: row.mergedInto,
@@ -195,7 +196,7 @@ export async function getDealerFormOptions(): Promise<DealerFormOptions> {
   };
 }
 
-/** Bộ lọc đơn vị trên danh sách: các đơn vị đang có đại lý trong phạm vi. */
+/** Bộ lọc đơn vị trên danh sách: các đơn vị đang có đại lý trong phạm vi, gồm cả nhóm chưa có đơn vị. */
 export async function listDealerOrgUnitFilter(): Promise<{ value: string; label: string }[]> {
   const scoped = await getScopedDb();
   const [groups, units] = await Promise.all([
@@ -203,11 +204,19 @@ export async function listDealerOrgUnitFilter(): Promise<{ value: string; label:
     db.orgUnit.findMany({ select: { id: true, name: true } }),
   ]);
   const names = new Map(units.map((unit) => [unit.id, unit.name]));
-  return groups
+  const options = groups
     .filter((group) => group.orgUnitId)
     .map((group) => ({
       value: group.orgUnitId ?? '',
       label: `${names.get(group.orgUnitId ?? '') ?? 'Đơn vị đã xoá'} (${group._count._all})`,
     }))
     .sort((a, b) => a.label.localeCompare(b.label, 'vi'));
+  const unassigned = groups.find((group) => group.orgUnitId === null);
+  if (unassigned) {
+    options.push({
+      value: DEALER_ORG_UNIT_NONE_SLUG,
+      label: `Chưa có đơn vị (${unassigned._count._all})`,
+    });
+  }
+  return options;
 }
