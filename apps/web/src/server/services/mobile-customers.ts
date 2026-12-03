@@ -19,14 +19,17 @@ const OPTION_SELECT = {
   lng: true,
 } as const;
 
-/** S1: khách hàng để chọn khi check-in, trong phạm vi của nhân viên, gần nhất lên đầu. */
+/** S1: khách hàng đang hoạt động để chọn khi check-in, trong phạm vi của nhân viên, gần nhất lên đầu. */
 export async function listMobileCustomers(
   user: MobileUser,
   query: { q?: string; lat?: number; lng?: number },
 ): Promise<MobileCustomerOption[]> {
   const scoped = await mobileScopedDb(user);
   const search = query.q ? normalizeSearchText(query.q) : '';
-  const base = search ? { searchText: { contains: escapeLikePattern(search) } } : {};
+  const base = {
+    status: 'ACTIVE' as const,
+    ...(search ? { searchText: { contains: escapeLikePattern(search) } } : {}),
+  };
   const here =
     query.lat !== undefined && query.lng !== undefined ? { lat: query.lat, lng: query.lng } : null;
 
@@ -75,7 +78,10 @@ export async function listMobileCustomers(
   );
 }
 
-/** Khách hàng của lượt check-in, chỉ trong phạm vi; sai phạm vi thì bỏ, không chặn check-in. */
+/**
+ * Khách hàng của lượt check-in, chỉ trong phạm vi; sai phạm vi thì bỏ, không chặn check-in.
+ * Không lọc trạng thái: lượt chọn lúc mất mạng có thể gửi sau khi khách hàng vừa ngừng hoạt động.
+ */
 export async function resolveCheckInCustomer(
   user: MobileUser,
   input: { customerId: string | null; placeKind: string },

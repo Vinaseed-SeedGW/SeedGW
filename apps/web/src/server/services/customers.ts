@@ -3,8 +3,10 @@ import type { Prisma } from '@prisma/client';
 import { auditChanges, type AuditChanges } from '@seedgw/contracts/audit';
 import {
   CUSTOMER_KIND_LABEL,
+  CUSTOMER_STATUS_LABEL,
   formatAreaHa,
   type CreateCustomerInput,
+  type CustomerStatus,
   type ListCustomersInput,
   type UpdateCustomerInput,
 } from '@seedgw/contracts/customers';
@@ -18,12 +20,13 @@ import { DomainError } from '@/server/services/domain-error';
 const CUSTOMER_SEQUENCE_KEY = 'customer';
 
 export function buildCustomerWhere(
-  input: Pick<ListCustomersInput, 'q' | 'kind' | 'province' | 'crop' | 'dealerId'>,
+  input: Pick<ListCustomersInput, 'q' | 'kind' | 'status' | 'province' | 'crop' | 'dealerId'>,
 ): Prisma.CustomerWhereInput {
   const search = input.q ? normalizeSearchText(input.q) : '';
   return {
     ...(search ? { searchText: { contains: escapeLikePattern(search) } } : {}),
     ...(input.kind ? { kind: input.kind } : {}),
+    ...(input.status ? { status: input.status } : {}),
     ...(input.province ? { provinceName: input.province } : {}),
     ...(input.crop ? { crops: { has: input.crop } } : {}),
     ...(input.dealerId ? { dealers: { some: { dealerId: input.dealerId } } } : {}),
@@ -90,6 +93,7 @@ async function resolveDealers(
 
 function auditFields(input: {
   kind: CreateCustomerInput['kind'];
+  status: CustomerStatus;
   name: string;
   phone: string | null;
   provinceName: string | null;
@@ -102,6 +106,7 @@ function auditFields(input: {
 }) {
   return {
     Loại: CUSTOMER_KIND_LABEL[input.kind],
+    'Trạng thái': CUSTOMER_STATUS_LABEL[input.status],
     Tên: input.name,
     'Số điện thoại': input.phone,
     Tỉnh: input.provinceName,
@@ -152,6 +157,7 @@ export async function createCustomer(
       {},
       auditFields({
         ...input,
+        status: 'ACTIVE',
         assigneeName: assignee.name,
         dealerNames: dealers.map((d) => d.name),
       }),
@@ -169,6 +175,7 @@ export async function updateCustomer(
     select: {
       code: true,
       kind: true,
+      status: true,
       name: true,
       phone: true,
       provinceName: true,
@@ -195,6 +202,7 @@ export async function updateCustomer(
       where: { id: input.id },
       data: {
         kind: input.kind,
+        status: input.status,
         name: input.name,
         phone: input.phone,
         provinceName: input.provinceName,
@@ -213,6 +221,7 @@ export async function updateCustomer(
 
   const before = auditFields({
     kind: current.kind,
+    status: current.status,
     name: current.name,
     phone: current.phone,
     provinceName: current.provinceName,

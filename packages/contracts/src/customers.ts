@@ -23,6 +23,15 @@ export function customerKindSlug(kind: CustomerKind): string {
   return CUSTOMER_KIND_SLUG[kind];
 }
 
+// Ngừng hoạt động: không hiện khi chọn khách hàng lúc check-in trên app, vẫn giữ hồ sơ và lịch sử.
+export const customerStatus = z.enum(['ACTIVE', 'INACTIVE']);
+export type CustomerStatus = z.infer<typeof customerStatus>;
+
+export const CUSTOMER_STATUS_LABEL: Record<CustomerStatus, string> = {
+  ACTIVE: 'Đang hoạt động',
+  INACTIVE: 'Ngừng hoạt động',
+};
+
 /** Gợi ý khi nhập cây trồng; vẫn gõ được cây khác. */
 export const CROP_SUGGESTIONS = [
   'Lúa',
@@ -88,6 +97,7 @@ export const customerSummary = z.object({
   id: z.uuid(),
   code: z.string(),
   kind: customerKind,
+  status: customerStatus,
   name: z.string(),
   phone: z.string().nullable(),
   provinceName: z.string().nullable(),
@@ -105,6 +115,7 @@ const DEFAULT_CUSTOMER_SORT = 'name';
 export const listCustomersInput = z.object({
   q: z.string().trim().max(100).optional(),
   kind: customerKind.optional(),
+  status: customerStatus.optional(),
   province: z.enum(PROVINCES).optional(),
   crop: z.string().trim().max(50).optional(),
   dealerId: z.uuid().optional(),
@@ -123,6 +134,7 @@ export const customersUrlParams = z
   .object({
     q: z.string().trim().max(100).optional().catch(undefined),
     loai: z.enum(['nong-dan', 'hop-tac-xa']).optional().catch(undefined),
+    'trang-thai': z.enum(['dang-hoat-dong', 'ngung-hoat-dong']).optional().catch(undefined),
     tinh: z
       .string()
       .transform((value) => provinceFromSlug(value) ?? undefined)
@@ -137,6 +149,12 @@ export const customersUrlParams = z
     q: url.q || undefined,
     kind:
       url.loai === 'nong-dan' ? 'FARMER' : url.loai === 'hop-tac-xa' ? 'COOPERATIVE' : undefined,
+    status:
+      url['trang-thai'] === 'dang-hoat-dong'
+        ? 'ACTIVE'
+        : url['trang-thai'] === 'ngung-hoat-dong'
+          ? 'INACTIVE'
+          : undefined,
     province: url.tinh,
     crop: url.cay || undefined,
     dealerId: url['dai-ly'],
@@ -197,7 +215,8 @@ const customerFields = z.object({
 export const createCustomerInput = customerFields;
 export type CreateCustomerInput = z.infer<typeof createCustomerInput>;
 
-export const updateCustomerInput = customerFields.extend({ id: z.uuid() });
+// Khách hàng mới luôn Đang hoạt động; đổi trạng thái khi sửa.
+export const updateCustomerInput = customerFields.extend({ id: z.uuid(), status: customerStatus });
 export type UpdateCustomerInput = z.infer<typeof updateCustomerInput>;
 
 /** Giá trị form trước khi validate, để form client dùng đúng kiểu. */

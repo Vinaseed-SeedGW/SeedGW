@@ -3,12 +3,14 @@
 import Link from 'next/link';
 import {
   CUSTOMER_KIND_LABEL,
+  CUSTOMER_STATUS_LABEL,
   formatAreaHa,
   type CustomerSummary,
   type ListCustomersResult,
 } from '@seedgw/contracts/customers';
 import { formatDate } from '@seedgw/contracts/format';
 import { DataTable, type ColumnDef } from '@seedgw/ui/data-table';
+import { StatusBadge } from '@seedgw/ui/status-badge';
 
 const SECONDARY_COLUMN = 'max-md:hidden';
 // Cột phụ hiện từ 1280 px, ở 1024 px có menu trái nên bảng không đủ chỗ.
@@ -17,6 +19,11 @@ const WIDE_COLUMN = 'max-xl:hidden';
 const KIND_OPTIONS = [
   { value: 'nong-dan', label: CUSTOMER_KIND_LABEL.FARMER },
   { value: 'hop-tac-xa', label: CUSTOMER_KIND_LABEL.COOPERATIVE },
+];
+
+const STATUS_OPTIONS = [
+  { value: 'dang-hoat-dong', label: CUSTOMER_STATUS_LABEL.ACTIVE },
+  { value: 'ngung-hoat-dong', label: CUSTOMER_STATUS_LABEL.INACTIVE },
 ];
 
 type Option = { value: string; label: string };
@@ -46,9 +53,14 @@ function columns(basePath: string): ColumnDef<CustomerSummary>[] {
           <Link href={`${basePath}/${row.original.id}`} className="hover:underline">
             {row.original.name}
           </Link>
-          <span className="block text-sm text-text-muted">
-            {CUSTOMER_KIND_LABEL[row.original.kind]}
-            {row.original.phone ? `, ${row.original.phone}` : ''}
+          <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-sm text-text-muted">
+            <span>
+              {CUSTOMER_KIND_LABEL[row.original.kind]}
+              {row.original.phone ? `, ${row.original.phone}` : ''}
+            </span>
+            {row.original.status === 'INACTIVE' ? (
+              <StatusBadge tone="neutral">{CUSTOMER_STATUS_LABEL.INACTIVE}</StatusBadge>
+            ) : null}
           </span>
         </>
       ),
@@ -132,6 +144,12 @@ export function CustomersTable({ data, basePath, provinceOptions, cropOptions }:
             label="Lọc theo loại khách hàng"
             allLabel="Nông dân và HTX"
             options={KIND_OPTIONS}
+          />
+          <DataTable.SelectFilter
+            param="trang-thai"
+            label="Lọc theo trạng thái"
+            allLabel="Mọi trạng thái"
+            options={STATUS_OPTIONS}
           />
           <DataTable.SelectFilter
             param="tinh"

@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { createCheckInInput } from './check-ins';
-import { createCustomerInput, customersUrlParams, formatAreaHa } from './customers';
+import {
+  createCustomerInput,
+  customersUrlParams,
+  formatAreaHa,
+  updateCustomerInput,
+} from './customers';
 
 const BASE = {
   kind: 'FARMER',
@@ -57,6 +62,30 @@ describe('customersUrlParams', () => {
     expect(input.kind).toBeUndefined();
     expect(input.province).toBeUndefined();
     expect(input.page).toBe(1);
+  });
+
+  it('đọc trạng thái, mặc định là mọi trạng thái', () => {
+    expect(customersUrlParams.parse({ 'trang-thai': 'ngung-hoat-dong' }).status).toBe('INACTIVE');
+    expect(customersUrlParams.parse({ 'trang-thai': 'dang-hoat-dong' }).status).toBe('ACTIVE');
+    expect(customersUrlParams.parse({ 'trang-thai': 'abc' }).status).toBeUndefined();
+    expect(customersUrlParams.parse({}).status).toBeUndefined();
+  });
+});
+
+describe('updateCustomerInput', () => {
+  const ID = '00000000-0000-4000-8000-000000000001';
+
+  it('bắt buộc có trạng thái', () => {
+    expect(updateCustomerInput.safeParse({ ...BASE, id: ID }).success).toBe(false);
+    expect(updateCustomerInput.parse({ ...BASE, id: ID, status: 'INACTIVE' }).status).toBe(
+      'INACTIVE',
+    );
+  });
+
+  it('từ chối trạng thái lạ', () => {
+    expect(updateCustomerInput.safeParse({ ...BASE, id: ID, status: 'DELETED' }).success).toBe(
+      false,
+    );
   });
 });
 

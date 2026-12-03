@@ -2,13 +2,16 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
+import type { ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import {
   createCustomerInput,
   CROP_SUGGESTIONS,
   CUSTOMER_KIND_LABEL,
+  CUSTOMER_STATUS_LABEL,
   customerKind,
+  customerStatus,
   updateCustomerInput,
   type CustomerDetail,
   type CustomerOption,
@@ -21,6 +24,10 @@ import { DealerMultiPicker } from './dealer-multi-picker';
 const KIND_OPTIONS = customerKind.options.map((value) => ({
   value,
   label: CUSTOMER_KIND_LABEL[value],
+}));
+const STATUS_OPTIONS = customerStatus.options.map((value) => ({
+  value,
+  label: CUSTOMER_STATUS_LABEL[value],
 }));
 const PROVINCE_OPTIONS = PROVINCES.map((name) => ({ value: name, label: name }));
 const CROP_OPTIONS = CROP_SUGGESTIONS.map((name) => ({ value: name, label: name }));
@@ -42,12 +49,27 @@ const updateSchema = updateCustomerInput.extend({ otherCrops: otherCropsField })
 type CreateValues = z.input<typeof createSchema>;
 type UpdateValues = z.input<typeof updateSchema>;
 
+/** Chỉ hiện khi sửa: khách hàng mới luôn Đang hoạt động. */
+function StatusField() {
+  return (
+    <Form.Field
+      name="status"
+      label="Trạng thái"
+      hint="Ngừng hoạt động thì không hiện khi chọn khách hàng lúc check-in trên app"
+    >
+      <Form.ChoiceSelect options={STATUS_OPTIONS} />
+    </Form.Field>
+  );
+}
+
 function Fields({
   users,
   initialDealers,
+  statusField,
 }: {
   users: CustomerOption[];
   initialDealers: CustomerOption[];
+  statusField?: ReactNode;
 }) {
   return (
     <div className="grid gap-x-6 md:grid-cols-2">
@@ -55,6 +77,7 @@ function Fields({
         <Form.Field name="kind" label="Loại khách hàng">
           <Form.ChoiceSelect options={KIND_OPTIONS} />
         </Form.Field>
+        {statusField}
         <Form.Field name="name" label="Tên khách hàng">
           <Form.Input autoComplete="off" />
         </Form.Field>
@@ -145,6 +168,7 @@ export function CustomerFormEdit({ customer, users }: EditProps) {
     defaultValues: {
       id: customer.id,
       kind: customer.kind,
+      status: customer.status,
       name: customer.name,
       phone: customer.phone ?? '',
       provinceName: customer.provinceName as UpdateValues['provinceName'],
@@ -178,6 +202,7 @@ export function CustomerFormEdit({ customer, users }: EditProps) {
     >
       <Fields
         users={userOptions}
+        statusField={<StatusField />}
         initialDealers={customer.dealers.map((dealer) => ({
           value: dealer.id,
           label: dealer.code ? `${dealer.name}, ${dealer.code}` : dealer.name,

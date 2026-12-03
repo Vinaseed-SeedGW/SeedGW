@@ -2,12 +2,14 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import {
   CUSTOMER_KIND_LABEL,
+  CUSTOMER_STATUS_LABEL,
   formatAreaHa,
   type CustomerDetail,
   type CustomerOption,
   type CustomerVisit,
 } from '@seedgw/contracts/customers';
 import { formatDate, formatDateTime } from '@seedgw/contracts/format';
+import { StatusBadge } from '@seedgw/ui/status-badge';
 import { CustomerFormEdit } from './customer-form';
 
 type Props = {
@@ -42,7 +44,12 @@ export function CustomerProfile({
       <Link href={backHref} className="text-brand hover:underline">
         Về danh sách khách hàng
       </Link>
-      <h1 className="mt-2 text-2xl font-bold text-brand">{customer.name}</h1>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <h1 className="text-2xl font-bold text-brand">{customer.name}</h1>
+        <StatusBadge tone={customer.status === 'ACTIVE' ? 'brand' : 'neutral'} size="md">
+          {CUSTOMER_STATUS_LABEL[customer.status]}
+        </StatusBadge>
+      </div>
       <p className="text-text-muted">
         {`Mã ${customer.code}, ${CUSTOMER_KIND_LABEL[customer.kind]}`}
         {customer.lastVisitedAt

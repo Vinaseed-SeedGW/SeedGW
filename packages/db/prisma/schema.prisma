@@ -1214,11 +1214,20 @@ enum CustomerKind {
   @@map("customer_kind")
 }
 
+// Khách hàng ngừng hoạt động không hiện ở ô chọn khi check-in trên app, vẫn giữ hồ sơ và lịch sử.
+enum CustomerStatus {
+  ACTIVE
+  INACTIVE
+
+  @@map("customer_status")
+}
+
 // S1: khách hàng nông dân, hợp tác xã. Phạm vi dữ liệu theo người phụ trách và đơn vị như đại lý.
 model Customer {
   id             String           @id @default(uuid()) @db.Uuid
   code           String           @unique
   kind           CustomerKind     @default(FARMER)
+  status         CustomerStatus   @default(ACTIVE)
   name           String
   phone          String?
   provinceName   String?          @map("province_name")
