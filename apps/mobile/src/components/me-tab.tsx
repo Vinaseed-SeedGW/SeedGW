@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Alert, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import type { MobileProfile } from '@seedgw/contracts/check-ins';
 import { FILTER } from '@seedgw/contracts/track-distance';
+import { FOOTER } from '@seedgw/config/footer';
 import { logout } from '../api/client';
 import { TRACKING_CONFIG } from '../sync/background-tracking';
 import { formatKm, formatVnTime, startOfVnDay } from '../sync/geo';
@@ -204,6 +205,9 @@ export function MeTab({
       ) : (
         <ProfileForm />
       )}
+      <Text style={[styles.muted, styles.deleteNote]}>
+        {`Muốn xoá tài khoản SeedGW, gửi yêu cầu ở mục Hỗ trợ hoặc liên hệ ${FOOTER.department}: ${FOOTER.email}, SĐT ${FOOTER.phone}.`}
+      </Text>
       {onOpenConsents ? (
         <Pressable accessibilityRole="button" onPress={onOpenConsents} style={styles.link}>
           <Text style={styles.linkText}>Đồng ý của tôi, giấy xác nhận</Text>
@@ -356,6 +360,7 @@ const styles = StyleSheet.create({
   section: { fontSize: 16, fontWeight: FONT.bold, color: COLORS.brand },
   body: { fontSize: 15, lineHeight: 21, color: COLORS.text },
   muted: { fontSize: 14, lineHeight: 20, color: COLORS.textMuted },
+  deleteNote: { marginTop: SPACE.sm },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm },
   link: {
     minHeight: 48,
