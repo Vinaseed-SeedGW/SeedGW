@@ -1,5 +1,6 @@
 'use client';
 
+import { Download } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useState, useTransition } from 'react';
@@ -15,7 +16,9 @@ import {
 } from '@seedgw/contracts/check-ins';
 import { formatDateTime, isoDateToDisplay } from '@seedgw/contracts/format';
 import { DateInput } from '@seedgw/ui/date-input';
+import { downloadFile } from '@seedgw/ui/download-file';
 import { useModalDialog } from '@seedgw/ui/use-modal-dialog';
+import { exportCheckInsAction } from '@/server/actions/check-ins';
 import type { MapTiles } from './day-map-canvas';
 
 // Bản đồ chỉ tải khi mở tab Bản đồ (AGENTS.md §9), không làm nặng tab Danh sách.
@@ -124,6 +127,9 @@ export function DayMapView({ input, options, data, tiles }: Props) {
       ) : (
         <>
           <Summary data={data} />
+          {data.checkIns.length > 0 ? (
+            <DayExport employeeCode={data.employee.code} day={data.day} />
+          ) : null}
           {!data.trackAvailable ? (
             <p className="rounded-md bg-warning-soft px-3 py-2">
               Vết GPS chỉ giữ 45 ngày nên ngày này chỉ còn các điểm check-in. Km giữa các lượt vẫn
@@ -172,6 +178,43 @@ export function DayMapView({ input, options, data, tiles }: Props) {
         </>
       )}
       {photo ? <PhotoDialog checkIn={photo} onClose={() => setPhoto(null)} /> : null}
+    </div>
+  );
+}
+
+/** Xuất Excel các lượt check-in của nhân viên trong ngày đang xem, cùng mẫu với tab Danh sách. */
+function DayExport({ employeeCode, day }: { employeeCode: string; day: string }) {
+  const [isExporting, startExport] = useTransition();
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  function handleClick() {
+    setErrorMessage(null);
+    startExport(async () => {
+      const result = await exportCheckInsAction(
+        { from: day, to: day, employeeCode, flaggedOnly: false },
+        [],
+      );
+      if (result.ok) downloadFile(result.data);
+      else setErrorMessage(result.message);
+    });
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <button
+        type="button"
+        className="inline-flex h-9 flex-none items-center gap-1.5 rounded-md border border-brand bg-surface px-3 font-bold text-brand hover:bg-brand-soft disabled:cursor-not-allowed disabled:opacity-50"
+        disabled={isExporting}
+        onClick={handleClick}
+      >
+        <Download size={16} aria-hidden />
+        {isExporting ? 'Đang xuất...' : 'Xuất Excel ngày này'}
+      </button>
+      {errorMessage ? (
+        <p role="alert" className="rounded-md bg-danger-soft px-2.5 py-1.5 text-danger">
+          {errorMessage}
+        </p>
+      ) : null}
     </div>
   );
 }

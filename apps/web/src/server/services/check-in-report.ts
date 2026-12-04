@@ -15,7 +15,14 @@ export function checkInWhere(input: ExportCheckInsInput): Prisma.CheckInWhereInp
   const search = input.q ? normalizeSearchText(input.q) : '';
   return {
     capturedAt: { gte: vietnamDayStart(input.from), lt: vietnamNextDayStart(input.to) },
-    ...(search ? { user: { searchText: { contains: escapeLikePattern(search) } } } : {}),
+    ...(search || input.employeeCode
+      ? {
+          user: {
+            ...(search ? { searchText: { contains: escapeLikePattern(search) } } : {}),
+            ...(input.employeeCode ? { employeeCode: input.employeeCode } : {}),
+          },
+        }
+      : {}),
     ...(input.placeKind ? { placeKind: input.placeKind } : {}),
     ...(input.flaggedOnly
       ? {

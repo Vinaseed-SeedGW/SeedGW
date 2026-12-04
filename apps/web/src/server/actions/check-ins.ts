@@ -53,7 +53,8 @@ export async function exportCheckInsAction(
       rows.map((row) => toCheckInRow(row)),
       filter,
     );
-    const suffix = filter.from === filter.to ? filter.from : `${filter.from}_${filter.to}`;
+    const range = filter.from === filter.to ? filter.from : `${filter.from}_${filter.to}`;
+    const suffix = filter.employeeCode ? `${filter.employeeCode}_${range}` : range;
     return { ok: true, data: { fileName: `bao-cao-cu-ly-di-chuyen_${suffix}.xlsx`, base64 } };
   } catch (error) {
     return toActionError(error);

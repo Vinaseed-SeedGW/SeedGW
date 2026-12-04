@@ -387,7 +387,10 @@ export function checkInsUrlParams(now: Date = new Date()) {
     });
 }
 
-export const exportCheckInsInput = listCheckInsInput.omit({ page: true, pageSize: true });
+// Tab Bản đồ xuất các lượt của đúng một nhân viên trong ngày đang xem.
+export const exportCheckInsInput = listCheckInsInput
+  .omit({ page: true, pageSize: true })
+  .extend({ employeeCode: z.string().trim().min(1).max(50).optional() });
 export type ExportCheckInsInput = z.infer<typeof exportCheckInsInput>;
 
 const kmNumber = new Intl.NumberFormat('vi-VN', {
