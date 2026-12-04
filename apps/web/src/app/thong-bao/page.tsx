@@ -24,7 +24,11 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
   const base = input.unreadOnly ? '/thong-bao?xem=chua-doc&' : '/thong-bao?';
 
   return (
-    <HubLayout userName={user.fullName} searchPages={listSearchPages(user.permissions)}>
+    <HubLayout
+      userName={user.fullName}
+      searchPages={listSearchPages(user.permissions)}
+      backHref="/hub"
+    >
       <PageHeader.Root>
         <PageHeader.Heading>
           <PageHeader.Title>Thông báo</PageHeader.Title>

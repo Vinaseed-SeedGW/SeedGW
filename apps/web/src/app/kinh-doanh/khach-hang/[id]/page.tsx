@@ -28,7 +28,6 @@ export default async function CustomerPage({ params }: PageProps) {
   return (
     <CustomerProfile
       customer={customer}
-      backHref="/kinh-doanh/khach-hang"
       dealerHref="/kinh-doanh/dai-ly"
       users={options.canUpdate ? options.users : null}
       visits={visits}

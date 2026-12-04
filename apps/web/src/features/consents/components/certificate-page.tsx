@@ -1,5 +1,5 @@
-import Link from 'next/link';
 import type { ConsentRecordView } from '@seedgw/contracts/consents';
+import { BackArrowLink } from '@/features/shell/components/back-arrow';
 import { AppFooter } from '@seedgw/ui/app-footer';
 import { MAIN_CONTENT_ID, SkipLink } from '@seedgw/ui/skip-link';
 import { ConsentCertificate } from './consent-certificate';
@@ -24,9 +24,7 @@ export function CertificatePage({
         className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 outline-none sm:px-6 print:max-w-none print:p-0"
       >
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 print:hidden">
-          <Link href={backHref} className="font-bold text-brand hover:underline">
-            {backLabel}
-          </Link>
+          <BackArrowLink href={backHref} label={backLabel} className="-ml-2" />
           <PrintButton />
         </div>
         <ConsentCertificate record={record} />

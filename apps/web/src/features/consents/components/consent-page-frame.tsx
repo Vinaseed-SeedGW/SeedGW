@@ -4,6 +4,7 @@ import { AppFooter } from '@seedgw/ui/app-footer';
 import { Logo } from '@seedgw/ui/logo';
 import { MAIN_CONTENT_ID, SkipLink } from '@seedgw/ui/skip-link';
 import { LogoutButton } from '@/features/auth/components/logout-button';
+import { BackArrowLink } from '@/features/shell/components/back-arrow';
 
 /**
  * Khung trang đồng ý: không có chuông thông báo hay tìm nhanh, vì các phần đó đòi đã đồng ý; người đã rút
@@ -14,15 +15,13 @@ export function ConsentPageFrame({ children }: { children: ReactNode }) {
     <div className="flex min-h-dvh flex-col">
       <SkipLink />
       <header className="flex h-16 flex-none items-center justify-between gap-4 border-b border-border px-4 sm:px-6">
-        <Link href="/hub" aria-label="Về Hub" className="flex-none">
-          <Logo variant="color" size="m" />
-        </Link>
-        <div className="flex items-center gap-4">
-          <Link href="/hub" className="font-bold text-brand hover:underline">
-            Về Hub
+        <div className="flex flex-none items-center gap-2">
+          <BackArrowLink href="/hub" label="Về Hub" className="-ml-2" />
+          <Link href="/hub" aria-label="Về Hub" className="flex-none">
+            <Logo variant="color" size="m" />
           </Link>
-          <LogoutButton />
         </div>
+        <LogoutButton />
       </header>
       <main
         id={MAIN_CONTENT_ID}

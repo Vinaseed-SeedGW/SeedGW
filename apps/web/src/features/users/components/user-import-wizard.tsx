@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useMemo, useState, useTransition, type ChangeEvent } from 'react';
 import {
   MAX_IMPORT_FILE_BYTES,
@@ -146,14 +145,6 @@ export function UserImportWizard() {
             Nhân viên đăng nhập bằng mã nhân viên và mật khẩu đã điền trong file.
             {mustChangePassword ? ' Lần đầu đăng nhập phải đổi mật khẩu trên web.' : ''}
           </p>
-          <div className="mt-4 flex flex-wrap items-center gap-2">
-            <Link
-              href="/quan-tri/tai-khoan"
-              className={`${PRIMARY_BUTTON} inline-flex items-center`}
-            >
-              Về danh sách
-            </Link>
-          </div>
         </div>
       ) : (
         <>

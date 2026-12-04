@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { BackTarget } from '@/features/shell/components/back-target';
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
 import { editableRoutePeriods, ROUTE_KIND_LABEL } from '@seedgw/contracts/route-plans';
@@ -24,13 +25,8 @@ export default async function RoutePlanPage({ params }: PageProps) {
 
   return (
     <>
-      <Link
-        href="/kinh-doanh/tuyen-vieng-tham?tab=pham-vi"
-        className="text-sm text-brand hover:underline"
-      >
-        Về danh sách tuyến
-      </Link>
-      <div className="mt-2 flex flex-wrap items-center gap-3">
+      <BackTarget href="/kinh-doanh/tuyen-vieng-tham?tab=pham-vi" />
+      <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-bold text-brand">{plan.periodLabel}</h1>
         {plan.approvalStatus ? <ApprovalStatusBadge status={plan.approvalStatus} /> : null}
         {plan.isLate ? (

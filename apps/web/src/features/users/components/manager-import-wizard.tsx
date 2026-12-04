@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useMemo, useState, useTransition, type ChangeEvent } from 'react';
 import type {
   ManagerImportPreview,
@@ -142,9 +141,6 @@ export function ManagerImportWizard() {
             >
               Nhập file khác
             </button>
-            <Link href="/quan-tri/tai-khoan" className="px-2 text-brand">
-              Về danh sách
-            </Link>
           </div>
         </div>
       ) : (

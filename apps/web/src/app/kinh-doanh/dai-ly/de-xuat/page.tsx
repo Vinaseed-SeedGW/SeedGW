@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { Suspense } from 'react';
 import {
   scopedProposalsUrlParams,
@@ -21,12 +20,7 @@ export default async function DealerProposalsInScopePage({ searchParams }: PageP
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-brand">Đại lý đề xuất</h1>
-        <Link href="/kinh-doanh/dai-ly" className="font-bold text-brand">
-          Về danh sách đại lý
-        </Link>
-      </div>
+      <h1 className="text-2xl font-bold text-brand">Đại lý đề xuất</h1>
       <p className="mt-1 max-w-3xl text-text-muted">
         {ownOnly
           ? 'Đại lý bạn đề xuất khi check-in trên app hoặc thêm trên web, và kết quả duyệt.'

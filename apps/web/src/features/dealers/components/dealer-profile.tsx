@@ -14,7 +14,8 @@ import { APP_NAME } from '@seedgw/config/brand';
 
 type Props = {
   dealer: DealerDetail;
-  backHref: string;
+  /** Trang danh sách đại lý của bộ phận đang mở, dùng cho liên kết sang đại lý đã gộp vào. */
+  basePath: string;
   editOptions: DealerFormOptions | null;
   visits: CheckInRow[] | null;
 };
@@ -28,14 +29,11 @@ function Item({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-/** Một hồ sơ, hai lối vào (IA §1): Kinh doanh và Quản trị dùng chung, chỉ khác đường quay lại. */
-export function DealerProfile({ dealer, backHref, editOptions, visits }: Props) {
+/** Một hồ sơ, hai lối vào (IA §1): Kinh doanh và Quản trị dùng chung, chỉ khác trang danh sách. */
+export function DealerProfile({ dealer, basePath, editOptions, visits }: Props) {
   return (
     <>
-      <Link href={backHref} className="text-brand">
-        Về danh sách đại lý
-      </Link>
-      <div className="mt-2 flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <h1 className="text-2xl font-bold text-brand">{dealer.name}</h1>
         <StatusBadge tone={dealer.status === 'ACTIVE' ? 'brand' : 'neutral'} size="md">
           {DEALER_STATUS_LABEL[dealer.status]}
@@ -45,7 +43,7 @@ export function DealerProfile({ dealer, backHref, editOptions, visits }: Props) 
         <p className="mt-2 rounded-md bg-warning-soft px-3 py-2">
           Đại lý này đã gộp vào{' '}
           <Link
-            href={`${backHref.split('?')[0]}/${dealer.mergedInto.id}`}
+            href={`${basePath}/${dealer.mergedInto.id}`}
             className="font-bold text-brand hover:underline"
           >
             {dealer.mergedInto.name}

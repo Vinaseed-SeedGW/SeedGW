@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { BackTarget } from '@/features/shell/components/back-target';
 import { z } from 'zod';
 import { PENDING_APPROVAL_STATUSES } from '@seedgw/contracts/approvals';
 import { formatDateTime } from '@seedgw/contracts/format';
@@ -43,10 +44,8 @@ export default async function RouteRegisterPage({ searchParams }: PageProps) {
 
   return (
     <>
-      <Link href={backHref} className="text-sm text-brand hover:underline">
-        Về Tuyến viếng thăm
-      </Link>
-      <h1 className="mt-2 text-2xl font-bold text-brand">
+      <BackTarget href={backHref} />
+      <h1 className="text-2xl font-bold text-brand">
         {period ? `Đăng ký tuyến ${period.periodLabel.toLowerCase()}` : 'Đăng ký tuyến'}
       </h1>
 

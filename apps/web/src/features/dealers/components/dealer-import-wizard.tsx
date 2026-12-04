@@ -102,9 +102,6 @@ export function DealerImportWizard({ orgUnits }: { orgUnits: DealerOption[] }) {
           <li>{formatNumber(result.createdUnits)} đơn vị mới trong Cơ cấu tổ chức</li>
         </ul>
         <div className="mt-4 flex flex-wrap gap-3">
-          <Link href="/quan-tri/dai-ly" className="text-brand">
-            Về danh sách đại lý
-          </Link>
           <Link href="/quan-tri/co-cau-to-chuc" className="text-brand">
             Sửa tên, vị trí đơn vị ở Cơ cấu tổ chức
           </Link>

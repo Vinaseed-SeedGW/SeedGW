@@ -6,6 +6,7 @@ import { Logo } from '@seedgw/ui/logo';
 import { MAIN_CONTENT_ID, SkipLink } from '@seedgw/ui/skip-link';
 import { LogoutButton } from '@/features/auth/components/logout-button';
 import { NotificationBell } from '@/features/notifications/components/notification-bell';
+import { BackArrowLink } from '@/features/shell/components/back-arrow';
 import { GlobalSearch } from '@/features/shell/components/global-search';
 import { ImpersonationBanner } from '@/features/shell/components/impersonation-banner';
 import { SystemFeaturesButton } from '@/features/shell/components/system-features-button';
@@ -14,18 +15,23 @@ import { SupportLauncher } from '@/features/support/components/support-launcher'
 type HubLayoutProps = {
   userName: string;
   searchPages: SearchPage[];
+  /** Trang con của Hub (Thông báo) truyền đích để hiện mũi tên quay lại trước logo. */
+  backHref?: string;
   children: ReactNode;
 };
 
-export function HubLayout({ userName, searchPages, children }: HubLayoutProps) {
+export function HubLayout({ userName, searchPages, backHref, children }: HubLayoutProps) {
   return (
     <div className="flex min-h-dvh flex-col">
       <SkipLink />
       <ImpersonationBanner />
       <header className="tech-header sticky top-0 z-30 flex h-16 flex-none items-center justify-between gap-4 border-b border-border px-4 sm:px-6">
-        <Link href="/hub" aria-label="Về Hub" className="flex-none">
-          <Logo variant="color" size="m" />
-        </Link>
+        <div className="flex flex-none items-center gap-2">
+          {backHref ? <BackArrowLink href={backHref} label="Về Hub" className="-ml-2" /> : null}
+          <Link href="/hub" aria-label="Về Hub" className="flex-none">
+            <Logo variant="color" size="m" />
+          </Link>
+        </div>
         <div className="flex min-w-0 items-center gap-3 sm:gap-4">
           <GlobalSearch pages={searchPages} />
           <SystemFeaturesButton />

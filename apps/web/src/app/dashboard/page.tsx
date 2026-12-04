@@ -54,6 +54,7 @@ import { DashboardFilters } from '@/features/dashboard/components/dashboard-filt
 import { RankingSort } from '@/features/dashboard/components/ranking-sort';
 import { VisitsChartLazy } from '@/features/dashboard/components/visits-chart-lazy';
 import { NotificationBell } from '@/features/notifications/components/notification-bell';
+import { BackArrowLink } from '@/features/shell/components/back-arrow';
 import { GlobalSearch } from '@/features/shell/components/global-search';
 import { ImpersonationBanner } from '@/features/shell/components/impersonation-banner';
 import { SystemFeaturesButton } from '@/features/shell/components/system-features-button';
@@ -87,16 +88,16 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       <SkipLink />
       <ImpersonationBanner />
       <header className="tech-header sticky top-0 z-30 flex h-16 flex-none items-center justify-between gap-4 border-b border-border px-4 sm:px-6">
-        <Link href="/hub" aria-label="Về Hub" className="flex-none">
-          <Logo variant="color" size="m" />
-        </Link>
+        <div className="flex flex-none items-center gap-2">
+          <BackArrowLink href="/hub" label="Về Hub" className="-ml-2" />
+          <Link href="/hub" aria-label="Về Hub" className="flex-none">
+            <Logo variant="color" size="m" />
+          </Link>
+        </div>
         <div className="flex min-w-0 items-center gap-3 sm:gap-4">
           <GlobalSearch pages={listSearchPages(user.permissions)} />
           <SystemFeaturesButton />
           <NotificationBell />
-          <Link href="/hub" className="hidden font-bold text-brand hover:underline sm:inline">
-            Về Hub
-          </Link>
           <LogoutButton />
         </div>
       </header>

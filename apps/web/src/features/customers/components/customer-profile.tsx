@@ -14,7 +14,6 @@ import { CustomerFormEdit } from './customer-form';
 
 type Props = {
   customer: CustomerDetail;
-  backHref: string;
   dealerHref: string;
   users: CustomerOption[] | null;
   visits: CustomerVisit[];
@@ -31,20 +30,10 @@ function Item({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /** Hồ sơ khách hàng (S1): thông tin, sửa nếu có quyền, lượt viếng thăm. */
-export function CustomerProfile({
-  customer,
-  backHref,
-  dealerHref,
-  users,
-  visits,
-  canSeeVisits,
-}: Props) {
+export function CustomerProfile({ customer, dealerHref, users, visits, canSeeVisits }: Props) {
   return (
     <>
-      <Link href={backHref} className="text-brand hover:underline">
-        Về danh sách khách hàng
-      </Link>
-      <div className="mt-2 flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <h1 className="text-2xl font-bold text-brand">{customer.name}</h1>
         <StatusBadge tone={customer.status === 'ACTIVE' ? 'brand' : 'neutral'} size="md">
           {CUSTOMER_STATUS_LABEL[customer.status]}

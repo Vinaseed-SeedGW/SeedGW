@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { BackTarget } from '@/features/shell/components/back-target';
 import type { ReactNode } from 'react';
 import { formatDateTime } from '@seedgw/contracts/format';
 import {
@@ -124,13 +125,8 @@ export default async function SupportDetailPage({ params, searchParams }: PagePr
   return (
     <>
       <SupportLiveRefresh />
-      <Link
-        href={`/quan-tri/ho-tro${query ? `?${query}` : ''}`}
-        className="text-sm text-brand hover:underline"
-      >
-        Về danh sách Hỗ trợ
-      </Link>
-      <div className="mt-3 grid gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
+      <BackTarget href={`/quan-tri/ho-tro${query ? `?${query}` : ''}`} />
+      <div className="grid gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
         <SideList list={list} current={detail.code} query={query} />
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-3">

@@ -8,6 +8,7 @@ import { LogoutButton } from '@/features/auth/components/logout-button';
 import { DepartmentBreadcrumb } from '@/features/shell/components/department-breadcrumb';
 import { NotificationBell } from '@/features/notifications/components/notification-bell';
 import { GlobalSearch } from '@/features/shell/components/global-search';
+import { BackTargetProvider } from '@/features/shell/components/back-target';
 import { HeaderBackButton } from '@/features/shell/components/header-back-button';
 import { ImpersonationBanner } from '@/features/shell/components/impersonation-banner';
 import { SystemFeaturesButton } from '@/features/shell/components/system-features-button';
@@ -81,38 +82,40 @@ export async function DepartmentLayout({ slug, children }: DepartmentLayoutProps
         ))}
       </AppShell.Sidebar>
       <AppShell.Main>
-        <ImpersonationBanner />
-        <AppShell.Header>
-          <HeaderBackButton
-            homeHref={`/${slug}`}
-            pageHrefs={groups.flatMap((group) => group.items.flatMap((item) => item.allowed))}
-          />
-          <AppShell.Breadcrumb>
-            <DepartmentBreadcrumb departmentName={current?.name ?? ''} pages={pages} />
-          </AppShell.Breadcrumb>
-          <AppShell.DeptSwitcher label={current?.name ?? 'Bộ phận'}>
-            <Link href="/hub" className={SWITCHER_LINK_CLASS}>
-              Về Hub
-            </Link>
-            {otherDepartments.map((department) => (
-              <Link
-                key={department.slug}
-                href={`/${department.slug}`}
-                className={SWITCHER_LINK_CLASS}
-              >
-                {department.name}
+        <BackTargetProvider>
+          <ImpersonationBanner />
+          <AppShell.Header>
+            <HeaderBackButton
+              homeHref={`/${slug}`}
+              pageHrefs={groups.flatMap((group) => group.items.flatMap((item) => item.allowed))}
+            />
+            <AppShell.Breadcrumb>
+              <DepartmentBreadcrumb departmentName={current?.name ?? ''} pages={pages} />
+            </AppShell.Breadcrumb>
+            <AppShell.DeptSwitcher label={current?.name ?? 'Bộ phận'}>
+              <Link href="/hub" className={SWITCHER_LINK_CLASS}>
+                Về Hub
               </Link>
-            ))}
-          </AppShell.DeptSwitcher>
-          <GlobalSearch pages={listSearchPages(user.permissions)} />
-          <SystemFeaturesButton />
-          <NotificationBell />
-          <span className="hidden flex-none sm:inline">{user.fullName}</span>
-          <LogoutButton />
-        </AppShell.Header>
-        <AppShell.Content>{children}</AppShell.Content>
-        <AppFooter variant="compact" />
-        <SupportLauncher />
+              {otherDepartments.map((department) => (
+                <Link
+                  key={department.slug}
+                  href={`/${department.slug}`}
+                  className={SWITCHER_LINK_CLASS}
+                >
+                  {department.name}
+                </Link>
+              ))}
+            </AppShell.DeptSwitcher>
+            <GlobalSearch pages={listSearchPages(user.permissions)} />
+            <SystemFeaturesButton />
+            <NotificationBell />
+            <span className="hidden flex-none sm:inline">{user.fullName}</span>
+            <LogoutButton />
+          </AppShell.Header>
+          <AppShell.Content>{children}</AppShell.Content>
+          <AppFooter variant="compact" />
+          <SupportLauncher />
+        </BackTargetProvider>
       </AppShell.Main>
     </AppShell.Root>
   );

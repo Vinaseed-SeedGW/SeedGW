@@ -129,7 +129,7 @@ export async function DealerDetailPage({ entry, basePath, params }: DetailProps)
   return (
     <DealerProfile
       dealer={dealer}
-      backHref={basePath}
+      basePath={basePath}
       editOptions={canEdit ? editOptions : null}
       visits={visits}
     />

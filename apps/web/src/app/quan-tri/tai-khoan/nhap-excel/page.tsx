@@ -22,10 +22,7 @@ export default async function ImportAccountsPage({ searchParams }: PageProps) {
 
   return (
     <>
-      <Link href="/quan-tri/tai-khoan" className="text-sm text-brand">
-        Tài khoản
-      </Link>
-      <h1 className="mt-1 text-2xl font-bold text-brand">Nhập tài khoản từ Excel</h1>
+      <h1 className="text-2xl font-bold text-brand">Nhập tài khoản từ Excel</h1>
       <nav aria-label="Loại nhập" className="mt-4 flex gap-2 border-b border-border">
         {TABS.map((item) => (
           <Link

@@ -2,6 +2,7 @@
 
 import { Inbox, LifeBuoy, Plus } from 'lucide-react';
 import Link from 'next/link';
+import { BackArrowButton } from '@/features/shell/components/back-arrow';
 import {
   createContext,
   use,
@@ -183,9 +184,10 @@ function RequesterPanel({ recipient }: { recipient: string }) {
   return (
     <section aria-label="Yêu cầu của tôi" aria-busy={isPending}>
       {view.name !== 'list' ? (
-        <button type="button" className={LINK_BUTTON} onClick={() => setView({ name: 'list' })}>
-          Về yêu cầu của tôi
-        </button>
+        <div className="-ml-2 flex items-center gap-1">
+          <BackArrowButton label="Về yêu cầu của tôi" onClick={() => setView({ name: 'list' })} />
+          <span className="text-sm text-text-muted">Yêu cầu của tôi</span>
+        </div>
       ) : null}
       {error ? (
         <p role="alert" className="mt-2 rounded-md bg-danger-soft px-2.5 py-2 text-danger">

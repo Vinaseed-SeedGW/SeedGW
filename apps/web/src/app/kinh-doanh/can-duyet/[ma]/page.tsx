@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import {
@@ -63,10 +62,7 @@ export default async function ApprovalDetailPage({ params }: PageProps) {
 
   return (
     <>
-      <Link href="/kinh-doanh/can-duyet" className="text-sm text-brand hover:underline">
-        Về danh sách Cần duyệt
-      </Link>
-      <div className="mt-2 flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-bold text-brand">Phiếu {approval.code}</h1>
         <ApprovalStatusBadge status={approval.status} />
       </div>
