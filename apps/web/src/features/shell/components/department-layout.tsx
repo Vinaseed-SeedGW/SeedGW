@@ -8,6 +8,7 @@ import { LogoutButton } from '@/features/auth/components/logout-button';
 import { DepartmentBreadcrumb } from '@/features/shell/components/department-breadcrumb';
 import { NotificationBell } from '@/features/notifications/components/notification-bell';
 import { GlobalSearch } from '@/features/shell/components/global-search';
+import { HeaderBackButton } from '@/features/shell/components/header-back-button';
 import { ImpersonationBanner } from '@/features/shell/components/impersonation-banner';
 import { SystemFeaturesButton } from '@/features/shell/components/system-features-button';
 import { listSearchPages } from '@/features/shell/search-pages';
@@ -82,6 +83,10 @@ export async function DepartmentLayout({ slug, children }: DepartmentLayoutProps
       <AppShell.Main>
         <ImpersonationBanner />
         <AppShell.Header>
+          <HeaderBackButton
+            homeHref={`/${slug}`}
+            pageHrefs={groups.flatMap((group) => group.items.flatMap((item) => item.allowed))}
+          />
           <AppShell.Breadcrumb>
             <DepartmentBreadcrumb departmentName={current?.name ?? ''} pages={pages} />
           </AppShell.Breadcrumb>

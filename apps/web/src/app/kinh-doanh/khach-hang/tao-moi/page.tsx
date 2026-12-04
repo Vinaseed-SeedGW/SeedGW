@@ -10,11 +10,7 @@ export default async function NewCustomerPage() {
   await requirePermission('sales.customer.create');
   const options = await getCustomerFormOptions();
   return (
-    <FormPage
-      title="Thêm khách hàng"
-      backHref="/kinh-doanh/khach-hang"
-      backLabel="Về danh sách khách hàng"
-    >
+    <FormPage title="Thêm khách hàng">
       <CustomerFormCreate users={options.users} listHref="/kinh-doanh/khach-hang" />
     </FormPage>
   );

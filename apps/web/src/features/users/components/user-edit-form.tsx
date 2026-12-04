@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 import {
   updateUserInput,
@@ -16,9 +16,11 @@ import { updateUserAction } from '@/server/actions/users';
 type UserEditFormProps = {
   user: UserDetail;
   options: UserFormOptions;
+  /** Các khung đặt giữa ô nhập và nút Lưu, có nút riêng nên nằm ngoài thẻ form. */
+  children?: ReactNode;
 };
 
-export function UserEditForm({ user, options }: UserEditFormProps) {
+export function UserEditForm({ user, options, children }: UserEditFormProps) {
   const form = useForm<UpdateUserInput>({
     resolver: zodResolver(updateUserInput),
     defaultValues: {
@@ -35,15 +37,21 @@ export function UserEditForm({ user, options }: UserEditFormProps) {
   });
 
   return (
-    <Form.Root form={form} action={updateUserAction} successMessage="Đã lưu tài khoản">
+    <Form.Root
+      form={form}
+      action={updateUserAction}
+      successMessage="Đã lưu tài khoản"
+      after={
+        <>
+          {children}
+          <Form.Error />
+          <Form.Actions>
+            <Form.Submit>Lưu</Form.Submit>
+          </Form.Actions>
+        </>
+      }
+    >
       <UserProfileFields options={options} />
-      <Form.Error />
-      <Form.Actions>
-        <Form.Submit>Lưu</Form.Submit>
-        <Link href="/quan-tri/tai-khoan" className="px-2 text-brand">
-          Về danh sách
-        </Link>
-      </Form.Actions>
     </Form.Root>
   );
 }

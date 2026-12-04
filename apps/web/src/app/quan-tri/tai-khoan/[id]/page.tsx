@@ -26,23 +26,29 @@ export default async function AccountDetailPage({ params }: PageProps) {
     : [null, null];
 
   return (
-    <FormPage title={user.fullName} backHref="/quan-tri/tai-khoan" backLabel="Tài khoản">
+    <FormPage title={user.fullName}>
       <p className="mb-3.5 text-sm text-text-muted">
         Mã nhân viên: <b className="text-text">{user.employeeCode}</b>
       </p>
       {options ? (
-        <UserEditForm user={user} options={options} />
+        // Các khung bên dưới nằm trong UserEditForm để nút Lưu đứng cuối trang.
+        <UserEditForm user={user} options={options}>
+          {team ? (
+            <DirectReportsPanel managerId={user.id} managerName={user.fullName} data={team} />
+          ) : null}
+          <UserSecurityPanel user={user} />
+          <UserDevicesPanel devices={user.devices} />
+        </UserEditForm>
       ) : (
-        <p className="rounded-md bg-surface-subtle px-3 py-2">
-          Tài khoản này có quyền cao hơn quyền của bạn nên không thể sửa. Vai trò hiện tại:{' '}
-          {user.roleNames.join(', ')}.
-        </p>
+        <>
+          <p className="rounded-md bg-surface-subtle px-3 py-2">
+            Tài khoản này có quyền cao hơn quyền của bạn nên không thể sửa. Vai trò hiện tại:{' '}
+            {user.roleNames.join(', ')}.
+          </p>
+          <UserSecurityPanel user={user} />
+          <UserDevicesPanel devices={user.devices} />
+        </>
       )}
-      {team ? (
-        <DirectReportsPanel managerId={user.id} managerName={user.fullName} data={team} />
-      ) : null}
-      <UserSecurityPanel user={user} />
-      <UserDevicesPanel devices={user.devices} />
     </FormPage>
   );
 }

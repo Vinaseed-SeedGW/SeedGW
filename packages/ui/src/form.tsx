@@ -48,6 +48,11 @@ type RootProps<TValues extends FieldValues, TData> = {
   successMessage: string | ((data: TData) => string);
   onSuccess?: (data: TData) => void;
   children: ReactNode;
+  /**
+   * Phần đặt sau thẻ form nhưng vẫn dùng chung trạng thái form, ví dụ nút Lưu ở cuối trang khi giữa là
+   * các khung có nút riêng, đặt trong form sẽ bị coi là nút gửi.
+   */
+  after?: ReactNode;
 };
 
 function Root<TValues extends FieldValues, TData>({
@@ -56,6 +61,7 @@ function Root<TValues extends FieldValues, TData>({
   successMessage,
   onSuccess,
   children,
+  after,
 }: RootProps<TValues, TData>) {
   const { actions: toast } = useToast();
   const [isPending, startTransition] = useTransition();
@@ -108,6 +114,7 @@ function Root<TValues extends FieldValues, TData>({
         >
           {children}
         </form>
+        {after}
       </FormProvider>
     </FormContext>
   );
@@ -379,10 +386,11 @@ function Actions({ children }: { children: ReactNode }) {
 }
 
 function Submit({ children }: { children: ReactNode }) {
-  const { state } = useFormShell();
+  const { state, meta } = useFormShell();
   return (
     <button
       type="submit"
+      form={meta.formId}
       disabled={state.isPending}
       className="h-9.5 rounded-md bg-brand px-4 font-bold text-primary-foreground hover:bg-brand-hover disabled:opacity-70"
     >

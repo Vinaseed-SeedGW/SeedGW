@@ -6,7 +6,7 @@ import { DealerCreateFormAssign, DealerCreateFormOwnUnit } from './dealer-create
 export async function DealerCreatePage({ basePath }: { basePath: string }) {
   const data = await getDealerCreateFormData();
   return (
-    <FormPage title="Thêm đại lý" backHref={basePath} backLabel="Về danh sách đại lý">
+    <FormPage title="Thêm đại lý">
       {data.mode === 'ASSIGN' ? (
         <DealerCreateFormAssign
           basePath={basePath}

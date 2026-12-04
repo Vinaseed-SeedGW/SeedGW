@@ -11,7 +11,7 @@ export default async function CreateAccountPage() {
   const options = await getUserFormOptions({ editingUserId: null, currentManagerId: null });
 
   return (
-    <FormPage title="Tạo tài khoản" backHref="/quan-tri/tai-khoan" backLabel="Tài khoản">
+    <FormPage title="Tạo tài khoản">
       <UserCreateForm options={options} />
     </FormPage>
   );
