@@ -34,7 +34,7 @@ export async function getSupportDetailForHandler(code: string): Promise<SupportD
   const user = await requireUser();
   assertCan(user, 'support.request.manage');
   const scoped = await getScopedDb();
-  const detail = await readSupportDetail(user, scoped, code, 'presigned');
+  const detail = await readSupportDetail(user, scoped, code, 'web');
   after(() => markSupportRead(user, scoped, code).catch(() => undefined));
   return detail;
 }

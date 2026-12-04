@@ -1,13 +1,11 @@
 import 'server-only';
-import { createHash, createHmac } from 'node:crypto';
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 
 // Gọi MinIO theo chuẩn S3 (chữ ký AWS Signature V4), tự viết để không thêm thư viện S3 nặng.
-// Chỉ dùng 3 việc: tạo bucket kèm luật tự xoá, ghi ảnh, cấp link xem ảnh có hạn.
+// Chỉ dùng 3 việc: tạo bucket kèm luật tự xoá, ghi tệp, đọc tệp. Trình duyệt xem tệp qua máy chủ web (fileLink).
 
 const REGION = process.env.S3_REGION || 'us-east-1';
 const ENDPOINT = (process.env.S3_ENDPOINT || 'http://localhost:9000').replace(/\/$/, '');
-// Trình duyệt mở ảnh qua địa chỉ này. Máy chủ thật đặt sau tên miền nên khác địa chỉ nội bộ.
-const PUBLIC_ENDPOINT = (process.env.S3_PUBLIC_ENDPOINT || ENDPOINT).replace(/\/$/, '');
 const BUCKET = process.env.S3_BUCKET || 'seedgw';
 const ACCESS_KEY = process.env.S3_ACCESS_KEY || process.env.MINIO_ROOT_USER || '';
 const SECRET_KEY = process.env.S3_SECRET_KEY || process.env.MINIO_ROOT_PASSWORD || '';
@@ -157,39 +155,51 @@ export async function putObject(key: string, body: Buffer, contentType: string):
   if (!response.ok) throw new Error(`Không lưu được ảnh (${response.status})`);
 }
 
-/** Đọc ảnh qua máy chủ web, dùng cho app (MinIO không mở ra Internet qua tunnel). Không có thì null. */
-export async function getObject(key: string): Promise<Buffer | null> {
+/** Đọc tệp để máy chủ web trả cho trình duyệt hoặc app (MinIO chỉ nghe trong máy). Không có thì null. */
+export async function getObject(
+  key: string,
+): Promise<{ body: Buffer; contentType: string } | null> {
   const response = await s3Request('GET', objectPath(key));
   if (response.status === 404) return null;
-  if (!response.ok) throw new Error(`Không đọc được ảnh (${response.status})`);
-  return Buffer.from(await response.arrayBuffer());
+  if (!response.ok) throw new Error(`Không đọc được tệp (${response.status})`);
+  return {
+    body: Buffer.from(await response.arrayBuffer()),
+    contentType: response.headers.get('content-type') || 'application/octet-stream',
+  };
 }
 
-/** Link xem ảnh có hạn, trình duyệt tải thẳng từ MinIO, không đi qua máy chủ web. */
-export function presignGetUrl(key: string, expiresSeconds = 15 * 60, now = new Date()): string {
-  const url = new URL(`${PUBLIC_ENDPOINT}${objectPath(key)}`);
-  const { amzDate, dateStamp } = amzDates(now);
-  const scope = `${dateStamp}/${REGION}/s3/aws4_request`;
-  url.searchParams.set('X-Amz-Algorithm', 'AWS4-HMAC-SHA256');
-  url.searchParams.set('X-Amz-Credential', `${ACCESS_KEY}/${scope}`);
-  url.searchParams.set('X-Amz-Date', amzDate);
-  url.searchParams.set('X-Amz-Expires', String(expiresSeconds));
-  url.searchParams.set('X-Amz-SignedHeaders', 'host');
-  const query = [...url.searchParams.entries()]
-    .map(([k, v]) => `${encodeRfc3986(k)}=${encodeRfc3986(v)}`)
-    .sort()
-    .join('&');
-  const canonicalRequest = [
-    'GET',
-    url.pathname,
-    query,
-    `host:${url.host}\n`,
-    'host',
-    'UNSIGNED-PAYLOAD',
-  ].join('\n');
-  const stringToSign = ['AWS4-HMAC-SHA256', amzDate, scope, sha256Hex(canonicalRequest)].join('\n');
-  const signature = createHmac('sha256', signingKey(dateStamp)).update(stringToSign).digest('hex');
-  return `${url.origin}${url.pathname}?${query}&X-Amz-Signature=${signature}`;
+// Link xem tệp trên web trỏ về chính máy chủ web (/tep/...), nên mở được ở mọi địa chỉ (tên miền, IP, đường hầm).
+// Chữ ký chứng tỏ máy chủ đã kiểm quyền lúc cấp link, route còn đòi đăng nhập. Hạn 12 giờ để trang mở lâu vẫn
+// xem được ảnh (link ký của MinIO chỉ 15 phút, trang mở quá 15 phút là ảnh lỗi).
+export const FILE_LINK_PATH = '/tep/';
+const FILE_LINK_TTL_SECONDS = 12 * 60 * 60;
+
+function fileLinkSignature(key: string, expiresAt: number): Buffer {
+  const secret = process.env.AUTH_SECRET;
+  if (!secret) throw new Error('Thiếu AUTH_SECRET');
+  return createHmac('sha256', `seedgw-file-link:${secret}`).update(`${key}\n${expiresAt}`).digest();
+}
+
+export function fileLink(key: string, now = Date.now()): string {
+  const expiresAt = Math.floor(now / 1000) + FILE_LINK_TTL_SECONDS;
+  const signature = fileLinkSignature(key, expiresAt).toString('base64url');
+  const path = key.split('/').map(encodeURIComponent).join('/');
+  return `${FILE_LINK_PATH}${path}?han=${expiresAt}&ky=${signature}`;
+}
+
+/** Link còn hạn và đúng chữ ký do máy chủ này cấp. */
+export function verifyFileLink(
+  key: string,
+  expiresAt: string | null,
+  signature: string | null,
+  now = Date.now(),
+): boolean {
+  if (!expiresAt || !signature || !/^\d{1,12}$/.test(expiresAt)) return false;
+  const expires = Number(expiresAt);
+  if (expires * 1000 < now) return false;
+  const expected = fileLinkSignature(key, expires);
+  const given = Buffer.from(signature, 'base64url');
+  return given.length === expected.length && timingSafeEqual(given, expected);
 }
 
 /** Kiểm tra kho ảnh còn trả lời, dùng cho trang kiểm tra sức khoẻ. */

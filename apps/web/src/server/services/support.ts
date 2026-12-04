@@ -47,7 +47,7 @@ import type { ScopedDb } from '@seedgw/db/scoped-client';
 import { publishSupportChange } from '@/server/integrations/support-events';
 import {
   getObject,
-  presignGetUrl,
+  fileLink,
   putObject,
   SUPPORT_FILE_PREFIX,
 } from '@/server/integrations/object-storage';
@@ -525,7 +525,7 @@ function eventText(
   }
 }
 
-export type AttachmentLinkMode = 'presigned' | 'mobile';
+export type AttachmentLinkMode = 'web' | 'mobile';
 
 export async function readSupportDetail(
   actor: SupportActor,
@@ -600,7 +600,7 @@ export async function readSupportDetail(
         mimeType: file.mimeType,
         sizeBytes: file.sizeBytes,
         isImage: file.isImage,
-        url: links === 'presigned' ? presignGetUrl(file.storageKey) : null,
+        url: links === 'web' ? fileLink(file.storageKey) : null,
       })),
     })),
     events: events.map((event) => ({
@@ -654,9 +654,9 @@ export async function readSupportAttachment(
   });
   if (!file) throw new DomainError('NOT_FOUND', 'Không tìm thấy tệp');
   await findVisible(actor, scoped, file.message.request.code);
-  const body = await getObject(file.storageKey);
-  if (!body) throw new DomainError('NOT_FOUND', 'Tệp đã hết thời gian lưu');
-  return { body, mimeType: file.mimeType, fileName: file.fileName };
+  const stored = await getObject(file.storageKey);
+  if (!stored) throw new DomainError('NOT_FOUND', 'Tệp đã hết thời gian lưu');
+  return { body: stored.body, mimeType: file.mimeType, fileName: file.fileName };
 }
 
 // ---------- Ghi ----------

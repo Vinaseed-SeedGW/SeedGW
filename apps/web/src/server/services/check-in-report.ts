@@ -9,7 +9,7 @@ import {
 } from '@seedgw/contracts/check-ins';
 import { vietnamDayStart, vietnamNextDayStart } from '@seedgw/contracts/format';
 import { escapeLikePattern, normalizeSearchText } from '@seedgw/contracts/text';
-import { CHECK_IN_PHOTO_RETENTION_DAYS, presignGetUrl } from '@/server/integrations/object-storage';
+import { CHECK_IN_PHOTO_RETENTION_DAYS, fileLink } from '@/server/integrations/object-storage';
 
 export function checkInWhere(input: ExportCheckInsInput): Prisma.CheckInWhereInput {
   const search = input.q ? normalizeSearchText(input.q) : '';
@@ -96,7 +96,7 @@ export function toCheckInRow(record: CheckInRecord, now = Date.now()): CheckInRo
       const parsed = checkInFlag.safeParse(flag);
       return parsed.success ? [parsed.data] : [];
     }),
-    photoUrl: photoAlive && record.photoKey ? presignGetUrl(record.photoKey) : null,
+    photoUrl: photoAlive && record.photoKey ? fileLink(record.photoKey) : null,
   };
 }
 

@@ -101,7 +101,7 @@ export async function loadSupportDetailAction(raw: unknown): Promise<ActionResul
     const parsed = supportCodeInput.safeParse(raw);
     if (!parsed.success) return validationError(parsed.error);
     const scoped = await getScopedDb();
-    const detail = await readSupportDetail(user, scoped, parsed.data.code, 'presigned');
+    const detail = await readSupportDetail(user, scoped, parsed.data.code, 'web');
     await markSupportRead(user, scoped, parsed.data.code);
     return { ok: true, data: { ...detail, unread: false } };
   } catch (error) {

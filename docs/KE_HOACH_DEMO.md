@@ -120,7 +120,7 @@ Rà trong mã nguồn ngày 01/12/2026. Đây là cách hệ thống được th
 
 | Tính năng | Điều sẽ xảy ra khi bấm | Vì sao | Cách tránh |
 |---|---|---|---|
-| Ảnh check-in trên web | **Ảnh không hiện** nếu trang đã mở quá 15 phút | Link ảnh có chữ ký, hết hạn sau 15 phút để bảo vệ ảnh cá nhân (`presignGetUrl`) | Mở sẵn tab để đăng nhập, nhưng **tải lại trang (F5) ngay trước khi chiếu** Báo cáo check-in, Bản đồ, Hỗ trợ có tệp |
+| Ảnh check-in trên web | **Ảnh không hiện** nếu trang đã mở quá 12 giờ | Link ảnh có chữ ký, hết hạn sau 12 giờ, chỉ mở được khi đã đăng nhập (`fileLink`, từ 04/12; trước đó 15 phút) | Trang mở từ hôm trước thì tải lại (F5) trước khi chiếu |
 | Check-in khi mất mạng | **Ảnh không có dòng địa chỉ**, chỉ có giờ | Địa chỉ lấy qua mạng lúc chụp; mất mạng chỉ dùng lại địa chỉ vừa lấy nếu đứng cách chỗ cũ dưới 25 m. Máy chủ bù địa chỉ sau | Trước khi bật chế độ máy bay, mở màn chụp một lần lúc có mạng tại đúng chỗ đứng. Nói trước: "địa chỉ sẽ được máy chủ bổ sung" |
 | Đại lý gần tôi khi mất mạng | Báo "Chưa tìm được đại lý do mất mạng" | Danh sách đại lý gần lấy từ máy chủ | Phần check-in đại lý làm **lúc có mạng**; phần chế độ máy bay chỉ dùng **Điểm khác** |
 | Đề xuất đại lý mới lúc mất mạng | Ô địa chỉ trống, **bắt buộc nhập** địa chỉ và số điện thoại | Địa chỉ điền sẵn lấy từ địa chỉ lúc chụp (xem dòng trên); hai ô này bắt buộc | Chuẩn bị sẵn nội dung để gõ nhanh |
@@ -214,7 +214,7 @@ Gán 02/12 lúc 16:30, đứng tên ADMIN, có nhật ký thao tác. Trước kh
 - [ ] 5 dịch vụ `seedgw-postgres`, `seedgw-redis`, `seedgw-minio`, `seedgw-web`, `seedgw-worker` đều Running.
 - [ ] Trang Lỗi hệ thống không có lỗi mới trong ngày.
 - [ ] 3 cửa sổ trình duyệt đã đăng nhập đúng tài khoản, các tab của mục 4 đã mở và tải xong, không có cảnh báo chứng chỉ.
-- [ ] Ngay trước khi chiếu trang có ảnh: tải lại trang (link ảnh hết hạn sau 15 phút).
+- [ ] Trang có ảnh mở từ hôm trước thì tải lại trang (link ảnh hết hạn sau 12 giờ).
 - [ ] Nếu còn dùng đường hầm: máy chủ không khởi động lại từ D-2, đường hầm đang chạy; điện thoại mở tab Lịch sử khi có mạng thấy lượt trên máy chủ (không hiện báo mất mạng).
 - [ ] Tab Bản đồ hành trình hiện nền bản đồ.
 - [ ] Điện thoại: đã mở app 2 lần sau bản cập nhật gần nhất, đăng nhập KD001, pin trên 80%, vị trí bật, có 4G, đang chiếu lên màn hình.

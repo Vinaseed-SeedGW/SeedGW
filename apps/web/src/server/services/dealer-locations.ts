@@ -11,7 +11,7 @@ import {
 import { escapeLikePattern, normalizeSearchText } from '@seedgw/contracts/text';
 import { db } from '@seedgw/db/client';
 import { getScopedDb } from '@/server/auth/scoped-db';
-import { CHECK_IN_PHOTO_RETENTION_DAYS, presignGetUrl } from '@/server/integrations/object-storage';
+import { CHECK_IN_PHOTO_RETENTION_DAYS, fileLink } from '@/server/integrations/object-storage';
 import { DomainError } from './domain-error';
 import { userSearchWhere } from './user-search';
 import { notifyLocationReview } from './push-events';
@@ -52,7 +52,7 @@ function toRow(record: ProposalRecord, now: number): DealerLocationProposalRow {
     lng: record.lng,
     accuracyM: record.accuracyM,
     sameStreet: isSameStreet(address, record.dealer.address),
-    photoUrl: photoAlive && record.checkIn.photoKey ? presignGetUrl(record.checkIn.photoKey) : null,
+    photoUrl: photoAlive && record.checkIn.photoKey ? fileLink(record.checkIn.photoKey) : null,
     status: record.status,
     reviewedByName: record.reviewedBy?.fullName ?? null,
     reviewedAt: record.reviewedAt?.toISOString() ?? null,

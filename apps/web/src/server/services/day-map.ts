@@ -15,7 +15,7 @@ import {
 } from '@seedgw/contracts/track-distance';
 import { trackFilterOf, trackingSettingsFrom } from '@seedgw/contracts/tracking-settings';
 import { getScopedDb } from '@/server/auth/scoped-db';
-import { CHECK_IN_PHOTO_RETENTION_DAYS, presignGetUrl } from '@/server/integrations/object-storage';
+import { CHECK_IN_PHOTO_RETENTION_DAYS, fileLink } from '@/server/integrations/object-storage';
 import { readSystemSettings } from './settings';
 
 const DAY_MS = 86_400_000;
@@ -162,7 +162,7 @@ export async function readDayMap(
       row.dealer && row.dealer.lat !== null && row.dealer.lng !== null
         ? { name: row.dealer.name, lat: row.dealer.lat, lng: row.dealer.lng }
         : null,
-    photoUrl: photoAlive && row.photoKey ? presignGetUrl(row.photoKey) : null,
+    photoUrl: photoAlive && row.photoKey ? fileLink(row.photoKey) : null,
   }));
 
   return {

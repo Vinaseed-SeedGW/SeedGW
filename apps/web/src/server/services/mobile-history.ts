@@ -93,7 +93,7 @@ export async function readMyCheckInPhoto(user: MobileUser, clientId: string): Pr
   if (Date.now() - row.capturedAt.getTime() >= PHOTO_RETENTION_MS) {
     throw new DomainError('NOT_FOUND', 'Ảnh đã hết thời gian lưu 45 ngày');
   }
-  const bytes = await getObject(row.photoKey);
-  if (!bytes) throw new DomainError('NOT_FOUND', 'Ảnh đã hết thời gian lưu 45 ngày');
-  return bytes;
+  const file = await getObject(row.photoKey);
+  if (!file) throw new DomainError('NOT_FOUND', 'Ảnh đã hết thời gian lưu 45 ngày');
+  return file.body;
 }

@@ -36,7 +36,7 @@ import { db } from '@seedgw/db/client';
 import { getOrgUnitAncestorIds } from '@seedgw/db/org-units';
 import type { MobileUser } from '@/server/auth/mobile';
 import { getAssignableOrgUnitIds, getScopedDb } from '@/server/auth/scoped-db';
-import { CHECK_IN_PHOTO_RETENTION_DAYS, presignGetUrl } from '@/server/integrations/object-storage';
+import { CHECK_IN_PHOTO_RETENTION_DAYS, fileLink } from '@/server/integrations/object-storage';
 import { DomainError } from './domain-error';
 import { loadApprovalChain } from './approvals';
 import { notifyDealerProposalPending, notifyDealerProposalReview } from './push-events';
@@ -141,7 +141,7 @@ function toRow(
     provinceName: asProvince(record.provinceName),
     wardName: record.wardName,
     accuracyM: checkIn?.accuracyM ?? null,
-    photoUrl: photoKey ? presignGetUrl(photoKey) : null,
+    photoUrl: photoKey ? fileLink(photoKey) : null,
     status: record.status,
     reviewedByName: record.reviewedBy?.fullName ?? null,
     reviewedAt: record.reviewedAt?.toISOString() ?? null,
