@@ -21,6 +21,7 @@ import { db } from '@seedgw/db/client';
 import { getOrgUnitTreeIds } from '@seedgw/db/org-units';
 import type { ScopedDb } from '@seedgw/db/scoped-client';
 import { getAssignableOrgUnitIds, getScopedDb } from '@/server/auth/scoped-db';
+import { routeCompletionByUser } from './route-completion';
 import { readProvinceFilter, type ProvinceFilter } from './regions';
 
 // Báo cáo Kinh doanh (K5). Mọi truy vấn qua client có phạm vi dữ liệu của người xem; lọc đơn vị gồm đơn vị con.
@@ -212,6 +213,8 @@ async function staffReport(ctx: Context): Promise<StaffReportRow[]> {
           where: { userId: { in: ids }, approvedRevision: { not: null } },
           select: {
             userId: true,
+            kind: true,
+            periodStart: true,
             approvedRevision: true,
             stops: {
               where: {
@@ -232,16 +235,14 @@ async function staffReport(ctx: Context): Promise<StaffReportRow[]> {
     assignedVisited.map((row) => [row.assignedUserId, row._count._all]),
   );
 
-  // Tuyến: điểm trong bản đã duyệt tới hôm nay, có check-in đúng đại lý đúng ngày.
-  const planned = plans.flatMap((plan) =>
-    plan.stops
-      .filter((stop) => stop.revision === plan.approvedRevision)
-      .map((stop) => ({ userId: plan.userId, key: `${plan.userId}|${stop.dealerId}|${stop.day}` })),
+  // Tuyến: điểm trong bản đã duyệt tới hôm nay, ghé đúng ngày hoặc ghé bù khi đại lý được dồn sang ngày sau.
+  const owners = plans.filter((plan) =>
+    plan.stops.some((stop) => stop.revision === plan.approvedRevision),
   );
-  if (planned.length > 0) {
+  if (owners.length > 0) {
     const done = await ctx.scoped.checkIn.findMany({
       where: {
-        userId: { in: [...new Set(planned.map((stop) => stop.userId))] },
+        userId: { in: [...new Set(owners.map((plan) => plan.userId))] },
         dealerId: { not: null },
         capturedAt: { gte: vietnamDayStart(ctx.input.from), lt: vietnamNextDayStart(end) },
       },
@@ -250,14 +251,7 @@ async function staffReport(ctx: Context): Promise<StaffReportRow[]> {
     for (const row of done)
       visitedKeys.add(`${row.userId}|${row.dealerId}|${vnDay(row.capturedAt)}`);
   }
-  const routePlanned = new Map<string, number>();
-  const routeVisited = new Map<string, number>();
-  for (const stop of planned) {
-    routePlanned.set(stop.userId, (routePlanned.get(stop.userId) ?? 0) + 1);
-    if (visitedKeys.has(stop.key)) {
-      routeVisited.set(stop.userId, (routeVisited.get(stop.userId) ?? 0) + 1);
-    }
-  }
+  const routes = routeCompletionByUser(owners, visitedKeys, ctx.input.from, end);
 
   return members.map((member) => ({
     code: member.employeeCode,
@@ -269,8 +263,8 @@ async function staffReport(ctx: Context): Promise<StaffReportRow[]> {
     assignedVisited: assignedVisitedMap.get(member.id) ?? 0,
     km: round3(km.get(member.id) ?? 0),
     target: targets ? sumTargets([...(targets.get(member.id)?.values() ?? [])]) : null,
-    routePlanned: routePlanned.get(member.id) ?? 0,
-    routeVisited: routeVisited.get(member.id) ?? 0,
+    routePlanned: routes.get(member.id)?.planned ?? 0,
+    routeVisited: routes.get(member.id)?.visited ?? 0,
   }));
 }
 

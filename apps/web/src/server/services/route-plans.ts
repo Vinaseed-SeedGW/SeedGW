@@ -5,10 +5,12 @@ import { auditChanges, type AuditChanges } from '@seedgw/contracts/audit';
 import { vietnamDayStart, vietnamNextDayStart, vietnamToday } from '@seedgw/contracts/format';
 import {
   addDays,
+  carryOverRouteDays,
   editableRoutePeriods,
   formatRouteDay,
   formatRoutePeriod,
   mondayOf,
+  routeCompletionOf,
   routeDeadline,
   routePeriodDays,
   ROUTE_KIND_LABEL,
@@ -34,6 +36,7 @@ import { applyApproved, isUniqueViolation, isWithdrawable, submitApproval } from
 import { DomainError } from './domain-error';
 import { notifyApprovalChange } from './push-events';
 import { readSystemSettings } from './settings';
+import { userSearchWhere } from './user-search';
 
 // Kỳ đã qua hiện thêm 4 tuyến gần nhất để xem lại.
 const PAST_PLANS_SHOWN = 4;
@@ -252,7 +255,10 @@ async function visitedKeys(
   const owners = new Map(plans.map((plan) => [plan.id, plan.userId]));
   const daysSorted = stops.map((stop) => stop.day).sort();
   const first = daysSorted[0] ?? vietnamToday();
-  const last = daysSorted[daysSorted.length - 1] ?? first;
+  // Đại lý chưa ghé được dồn tới hết kỳ, nên đọc check-in tới ngày cuối của kỳ dài nhất.
+  const last = plans
+    .map((plan) => routePeriodDays(plan.kind, plan.periodStart).at(-1) ?? plan.periodStart)
+    .reduce((max, day) => (day > max ? day : max), daysSorted[daysSorted.length - 1] ?? first);
   const rows = await db.checkIn.findMany({
     where: {
       userId: { in: [...new Set(owners.values())] },
@@ -297,16 +303,9 @@ async function loadStops(plans: readonly PlanRecord[]): Promise<StopRecord[]> {
   });
 }
 
-function dayViews(
-  plan: PlanRecord,
-  revision: number,
-  stops: readonly StopRecord[],
-  visited: ReadonlySet<string>,
-): RouteDayView[] {
-  return routePeriodDays(plan.kind, plan.periodStart).map((day) => ({
-    day,
-    label: formatRouteDay(day),
-    stops: stops
+function stopsOfDay(plan: PlanRecord, revision: number, stops: readonly StopRecord[]) {
+  return (day: string) =>
+    stops
       .filter((stop) => stop.planId === plan.id && stop.revision === revision && stop.day === day)
       .map((stop) => ({
         dealerId: stop.dealer.id,
@@ -315,21 +314,44 @@ function dayViews(
         address: stop.dealer.address,
         lat: stop.dealer.lat,
         lng: stop.dealer.lng,
-        visited: visited.has(`${plan.userId}|${stop.dealer.id}|${day}`),
-      })),
+      }));
+}
+
+/** Tuyến đúng như đã đăng ký: dùng cho bản đề nghị và màn duyệt. */
+function proposedDayViews(
+  plan: PlanRecord,
+  revision: number,
+  stops: readonly StopRecord[],
+  visited: ReadonlySet<string>,
+): RouteDayView[] {
+  const stopsOf = stopsOfDay(plan, revision, stops);
+  return routePeriodDays(plan.kind, plan.periodStart).map((day) => ({
+    day,
+    label: formatRouteDay(day),
+    stops: stopsOf(day).map((stop) => ({
+      ...stop,
+      visited: visited.has(`${plan.userId}|${stop.dealerId}|${day}`),
+      carriedFrom: null,
+    })),
   }));
 }
 
+/** Tuyến đã duyệt khi đi: đại lý chưa ghé dồn sang ngày sau trong kỳ. */
+function approvedDayViews(
+  plan: PlanRecord,
+  revision: number,
+  stops: readonly StopRecord[],
+  visited: ReadonlySet<string>,
+): RouteDayView[] {
+  return carryOverRouteDays(
+    routePeriodDays(plan.kind, plan.periodStart),
+    stopsOfDay(plan, revision, stops),
+    (dealerId, day) => visited.has(`${plan.userId}|${dealerId}|${day}`),
+  ).map(({ day, stops: dayStops }) => ({ day, label: formatRouteDay(day), stops: dayStops }));
+}
+
 function completionOf(days: readonly RouteDayView[] | null, today: string): RouteCompletion | null {
-  if (!days) return null;
-  let planned = 0;
-  let visited = 0;
-  for (const day of days) {
-    if (day.day > today) continue;
-    planned += day.stops.length;
-    visited += day.stops.filter((stop) => stop.visited).length;
-  }
-  return { planned, visited };
+  return days ? routeCompletionOf(days, today) : null;
 }
 
 async function requestsFor(planIds: readonly string[]) {
@@ -366,14 +388,16 @@ async function buildViews(
   for (const plan of plans) {
     const request = requests.get(plan.id);
     const approved =
-      plan.approvedRevision !== null ? dayViews(plan, plan.approvedRevision, stops, visited) : null;
+      plan.approvedRevision !== null
+        ? approvedDayViews(plan, plan.approvedRevision, stops, visited)
+        : null;
     views.set(plan.id, {
       id: plan.id,
       kind: plan.kind,
       periodStart: plan.periodStart,
       periodLabel: formatRoutePeriod(plan.kind, plan.periodStart),
       note: plan.note,
-      proposed: dayViews(plan, plan.currentRevision, stops, visited),
+      proposed: proposedDayViews(plan, plan.currentRevision, stops, visited),
       approved,
       approvedAt: plan.approvedAt?.toISOString() ?? null,
       approvalCode: request?.code ?? null,
@@ -483,14 +507,7 @@ export async function listScopeRoutes(
     ],
     ...(q
       ? {
-          AND: [
-            {
-              OR: [
-                { user: { fullName: { contains: q, mode: 'insensitive' } } },
-                { user: { employeeCode: { contains: q, mode: 'insensitive' } } },
-              ],
-            },
-          ],
+          AND: [{ user: userSearchWhere(q) }],
         }
       : {}),
   };

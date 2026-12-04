@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  carryOverRouteDays,
   editableRoutePeriods,
   formatRoutePeriod,
   mapsDirectionLinks,
   mondayOf,
+  routeCompletionOf,
   routeDeadline,
   routePeriodDays,
   sortByNearest,
@@ -131,5 +133,56 @@ describe('maps helpers', () => {
       'far',
       'none',
     ]);
+  });
+});
+
+describe('carry over unvisited dealers', () => {
+  const week = routePeriodDays('WEEKLY', '2026-11-30');
+  const DEALER_C = '33333333-3333-4333-8333-333333333333';
+  const own: Record<string, { dealerId: string }[]> = {
+    '2026-11-30': [{ dealerId: DEALER_A }, { dealerId: DEALER_B }, { dealerId: DEALER_C }],
+  };
+  // Thứ Ba ghé A và B, C không ai ghé tới hết tuần.
+  const visits = new Set([`${DEALER_A}|2026-12-01`, `${DEALER_B}|2026-12-01`]);
+  const days = carryOverRouteDays(
+    week,
+    (day) => own[day] ?? [],
+    (dealerId, day) => visits.has(`${dealerId}|${day}`),
+  );
+  const ids = (day: string) => days.find((item) => item.day === day)?.stops.map((s) => s.dealerId);
+
+  it('moves every unvisited dealer to the next day', () => {
+    expect(ids('2026-11-30')).toEqual([DEALER_A, DEALER_B, DEALER_C]);
+    expect(ids('2026-12-01')).toEqual([DEALER_A, DEALER_B, DEALER_C]);
+    expect(days[1]?.stops.every((stop) => stop.carriedFrom === '2026-11-30')).toBe(true);
+    expect(days[1]?.stops.map((stop) => stop.visited)).toEqual([true, true, false]);
+  });
+
+  it('keeps only the remaining dealer until the end of the week', () => {
+    for (const day of ['2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05']) {
+      expect(ids(day)).toEqual([DEALER_C]);
+    }
+  });
+
+  it('merges a carried dealer into the day it is planned again', () => {
+    const merged = carryOverRouteDays(
+      week.slice(0, 3),
+      (day) =>
+        day === '2026-11-30'
+          ? [{ dealerId: DEALER_A }]
+          : day === '2026-12-02'
+            ? [{ dealerId: DEALER_A }]
+            : [],
+      () => false,
+    );
+    expect(merged[1]?.stops).toEqual([
+      { dealerId: DEALER_A, carriedFrom: '2026-11-30', visited: false },
+    ]);
+    expect(merged[2]?.stops).toEqual([{ dealerId: DEALER_A, carriedFrom: null, visited: false }]);
+  });
+
+  it('counts a stop once and visited when caught up on a later day', () => {
+    expect(routeCompletionOf(days, '2026-12-04')).toEqual({ planned: 3, visited: 2 });
+    expect(routeCompletionOf(days, '2026-11-30')).toEqual({ planned: 3, visited: 0 });
   });
 });

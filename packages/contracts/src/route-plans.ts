@@ -162,8 +162,64 @@ export const routeStopView = z.object({
   lat: z.number().nullable(),
   lng: z.number().nullable(),
   visited: z.boolean(),
+  /** Ngày đại lý được xếp ban đầu khi đây là điểm chưa ghé dồn sang; null là điểm của chính ngày này. */
+  carriedFrom: isoDay.nullable(),
 });
 export type RouteStopView = z.infer<typeof routeStopView>;
+
+/**
+ * Đại lý chưa ghé được dồn sang các ngày sau trong cùng kỳ tuyến (04/12/2026): hiện sau các điểm của ngày
+ * đó, tới khi có check-in tại đại lý, tới ngày đại lý lại có trong tuyến (gộp vào điểm của ngày đó), hoặc
+ * hết kỳ. Tuyến ngày chỉ có một ngày nên không có gì để dồn.
+ */
+export function carryOverRouteDays<S extends { dealerId: string }>(
+  days: readonly string[],
+  stopsOf: (day: string) => readonly S[],
+  isVisited: (dealerId: string, day: string) => boolean,
+): Array<{ day: string; stops: Array<S & { visited: boolean; carriedFrom: string | null }> }> {
+  let pending: Array<{ stop: S; from: string }> = [];
+  return days.map((day) => {
+    const own = stopsOf(day);
+    const ownIds = new Set(own.map((stop) => stop.dealerId));
+    const items = [
+      ...own.map((stop) => ({ stop, from: day, carriedFrom: null })),
+      ...pending
+        .filter((item) => !ownIds.has(item.stop.dealerId))
+        .map((item) => ({ ...item, carriedFrom: item.from })),
+    ].map((item) => ({ ...item, visited: isVisited(item.stop.dealerId, day) }));
+    pending = items.filter((item) => !item.visited).map(({ stop, from }) => ({ stop, from }));
+    return {
+      day,
+      stops: items.map(({ stop, carriedFrom, visited }) => ({ ...stop, carriedFrom, visited })),
+    };
+  });
+}
+
+/**
+ * Tỉ lệ hoàn thành tuyến từ các ngày đã dồn: mỗi điểm xếp trong khoảng `from` tới `upTo` tính một lần,
+ * là đã ghé khi đại lý được ghé đúng ngày đó hoặc ở ngày sau trong lúc còn được dồn, không quá `upTo`.
+ */
+export function routeCompletionOf(
+  days: ReadonlyArray<{
+    day: string;
+    stops: ReadonlyArray<{ dealerId: string; visited: boolean; carriedFrom: string | null }>;
+  }>,
+  upTo: string,
+  from = '',
+): RouteCompletion {
+  const done = new Set<string>();
+  let planned = 0;
+  for (const { day, stops } of days) {
+    if (day > upTo) continue;
+    for (const stop of stops) {
+      const origin = stop.carriedFrom ?? day;
+      if (origin < from) continue;
+      if (stop.carriedFrom === null) planned += 1;
+      if (stop.visited) done.add(`${stop.dealerId}|${origin}`);
+    }
+  }
+  return { planned, visited: done.size };
+}
 
 export const routeDayView = z.object({
   day: isoDay,

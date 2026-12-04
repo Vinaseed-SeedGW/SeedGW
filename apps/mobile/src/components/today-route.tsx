@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 import {
+  formatRouteDay,
   mapsDirectionLinks,
   type MyRoutesResult,
   type RouteStopView,
@@ -92,6 +93,11 @@ export function TodayRouteSection({
                     {stop.dealerName}
                     {isVisited ? <Text style={styles.visited}> Đã ghé</Text> : null}
                   </Text>
+                  {stop.carriedFrom ? (
+                    <Text style={styles.carried}>
+                      Chưa ghé từ {formatRouteDay(stop.carriedFrom)}
+                    </Text>
+                  ) : null}
                   <Text style={styles.muted} numberOfLines={2}>
                     {stop.address}
                     {stop.lat === null ? ', chưa có toạ độ' : ''}
@@ -165,5 +171,6 @@ const styles = StyleSheet.create({
   name: { fontSize: 15, fontWeight: FONT.bold, color: COLORS.text },
   visited: { fontSize: 13, color: COLORS.brand, fontWeight: FONT.bold },
   muted: { fontSize: 14, color: COLORS.textMuted },
+  carried: { fontSize: 13, color: COLORS.textMuted },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm },
 });

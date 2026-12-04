@@ -11,6 +11,7 @@ import {
   type MyRoutePeriod,
   type RouteDealerOption,
 } from '@seedgw/contracts/route-plans';
+import { vietnamToday } from '@seedgw/contracts/format';
 import { useToast } from '@seedgw/ui/toast';
 import { searchRouteDealersAction, submitRoutePlanAction } from '@/server/actions/route-plans';
 
@@ -66,7 +67,8 @@ export function RouteEditor({ period, ownerId, backHref }: Props) {
   const router = useRouter();
   const { actions: toast } = useToast();
   const [days, setDays] = useState(() => initialDays(period));
-  const [day, setDay] = useState(period.days[0] ?? period.periodStart);
+  // Chọn sẵn hôm nay hoặc ngày tới gần nhất, không chọn sẵn ngày đã qua trong tuần đang đi.
+  const [day, setDay] = useState(() => firstOpenDay(period.days, period.periodStart));
   const [note, setNote] = useState(period.plan?.note ?? '');
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<RouteDealerOption[]>([]);
@@ -325,4 +327,9 @@ export function RouteEditor({ period, ownerId, backHref }: Props) {
       </section>
     </div>
   );
+}
+
+function firstOpenDay(days: readonly string[], fallback: string): string {
+  const today = vietnamToday();
+  return days.find((day) => day >= today) ?? days[0] ?? fallback;
 }

@@ -1,6 +1,7 @@
 import { formatNumber } from '@seedgw/contracts/format';
 import {
   countStops,
+  formatRouteDay,
   mapsDirectionLinks,
   type RouteCompletion,
   type RouteDayView,
@@ -19,7 +20,7 @@ export function CompletionText({ completion }: { completion: RouteCompletion | n
   );
 }
 
-/** Các ngày trong tuyến, điểm theo đúng thứ tự, nhãn Đã ghé lấy từ check-in của chủ tuyến. */
+/** Các ngày trong tuyến, điểm theo đúng thứ tự, nhãn Đã ghé lấy từ check-in của chủ tuyến; điểm chưa ghé ngày trước được dồn xuống cuối ngày sau. */
 export function RouteDays({ days }: { days: readonly RouteDayView[] }) {
   if (countStops(days) === 0) return <p className="mt-2 text-text-muted">Chưa có điểm nào.</p>;
   return (
@@ -47,6 +48,11 @@ export function RouteDays({ days }: { days: readonly RouteDayView[] }) {
                       <span className="font-bold">{stop.dealerName}</span>
                       {stop.dealerCode ? (
                         <span className="text-sm text-text-muted"> ({stop.dealerCode})</span>
+                      ) : null}
+                      {stop.carriedFrom ? (
+                        <span className="ml-1 rounded-sm bg-warning-soft px-1.5 text-sm">
+                          Chưa ghé từ {formatRouteDay(stop.carriedFrom)}
+                        </span>
                       ) : null}
                       {stop.visited ? (
                         <span className="ml-1 rounded-sm bg-brand-soft px-1.5 text-sm text-brand">

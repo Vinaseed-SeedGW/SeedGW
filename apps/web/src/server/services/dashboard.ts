@@ -31,6 +31,7 @@ import {
   readProvinceFilter,
   type ProvinceFilter,
 } from './regions';
+import { routeCompletionByUser } from './route-completion';
 import { readSystemSettings } from './settings';
 
 const DAY_MS = 86_400_000;
@@ -771,6 +772,8 @@ async function readRouteCompletion(
     },
     select: {
       userId: true,
+      kind: true,
+      periodStart: true,
       approvedRevision: true,
       stops: {
         where: {
@@ -781,15 +784,13 @@ async function readRouteCompletion(
       },
     },
   });
-  const planned = plans.flatMap((plan) =>
-    plan.stops
-      .filter((stop) => stop.revision === plan.approvedRevision)
-      .map((stop) => ({ userId: plan.userId, day: stop.day, dealerId: stop.dealerId })),
+  const owners = plans.filter((plan) =>
+    plan.stops.some((stop) => stop.revision === plan.approvedRevision),
   );
-  if (planned.length === 0) return { planned: 0, visited: 0 };
+  if (owners.length === 0) return { planned: 0, visited: 0 };
   const checkIns = await scoped.checkIn.findMany({
     where: {
-      userId: { in: [...new Set(planned.map((stop) => stop.userId))] },
+      userId: { in: [...new Set(owners.map((plan) => plan.userId))] },
       dealerId: { not: null },
       capturedAt: { gte: vietnamDayStart(input.from), lt: vietnamNextDayStart(end) },
     },
@@ -798,10 +799,13 @@ async function readRouteCompletion(
   const done = new Set(
     checkIns.map((row) => `${row.userId}|${row.dealerId}|${vnDay(row.capturedAt)}`),
   );
-  const visited = planned.filter((stop) =>
-    done.has(`${stop.userId}|${stop.dealerId}|${stop.day}`),
-  ).length;
-  return { planned: planned.length, visited };
+  let planned = 0;
+  let visited = 0;
+  for (const completion of routeCompletionByUser(owners, done, input.from, end).values()) {
+    planned += completion.planned;
+    visited += completion.visited;
+  }
+  return { planned, visited };
 }
 
 function shiftIso(date: string, days: number): string {
