@@ -40,6 +40,7 @@ import { CHECK_IN_PHOTO_RETENTION_DAYS, presignGetUrl } from '@/server/integrati
 import { DomainError } from './domain-error';
 import { loadApprovalChain } from './approvals';
 import { notifyDealerProposalPending, notifyDealerProposalReview } from './push-events';
+import { userSearchWhere } from './user-search';
 
 // Đề xuất đại lý mới (M10). 25/11/2026: Quản lý trực tiếp hoặc Lãnh đạo đơn vị duyệt một bước; Quản trị đơn vị
 // chỉ xem, Quản trị hệ thống duyệt thay; người có quyền duyệt tự đề xuất thì tạo luôn.
@@ -306,6 +307,7 @@ export async function listScopedProposals(
             { name: { contains: search, mode: 'insensitive' } },
             { phone: { contains: search } },
             { address: { contains: search, mode: 'insensitive' } },
+            { proposedBy: userSearchWhere(input.q ?? '') },
           ],
         }
       : {}),

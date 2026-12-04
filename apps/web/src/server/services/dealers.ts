@@ -22,6 +22,7 @@ import { getAssignableOrgUnitIds, getScopedDb } from '@/server/auth/scoped-db';
 import { DomainError } from './domain-error';
 import { listProvinceRegions, readUnitAreas } from './regions';
 import { readSystemSettings } from './settings';
+import { userSearchWhere } from './user-search';
 
 /** Mốc quá hạn chưa ghé lại theo cấp đại lý, đọc từ Tham số (K0). */
 export async function loadVisitCutoffs(now = new Date()): Promise<VisitCutoffs> {
@@ -53,7 +54,18 @@ export function dealerWhere(filter: DealerFilter, cutoffs: VisitCutoffs): Prisma
   const search = filter.q ? normalizeSearchText(filter.q) : '';
   return {
     ...visitWhere(filter.visit, cutoffs),
-    ...(search ? { searchText: { contains: escapeLikePattern(search) } } : {}),
+    ...(search
+      ? {
+          AND: [
+            {
+              OR: [
+                { searchText: { contains: escapeLikePattern(search) } },
+                { assignedUser: userSearchWhere(search) },
+              ],
+            },
+          ],
+        }
+      : {}),
     ...(filter.level ? { level: filter.level } : {}),
     ...(filter.status ? { status: filter.status } : {}),
     ...(filter.orgUnitId === DEALER_ORG_UNIT_NONE

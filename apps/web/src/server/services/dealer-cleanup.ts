@@ -69,7 +69,7 @@ export async function listBadPhones(
       (!input.kind || row.kind === input.kind) &&
       (!q ||
         normalizeSearchText(
-          `${row.name} ${row.code ?? ''} ${row.legacyCode ?? ''} ${row.phoneRaw ?? ''}`,
+          `${row.name} ${row.code ?? ''} ${row.legacyCode ?? ''} ${row.phoneRaw ?? ''} ${row.assignedUser?.fullName ?? ''}`,
         ).includes(q)),
   );
   const start = (input.page - 1) * input.pageSize;

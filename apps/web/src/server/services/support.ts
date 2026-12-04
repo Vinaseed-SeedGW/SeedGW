@@ -53,6 +53,7 @@ import {
 } from '@/server/integrations/object-storage';
 import { DomainError } from './domain-error';
 import { notifySupportReply, notifySupportStatus } from './push-events';
+import { userSearchWhere } from './user-search';
 
 // Hỗ trợ (T1, T2, T5): yêu cầu CBNV gửi quản trị. Dùng chung cho web (Server Action) và app (API).
 
@@ -378,8 +379,7 @@ function inboxWhere(
             OR: [
               { code: { contains: q.toUpperCase() } },
               { title: { contains: q, mode: 'insensitive' } },
-              { requester: { fullName: { contains: q, mode: 'insensitive' } } },
-              { requester: { employeeCode: { contains: q.toUpperCase() } } },
+              { requester: userSearchWhere(q) },
             ],
           }
         : {},

@@ -2,7 +2,8 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import Link from 'next/link';
-import { useRef, useState, useTransition } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { useRef, useState, useTransition, type ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 import type { z } from 'zod';
 import { formatNumber } from '@seedgw/contracts/format';
@@ -13,6 +14,7 @@ import {
   type AssignmentsResult,
   type TargetImportResult,
 } from '@seedgw/contracts/target-assignments';
+import { normalizeSearchText } from '@seedgw/contracts/text';
 import { ConfirmDialog } from '@seedgw/ui/confirm-dialog';
 import { DataTable, type ColumnDef } from '@seedgw/ui/data-table';
 import { downloadFile } from '@seedgw/ui/download-file';
@@ -348,8 +350,10 @@ function Section({
   editable,
   onEdit,
   emptyMessage,
+  toolbar,
 }: {
   title: string;
+  toolbar?: ReactNode;
   rows: AssignmentRow[];
   editable: boolean;
   onEdit: (editing: Editing) => void;
@@ -366,6 +370,7 @@ function Section({
         page={1}
         pageSize={Math.max(rows.length, 1)}
       >
+        {toolbar}
         <DataTable.Body emptyMessage={emptyMessage} />
       </DataTable.Root>
     </section>
@@ -383,6 +388,10 @@ export function TargetAssignments({
 }) {
   const [editing, setEditing] = useState<Editing | null>(null);
   const close = () => setEditing(null);
+  const search = normalizeSearchText(useSearchParams().get('q') ?? '');
+  const users = search
+    ? data.users.filter((row) => normalizeSearchText(`${row.code} ${row.name}`).includes(search))
+    : data.users;
   return (
     <>
       <nav aria-label="Tháng" className="mt-4 flex flex-wrap gap-2">
@@ -412,10 +421,17 @@ export function TargetAssignments({
       />
       <Section
         title="Nhân viên"
-        rows={data.users}
+        rows={users}
         editable={editable}
         onEdit={setEditing}
-        emptyMessage="Không có nhân viên nào trong phạm vi."
+        emptyMessage={
+          search ? 'Không có nhân viên nào khớp.' : 'Không có nhân viên nào trong phạm vi.'
+        }
+        toolbar={
+          <DataTable.Toolbar>
+            <DataTable.Search placeholder="Tìm tên hoặc mã nhân viên" />
+          </DataTable.Toolbar>
+        }
       />
       {editing?.kind === 'assign' ? (
         <AssignSheet month={data.month} row={editing.row} onClose={close} />

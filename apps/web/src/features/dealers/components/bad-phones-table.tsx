@@ -170,7 +170,7 @@ export function BadPhonesTable({
       pageSize={data.pageSize}
     >
       <DataTable.Toolbar>
-        <DataTable.Search placeholder="Tìm tên, mã đại lý hoặc số đang ghi" />
+        <DataTable.Search placeholder="Tìm đại lý, số đang ghi, người phụ trách" />
         {kind === 'JUNK' ? <ClearJunk count={data.counts.JUNK ?? 0} /> : null}
       </DataTable.Toolbar>
       <DataTable.Body emptyMessage="Không còn số điện thoại sai dạng trong nhóm này." />

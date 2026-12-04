@@ -364,7 +364,7 @@ export function DealerProposalsInScopeTable({
       emptyMessage={emptyMessage}
       toolbar={
         <DataTable.Toolbar>
-          <DataTable.Search placeholder="Tìm theo tên, số điện thoại, địa chỉ" />
+          <DataTable.Search placeholder="Tìm tên, số điện thoại, địa chỉ, nhân viên" />
           <DataTable.Filters>
             <DataTable.SelectFilter
               param="trang-thai"

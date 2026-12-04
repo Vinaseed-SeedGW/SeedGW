@@ -8,10 +8,12 @@ import {
   type ListDealerLocationProposalsResult,
   type ReviewDealerLocationInput,
 } from '@seedgw/contracts/dealer-locations';
+import { escapeLikePattern, normalizeSearchText } from '@seedgw/contracts/text';
 import { db } from '@seedgw/db/client';
 import { getScopedDb } from '@/server/auth/scoped-db';
 import { CHECK_IN_PHOTO_RETENTION_DAYS, presignGetUrl } from '@/server/integrations/object-storage';
 import { DomainError } from './domain-error';
+import { userSearchWhere } from './user-search';
 import { notifyLocationReview } from './push-events';
 
 const PROPOSAL_SELECT = {
@@ -62,8 +64,18 @@ export async function listProposals(
   input: ListDealerLocationProposalsInput,
 ): Promise<ListDealerLocationProposalsResult> {
   const scoped = await getScopedDb();
-  const where: Prisma.DealerLocationProposalWhereInput =
-    input.tab === 'cho-duyet' ? { status: 'PENDING' } : { status: { not: 'PENDING' } };
+  const search = input.q ? normalizeSearchText(input.q) : '';
+  const where: Prisma.DealerLocationProposalWhereInput = {
+    ...(input.tab === 'cho-duyet' ? { status: 'PENDING' } : { status: { not: 'PENDING' } }),
+    ...(search
+      ? {
+          OR: [
+            { dealer: { searchText: { contains: escapeLikePattern(search) } } },
+            { proposedBy: userSearchWhere(search) },
+          ],
+        }
+      : {}),
+  };
   const [rows, total] = await Promise.all([
     scoped.dealerLocationProposal.findMany({
       where,

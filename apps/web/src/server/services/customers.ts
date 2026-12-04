@@ -16,6 +16,7 @@ import { db } from '@seedgw/db/client';
 import type { CurrentUser } from '@/server/auth/current-user';
 import { getScopedDb } from '@/server/auth/scoped-db';
 import { DomainError } from '@/server/services/domain-error';
+import { userSearchWhere } from './user-search';
 
 const CUSTOMER_SEQUENCE_KEY = 'customer';
 
@@ -24,7 +25,14 @@ export function buildCustomerWhere(
 ): Prisma.CustomerWhereInput {
   const search = input.q ? normalizeSearchText(input.q) : '';
   return {
-    ...(search ? { searchText: { contains: escapeLikePattern(search) } } : {}),
+    ...(search
+      ? {
+          OR: [
+            { searchText: { contains: escapeLikePattern(search) } },
+            { assignedUser: userSearchWhere(search) },
+          ],
+        }
+      : {}),
     ...(input.kind ? { kind: input.kind } : {}),
     ...(input.status ? { status: input.status } : {}),
     ...(input.province ? { provinceName: input.province } : {}),

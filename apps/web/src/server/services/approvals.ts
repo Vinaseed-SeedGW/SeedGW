@@ -22,6 +22,7 @@ import { getOrgUnitTreeIds } from '@seedgw/db/org-units';
 import type { ScopedDb } from '@seedgw/db/scoped-client';
 import { DomainError } from './domain-error';
 import { notifyApprovalChange } from './push-events';
+import { userSearchWhere } from './user-search';
 
 type Tx = Prisma.TransactionClient;
 
@@ -710,11 +711,7 @@ async function filterWhere(input: ListApprovalsInput): Promise<Prisma.ApprovalRe
     ...(input.lateOnly ? { isLate: true } : {}),
     ...(q
       ? {
-          OR: [
-            { code: { contains: q, mode: 'insensitive' } },
-            { submittedBy: { fullName: { contains: q, mode: 'insensitive' } } },
-            { submittedBy: { employeeCode: { contains: q, mode: 'insensitive' } } },
-          ],
+          OR: [{ code: { contains: q, mode: 'insensitive' } }, { submittedBy: userSearchWhere(q) }],
         }
       : {}),
   };

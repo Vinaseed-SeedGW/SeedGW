@@ -191,7 +191,7 @@ export function DealersTable({
       pageSize={data.pageSize}
     >
       <DataTable.Toolbar>
-        <DataTable.Search placeholder="Tìm mã, tên, số điện thoại, mã số thuế" />
+        <DataTable.Search placeholder="Tìm mã, tên, điện thoại, mã số thuế, nhân viên" />
         <DataTable.Filters>
           <DataTable.SelectFilter
             param="cap"

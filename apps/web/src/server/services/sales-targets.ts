@@ -27,6 +27,7 @@ import { db } from '@seedgw/db/client';
 import type { ScopedDb } from '@seedgw/db/scoped-client';
 import { applyApproved, isUniqueViolation, isWithdrawable, submitApproval } from './approvals';
 import { DomainError } from './domain-error';
+import { userSearchWhere } from './user-search';
 
 // Tháng đã qua hiện thêm 3 tháng gần nhất để xem lại.
 const PAST_MONTHS_SHOWN = 3;
@@ -492,14 +493,7 @@ export async function listScopeTargets(
   const q = input.q?.trim();
   const where: Prisma.MonthlySalesTargetWhereInput = {
     month,
-    ...(q
-      ? {
-          OR: [
-            { user: { fullName: { contains: q, mode: 'insensitive' } } },
-            { user: { employeeCode: { contains: q, mode: 'insensitive' } } },
-          ],
-        }
-      : {}),
+    ...(q ? { user: userSearchWhere(q) } : {}),
   };
   const [rows, total] = await Promise.all([
     scoped.monthlySalesTarget.findMany({

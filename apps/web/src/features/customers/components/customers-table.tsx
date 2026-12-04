@@ -141,7 +141,7 @@ export function CustomersTable({ data, basePath, provinceOptions, cropOptions }:
       pageSize={data.pageSize}
     >
       <DataTable.Toolbar>
-        <DataTable.Search placeholder="Tìm mã, tên, số điện thoại" />
+        <DataTable.Search placeholder="Tìm mã, tên, số điện thoại, người phụ trách" />
         <DataTable.Filters>
           <DataTable.SelectFilter
             param="loai"

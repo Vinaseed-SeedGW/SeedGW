@@ -222,6 +222,9 @@ export function DealerLocationsTable({ data, tab }: Props) {
       page={data.page}
       pageSize={data.pageSize}
     >
+      <DataTable.Toolbar>
+        <DataTable.Search placeholder="Tìm đại lý hoặc nhân viên" />
+      </DataTable.Toolbar>
       <DataTable.Body
         emptyMessage={
           tab === 'cho-duyet'

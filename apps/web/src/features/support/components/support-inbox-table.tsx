@@ -133,7 +133,7 @@ export function SupportInboxTable({ data, query }: { data: SupportListResult; qu
       pageSize={data.pageSize}
     >
       <DataTable.Toolbar>
-        <DataTable.Search placeholder="Tìm theo mã, tiêu đề, người gửi" />
+        <DataTable.Search placeholder="Tìm mã, tiêu đề, tên người gửi" />
         <DataTable.Filters>
           <DataTable.SelectFilter
             param="trang-thai"

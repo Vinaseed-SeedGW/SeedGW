@@ -47,6 +47,7 @@ export type DealerLocationTab = (typeof DEALER_LOCATION_TABS)[number];
 
 export type ListDealerLocationProposalsInput = {
   tab: DealerLocationTab;
+  q?: string;
   page: number;
   pageSize: number;
 };
@@ -56,10 +57,12 @@ const PROPOSAL_PAGE_SIZE = 20;
 export const dealerLocationUrlParams = z
   .object({
     tab: z.enum(DEALER_LOCATION_TABS).catch('cho-duyet'),
+    q: z.string().trim().max(100).optional().catch(undefined),
     trang: z.coerce.number().int().positive().max(1_000_000).catch(1),
   })
   .transform((url): ListDealerLocationProposalsInput => ({
     tab: url.tab,
+    q: url.q || undefined,
     page: url.trang,
     pageSize: PROPOSAL_PAGE_SIZE,
   }));
