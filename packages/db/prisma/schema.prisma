@@ -399,6 +399,14 @@ enum DealerStatus {
   @@map("dealer_status")
 }
 
+enum DealerCoordSource {
+  CHECK_IN
+  GEOCODED
+  MANUAL
+
+  @@map("dealer_coord_source")
+}
+
 // Danh muc dai ly (A7). code la ma khach hang tren FAST, legacyCode la ma he thong cu.
 model Dealer {
   id                 String                   @id @default(uuid()) @db.Uuid
@@ -425,6 +433,12 @@ model Dealer {
   lat                Float?
   lng                Float?
   locatedAt          DateTime?                @map("located_at")
+  // A11: toạ độ lấy từ check-in đã duyệt, từ địa chỉ qua Vietmap (ước lượng) hay nhập tay.
+  coordSource        DealerCoordSource?       @map("coord_source")
+  // A11: lần job lấy toạ độ từ địa chỉ đã thử, để chạy lại không gọi Vietmap trùng.
+  geocodeAttemptedAt DateTime?                @map("geocode_attempted_at")
+  // A11: điểm chuyển từ khách hàng (bảng customers giữ nguyên).
+  fromCustomerId     String?                  @unique @map("from_customer_id") @db.Uuid
   // Lan check-in gan nhat tai dai ly (K0), cap nhat khi luu check-in, de dashboard khong phai do toan bo check-in.
   lastVisitedAt      DateTime?                @map("last_visited_at")
   orgUnitId          String?                  @map("org_unit_id") @db.Uuid
@@ -716,12 +730,12 @@ model ApprovalAction {
 
 // Chi tieu thang tu dang ky cua NVKD (K3a), duyet qua luong A10b.
 model MonthlySalesTarget {
-  id                     String    @id @default(uuid()) @db.Uuid
-  userId                 String    @map("user_id") @db.Uuid
-  user                   User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  orgUnitId              String?   @map("org_unit_id") @db.Uuid
-  orgUnit                OrgUnit?  @relation(fields: [orgUnitId], references: [id], onDelete: SetNull)
-  month                  String
+  id                      String    @id @default(uuid()) @db.Uuid
+  userId                  String    @map("user_id") @db.Uuid
+  user                    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orgUnitId               String?   @map("org_unit_id") @db.Uuid
+  orgUnit                 OrgUnit?  @relation(fields: [orgUnitId], references: [id], onDelete: SetNull)
+  month                   String
   visitCountTarget        Int       @map("visit_count_target")
   dealerCoverageTarget    Int       @map("dealer_coverage_target")
   fieldDaysTarget         Int       @default(0) @map("field_days_target")
@@ -734,9 +748,9 @@ model MonthlySalesTarget {
   approvedFieldDays       Int?      @map("approved_field_days")
   approvedRouteCompletion Int?      @map("approved_route_completion")
   approvedSalesKg         Float?    @map("approved_sales_kg")
-  approvedAt             DateTime? @map("approved_at")
-  createdAt              DateTime  @default(now()) @map("created_at")
-  updatedAt              DateTime  @updatedAt @map("updated_at")
+  approvedAt              DateTime? @map("approved_at")
+  createdAt               DateTime  @default(now()) @map("created_at")
+  updatedAt               DateTime  @updatedAt @map("updated_at")
 
   @@unique([userId, month])
   @@index([orgUnitId, month])
@@ -753,25 +767,25 @@ enum TargetAssigneeKind {
 }
 
 model AssignedSalesTarget {
-  id                   String             @id @default(uuid()) @db.Uuid
-  month                String
-  kind                 TargetAssigneeKind
+  id                    String             @id @default(uuid()) @db.Uuid
+  month                 String
+  kind                  TargetAssigneeKind
   // Đơn vị được giao (UNIT), hoặc đơn vị của nhân viên lúc giao (USER) để áp phạm vi dữ liệu.
-  orgUnitId            String?            @map("org_unit_id") @db.Uuid
-  orgUnit              OrgUnit?           @relation(fields: [orgUnitId], references: [id], onDelete: Cascade)
-  userId               String?            @map("user_id") @db.Uuid
-  user                 User?              @relation("target_assignee", fields: [userId], references: [id], onDelete: Cascade)
+  orgUnitId             String?            @map("org_unit_id") @db.Uuid
+  orgUnit               OrgUnit?           @relation(fields: [orgUnitId], references: [id], onDelete: Cascade)
+  userId                String?            @map("user_id") @db.Uuid
+  user                  User?              @relation("target_assignee", fields: [userId], references: [id], onDelete: Cascade)
   visitCountTarget      Int                @map("visit_count_target")
   dealerCoverageTarget  Int                @map("dealer_coverage_target")
   fieldDaysTarget       Int                @default(0) @map("field_days_target")
   routeCompletionTarget Int                @default(0) @map("route_completion_target")
   // Thực bán (kg) dùng khi nối FAST.
-  salesKgTarget        Float              @default(0) @map("sales_kg_target")
-  note                 String             @default("")
-  assignedById         String             @map("assigned_by_id") @db.Uuid
-  assignedBy           User               @relation("target_assigner", fields: [assignedById], references: [id], onDelete: Cascade)
-  createdAt            DateTime           @default(now()) @map("created_at")
-  updatedAt            DateTime           @updatedAt @map("updated_at")
+  salesKgTarget         Float              @default(0) @map("sales_kg_target")
+  note                  String             @default("")
+  assignedById          String             @map("assigned_by_id") @db.Uuid
+  assignedBy            User               @relation("target_assigner", fields: [assignedById], references: [id], onDelete: Cascade)
+  createdAt             DateTime           @default(now()) @map("created_at")
+  updatedAt             DateTime           @updatedAt @map("updated_at")
 
   @@index([month, orgUnitId])
   @@index([month, userId])
