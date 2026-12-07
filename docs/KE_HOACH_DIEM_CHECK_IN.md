@@ -1,4 +1,4 @@
-# Kế hoạch: đổi Đại lý, Khách hàng thành Điểm check-in (07/12/2026)
+# Kế hoạch A11: đổi Đại lý, Khách hàng thành Điểm check-in (07/12/2026)
 
 Người dùng yêu cầu 07/12/2026 để giảm nguy cơ lộ dữ liệu. Các điểm đã chốt:
 
@@ -17,11 +17,19 @@ Người dùng yêu cầu 07/12/2026 để giảm nguy cơ lộ dữ liệu. Cá
 
 ## Các phần làm
 
-### P0. Thử lấy toạ độ từ địa chỉ (làm trước, báo kết quả rồi mới chạy hết)
+### P0. Thử lấy toạ độ từ địa chỉ (xong 07/12/2026)
 
-- Dùng Vietmap (đã có khoá, đang dùng để đổi toạ độ ra địa chỉ). Google Maps cần khoá và tài khoản trả phí riêng.
-- Lấy mẫu 50 điểm ở nhiều tỉnh, đo: bao nhiêu điểm ra toạ độ, toạ độ có đúng tỉnh, xã trong địa chỉ không, số lượt gọi Vietmap.
-- Địa chỉ cũ trước sáp nhập 01/07/2025 có thể ra sai hoặc chỉ tới mức xã.
+Đã thử 50 điểm ngẫu nhiên ở 34 tỉnh (đủ các tỉnh có điểm, thêm 15 điểm) qua Vietmap, không lỗi, không bị chặn lượt gọi.
+
+| Cách | Kết quả |
+|---|---|
+| Tìm theo cột tỉnh, huyện, xã cũ (`legacy_admin_area`), chỉ nhận khi đúng xã | **45/50 điểm** có toạ độ đúng xã cũ, 23 điểm trong đó ra được tới đường, số nhà cùng xã |
+| Tìm theo địa chỉ ghi tay (`address`) bản v3 | 49/50 ra toạ độ, 40/48 đúng xã; phần lớn ca sai là địa chỉ và cột xã cũ của đại lý mâu thuẫn nhau |
+| Tìm bản v4 (tự đổi sang tỉnh, xã mới) | Tỉnh mới khớp 48/48, nhưng toạ độ đặt giữa xã mới sau sáp nhập, lệch 2 đến 9 km ở 17/50 điểm. Không dùng v4 để lấy toạ độ |
+
+- 5 điểm không lấy được: 3 điểm địa chỉ chỉ tới huyện hoặc không có cột xã cũ, 2 điểm tên xã Vietmap không có. 914 điểm chưa có tỉnh cũng không có cột xã cũ, nhiều khả năng phần lớn không lấy được. Ước tính khoảng 90% trong 15.737 điểm đang hoạt động sẽ có toạ độ.
+- Độ chính xác: phần lớn là **tâm xã cũ**, có thể lệch 1 đến 5 km so với điểm thật ở vùng nông thôn; điểm ra được tới đường gần hơn nhưng vẫn là ước lượng.
+- Số lượt gọi: 2 lượt mỗi lần tìm (tìm, rồi lấy toạ độ), tối đa 4 lượt mỗi điểm, ước khoảng 45.000 lượt cho toàn bộ. Cần xem gói Vietmap còn đủ lượt trước khi chạy P4.
 
 ### P1. Dữ liệu và quyền
 
@@ -45,9 +53,10 @@ Người dùng yêu cầu 07/12/2026 để giảm nguy cơ lộ dữ liệu. Cá
 
 ### P4. Lấy toạ độ cho toàn bộ điểm
 
+- Cách làm theo kết quả P0: (1) tìm bằng tỉnh, huyện, xã cũ, nhận khi Vietmap trả đúng xã; (2) nếu địa chỉ ghi tay có đường, số nhà thì tìm thêm bằng địa chỉ, kết quả cùng xã thì lấy toạ độ này vì gần hơn; (3) không khớp thì để trống, app dùng ô tìm theo tên.
 - Job trong worker, gọi chậm theo giới hạn Vietmap, thử lại, ghi log, chạy lại không gọi trùng điểm đã có toạ độ.
 - Toạ độ từ địa chỉ ghi nguồn `GEOCODED`. Lần check-in đầu tại điểm đó vẫn tạo đề xuất toạ độ thật như hiện nay.
-- Với toạ độ `GEOCODED`, không gắn cờ Xa điểm theo bán kính thường (toạ độ ước lượng có thể lệch vài trăm mét).
+- Với toạ độ `GEOCODED`, không gắn cờ Xa điểm (toạ độ ước lượng có thể lệch vài km); danh sách điểm gần trên app dùng bán kính rộng hơn cho các điểm này, đặt ở Tham số.
 
 ### P5. Tài liệu
 
@@ -58,3 +67,4 @@ Người dùng yêu cầu 07/12/2026 để giảm nguy cơ lộ dữ liệu. Cá
 
 - Bảng tuyến, khách hàng giữ nguyên trong CSDL. Xoá hẳn là migration phá dữ liệu, phải hỏi người dùng.
 - Phần FAST (đang tạm bỏ) trước đây ghép khách hàng FAST với đại lý. Khi nối lại FAST cần thiết kế lại phần này.
+- Commit 9c661f7 ghi nhầm mã A9 (trùng A9 Tham số hệ thống). Mã đúng của việc này là **A11**.
