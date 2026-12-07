@@ -202,6 +202,8 @@ Chuẩn bị: 3 cửa sổ trình duyệt đã đăng nhập có chọn Ghi nh�
 
 Gán 02/12 lúc 16:30, đứng tên ADMIN, có nhật ký thao tác. Trước khi gán, cả 3 đại lý thuộc VR02 (Công ty Vina Agrifood), chưa có người phụ trách, chưa có toạ độ, chưa có mã FAST. Sau buổi demo: sửa từng đại lý ở Quản trị › Đại lý, đơn vị về **VR02**, nhân viên phụ trách để **Chờ gán**. Toạ độ tạo trong lúc chuẩn bị thì giữ lại, vì đó là toạ độ thật.
 
+**Đã trả lại 07/12/2026, 17:17**: cả 3 về VR02, không người phụ trách, toạ độ giữ nguyên; nhật ký dưới tên ADMIN; sao lưu `seedgw-20261207-1716` trước khi sửa.
+
 | Mã (hệ thống cũ) | Tên | Địa chỉ | Trước | Trong thời gian demo |
 |---|---|---|---|---|
 | VR02.C2.0035517 | Đại lý gạo bột xay | 34B12 Lương Định Của, P. Kim Liên, Q. Đống Đa | VR02, chưa gán | VINASEED, KD001 |
