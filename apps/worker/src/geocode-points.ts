@@ -6,10 +6,12 @@ import { db } from '@seedgw/db/client';
 // Mỗi điểm chỉ thử một lần (geocode_attempted_at), chạy lại không gọi trùng; không ghi đè toạ độ đã có.
 
 const VIETMAP_BASE = 'https://maps.vietmap.vn/api';
-const CALL_GAP_MS = 120;
+// Vietmap chặn theo số lượt mỗi phút (HTTP 429): chạy thật 07/12 cách 120 ms bị chặn sau khoảng 200 lượt. Giãn ra
+// để không ảnh hưởng việc lấy địa chỉ check-in dùng chung khoá.
+const CALL_GAP_MS = 400;
 const CALL_TIMEOUT_MS = 10_000;
 const CALL_RETRIES = 3;
-const RATE_LIMIT_WAIT_MS = 2_000;
+const RATE_LIMIT_WAIT_MS = 20_000;
 const BATCH_SIZE = 50;
 
 export type VietmapPlace = {

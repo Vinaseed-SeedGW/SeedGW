@@ -60,9 +60,9 @@ Người dùng yêu cầu 07/12/2026 để giảm nguy cơ lộ dữ liệu. Cá
 
 Kết quả làm:
 
-- Job `geocode-points` trong worker (`apps/worker/src/geocode-points.ts`), chạy 15 phút một lần, mỗi lần tối đa 12 phút, mỗi lượt gọi cách nhau 120 ms. Không có `VIETMAP_API_KEY` thì không chạy. Sai khoá (HTTP 401, 403) hoặc Vietmap lỗi 3 lần liền thì dừng lần chạy, ghi lỗi vào lịch sử job; điểm đang dở chưa đánh dấu nên lần sau thử lại.
+- Job `geocode-points` trong worker (`apps/worker/src/geocode-points.ts`), chạy 15 phút một lần, mỗi lần tối đa 12 phút, mỗi lượt gọi cách nhau 400 ms, bị Vietmap chặn theo phút (HTTP 429) thì chờ 20 đến 60 giây. Không có `VIETMAP_API_KEY` thì không chạy. Sai khoá (HTTP 401, 403) hoặc Vietmap lỗi 3 lần liền thì dừng lần chạy, ghi lỗi vào lịch sử job; điểm đang dở chưa đánh dấu nên lần sau thử lại.
 - Mỗi điểm chỉ thử một lần (`geocode_attempted_at`), chỉ ghi khi điểm vẫn chưa có toạ độ. Khớp xã theo tên; huyện cũ khác tên (đã đổi tên, sáp nhập, ghi sai) thì nhận khi cùng tỉnh.
-- Thử trên bản sao dữ liệu 07/12: **51/60 điểm** có toạ độ (85%). 9 điểm còn lại chủ yếu là địa chỉ chỉ tới huyện, cột xã cũ chỉ có tỉnh, hoặc địa chỉ không có tên xã. Mỗi giây được khoảng 1,5 điểm, khoảng 15.700 điểm chạy hết trong khoảng 4 giờ, tối đa khoảng 60.000 lượt gọi Vietmap.
+- Thử trên bản sao dữ liệu 07/12: **51/60 điểm** có toạ độ (85%). 9 điểm còn lại chủ yếu là địa chỉ chỉ tới huyện, cột xã cũ chỉ có tỉnh, hoặc địa chỉ không có tên xã. Lần chạy đầu trên CDSV2 (15:15 ngày 07/12, gọi cách 120 ms) có toạ độ 49/58 điểm rồi bị Vietmap chặn theo phút; gọi lại ngay thì được, nên là giới hạn theo phút, không phải hết lượt trong ngày. Sau khi giãn ra 400 ms, khoảng 15.700 điểm chạy hết trong khoảng 8 giờ, tối đa khoảng 60.000 lượt gọi Vietmap.
 - Job hệ thống không ghi Nhật ký thao tác theo từng điểm; số điểm đã thử, đã có toạ độ ghi ở lịch sử job trong worker.
 
 ### P5. Tài liệu

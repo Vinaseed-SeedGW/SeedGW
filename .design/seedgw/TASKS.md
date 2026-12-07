@@ -144,7 +144,7 @@ Dữ liệu trên màn hình là dữ liệu đợt thử, nói rõ khi trình b
 - [ ] **A11. Điểm check-in thay Đại lý, Khách hàng** (yêu cầu 07/12, quyết định 36, kế hoạch `docs/KE_HOACH_DIEM_CHECK_IN.md`): gộp đại lý và khách hàng thành điểm check-in, không chia theo người hay đơn vị phụ trách, chỉ hiện tên, địa chỉ, toạ độ; danh sách ở Quản trị › Điểm check-in, nhân viên chỉ thấy điểm gần trên app; bỏ Tuyến viếng thăm; độ phủ tính theo số điểm đã ghé; job lấy toạ độ ước lượng từ địa chỉ qua Vietmap.
   - Đã làm 07/12: migration không phá dữ liệu (b86172a), web và app (72f704e), job toạ độ trong worker 15 phút một lần (9fcf34d; thử 60 điểm được 51). `pnpm check` đạt.
   - Đã thử 07/12 trên bản sao dữ liệu: các trang Điểm check-in, Dashboard, Báo cáo theo điểm, Cần duyệt, Check-in ở 1440, 1024, 768, 375 px không tràn ngang; trang Đại lý, Khách hàng, Tuyến trả 404 (90b1f87). Sửa thêm thanh đầu trang có mũi tên quay lại tràn ở 375 px (35c79de). Sao lưu rồi lên CDSV2 bản 35c79de, migration chạy xong; gửi bản cập nhật app (nhóm df5a2f15, giữ đường hầm đang dùng).
-  - Còn: thử app trên điện thoại (chọn điểm gần, Điểm mới, Hôm nay), theo dõi job toạ độ chạy hết khoảng 15.700 điểm (khoảng 4 giờ).
+  - Còn: thử app trên điện thoại (chọn điểm gần, Điểm mới, Hôm nay), theo dõi job toạ độ chạy hết khoảng 15.700 điểm (khoảng 8 giờ; lần chạy đầu bị Vietmap chặn theo phút nên đã giãn nhịp gọi).
   - **Xong khi**: web không còn mục Đại lý, Khách hàng, Tuyến; nhân viên chỉ thấy điểm gần; báo cáo, Dashboard tính theo điểm được ghé; phần lớn điểm có toạ độ.
 
 **Cộng giai đoạn 2: 17 buổi** (thêm F3b, A10b, K3a và 0,5 buổi cho S8 theo quyết định 31; lịch các giai đoạn sau dời khoảng 1,5 tuần, xem lại ở bản kế hoạch v7).
