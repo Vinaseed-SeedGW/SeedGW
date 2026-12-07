@@ -24,6 +24,7 @@ import {
   usersMissingAddresses,
 } from '@seedgw/db/check-in-followup';
 import { runFastCustomerSync } from './fast-sync';
+import { geocodePendingPoints, vietmapLookup } from './geocode-points';
 import { checkPushReceipts, createCheckInReminders, sendPushMessages } from './push';
 import { roadDistanceProvider } from './osrm';
 import { computeRoadDay, userDaysWithCheckIns } from './road-distance';
@@ -36,6 +37,9 @@ const DAY_MS = 86_400_000;
 const SUPPORT_QUEUE = 'support';
 const DAILY_STATS_QUEUE = 'daily-visit-stats';
 const DATA_RETENTION_QUEUE = 'data-retention';
+const GEOCODE_POINTS_QUEUE = 'geocode-points';
+// Lịch 15 phút, mỗi lần chạy tối đa 12 phút để hai lần không chồng nhau.
+const GEOCODE_POINTS_BUDGET_MS = 12 * 60_000;
 // Mỗi lần chạy xét check-in tạo hoặc sửa trong 30 phút qua (lịch 15 phút, chồng lên nhau để không sót).
 const DAILY_STATS_LOOKBACK_MS = 30 * 60_000;
 const DAILY_STATS_NIGHTLY_DAYS = 7;
@@ -251,6 +255,40 @@ async function startCheckInFollowup(connection: Connection): Promise<Array<Queue
   return roadQueue ? [queue, roadQueue, worker] : [queue, worker];
 }
 
+/**
+ * A11 P4: lấy toạ độ ước lượng từ địa chỉ cho điểm check-in chưa có toạ độ (điểm nhập Excel, điểm cũ). Không có
+ * khoá Vietmap thì không chạy. Vietmap lỗi liên tục thì dừng lần đó, ghi lỗi, lần sau chạy tiếp.
+ */
+async function startGeocodePoints(connection: Connection): Promise<Array<Queue | Worker>> {
+  const apiKey = process.env.VIETMAP_API_KEY?.trim();
+  if (!apiKey) {
+    console.log('Chưa có VIETMAP_API_KEY: không lấy toạ độ từ địa chỉ cho điểm check-in.');
+    return [];
+  }
+  const lookup = vietmapLookup(apiKey);
+  const queue = new Queue(GEOCODE_POINTS_QUEUE, { connection });
+  await queue.upsertJobScheduler(
+    'geocode-points',
+    { pattern: '*/15 * * * *', tz: 'Asia/Ho_Chi_Minh' },
+    { name: 'run', data: {}, opts: { attempts: 1, removeOnComplete: 200, removeOnFail: 200 } },
+  );
+  const worker = new Worker(
+    GEOCODE_POINTS_QUEUE,
+    async () => {
+      const result = await geocodePendingPoints(lookup, GEOCODE_POINTS_BUDGET_MS);
+      if (result.stoppedBy) {
+        throw new Error(
+          `${result.stoppedBy}. Đã xét ${result.checked} điểm, có toạ độ ${result.found}, còn ${result.remaining}`,
+        );
+      }
+      return result;
+    },
+    { connection, concurrency: 1 },
+  );
+  logJobs(worker, 'Toạ độ điểm check-in');
+  return [queue, worker];
+}
+
 /** D5: mỗi đêm 02:00 tạo bảng tháng sắp tới cho điểm GPS, bỏ điểm quá 45 ngày, dòng check-in quá 18 tháng. */
 async function startDataRetention(connection: Connection): Promise<Array<Queue | Worker>> {
   // Lúc khởi động cũng tạo sẵn bảng tháng, để worker mới bật vào ngày đầu tháng vẫn có chỗ ghi.
@@ -323,6 +361,7 @@ async function main() {
     ...(await startFastSync(connection)),
     ...(await startPush(connection)),
     ...(await startDataRetention(connection)),
+    ...(await startGeocodePoints(connection)),
   ];
   console.log('Worker đã sẵn sàng.');
 
