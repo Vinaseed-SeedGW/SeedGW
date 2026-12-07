@@ -38,7 +38,15 @@ export function isHiddenPath(pathname: string): boolean {
 export const HIDDEN_SETTING_KEYS: ReadonlySet<string> = new Set([
   ...(FEATURES.debt ? [] : ['debtWarningPercent', 'fastStockDebtSyncMinutes']),
   ...(FEATURES.sales ? [] : ['fastInvoiceSyncMinutes']),
-  ...(FEATURES.routePlans ? [] : ['routeWeeklyDeadlineHour', 'routeDailyDeadlineHour']),
+  ...(FEATURES.routePlans
+    ? []
+    : [
+        'routeWeeklyDeadlineHour',
+        'routeDailyDeadlineHour',
+        // Nhắc chưa check-in chỉ áp cho người có tuyến đã duyệt.
+        'checkInReminderEnabled',
+        'checkInReminderHour',
+      ]),
   // A11: điểm check-in không còn cấp nên mốc lâu chưa ghé theo cấp không dùng nữa.
   'dealerUnvisitedDaysLevel1',
   'dealerUnvisitedDaysLevel2',

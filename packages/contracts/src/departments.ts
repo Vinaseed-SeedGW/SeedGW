@@ -2,7 +2,7 @@ export const DEPARTMENTS = [
   {
     slug: 'kinh-doanh',
     name: 'Kinh doanh',
-    description: 'Check-in, đại lý, khách hàng, tuyến, báo cáo',
+    description: 'Check-in, báo cáo, dashboard',
   },
   {
     slug: 'quan-tri',

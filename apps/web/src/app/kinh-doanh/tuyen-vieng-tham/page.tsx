@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
+import { FEATURES } from '@seedgw/contracts/features';
 import { vietnamToday } from '@seedgw/contracts/format';
 import {
   addDays,
@@ -26,6 +28,7 @@ const TAB_LABEL: Record<RouteTab, string> = {
 };
 
 export default async function RoutePlansPage({ searchParams }: PageProps) {
+  if (!FEATURES.routePlans) notFound();
   const user = await requirePermission('sales.route.read');
   const tabs: RouteTab[] = [];
   if (can(user, 'sales.route.register')) tabs.push('cua-toi');

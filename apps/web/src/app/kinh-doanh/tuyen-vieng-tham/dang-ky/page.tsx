@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { BackTarget } from '@/features/shell/components/back-target';
+import { notFound } from 'next/navigation';
 import { z } from 'zod';
+import { FEATURES } from '@seedgw/contracts/features';
 import { PENDING_APPROVAL_STATUSES } from '@seedgw/contracts/approvals';
 import { formatDateTime } from '@seedgw/contracts/format';
 import { isoDay, ROUTE_KIND_LABEL } from '@seedgw/contracts/route-plans';
@@ -22,6 +24,7 @@ const params = z.object({
 const CONTROL = 'h-9.5 rounded-md border border-border bg-surface px-2.5';
 
 export default async function RouteRegisterPage({ searchParams }: PageProps) {
+  if (!FEATURES.routePlans) notFound();
   const user = await requirePermission('sales.route.read');
   const input = params.parse(await searchParams);
   const canOverride = can(user, 'sales.approval.override');

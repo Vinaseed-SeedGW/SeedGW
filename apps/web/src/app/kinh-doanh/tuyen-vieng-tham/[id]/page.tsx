@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { BackTarget } from '@/features/shell/components/back-target';
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
+import { FEATURES } from '@seedgw/contracts/features';
 import { editableRoutePeriods, ROUTE_KIND_LABEL } from '@seedgw/contracts/route-plans';
 import { ApprovalStatusBadge } from '@/features/approvals/components/approval-status-badge';
 import { CompletionText, RouteDays } from '@/features/route-plans/components/route-days';
@@ -14,6 +15,7 @@ export const metadata: Metadata = { title: 'Chi tiết tuyến' };
 type PageProps = { params: Promise<{ id: string }> };
 
 export default async function RoutePlanPage({ params }: PageProps) {
+  if (!FEATURES.routePlans) notFound();
   const user = await requirePermission('sales.route.read');
   const id = z.uuid().safeParse((await params).id);
   if (!id.success) notFound();

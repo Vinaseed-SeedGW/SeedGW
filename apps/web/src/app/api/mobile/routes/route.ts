@@ -1,5 +1,6 @@
 import { after, NextResponse } from 'next/server';
 import { APPROVAL_STATUS_LABEL } from '@seedgw/contracts/approvals';
+import { FEATURES } from '@seedgw/contracts/features';
 import { submitRoutePlanInput } from '@seedgw/contracts/route-plans';
 import {
   assertMobileCan,
@@ -9,10 +10,12 @@ import {
 } from '@/server/auth/mobile';
 import { clientIp, readJson } from '@/server/auth/mobile-request';
 import { writeAuditMany } from '@/server/services/audit';
+import { DomainError } from '@/server/services/domain-error';
 import { readMyRoutes, submitRoutePlan } from '@/server/services/route-plans';
 
 // Tuyến của chính mình: kỳ đăng ký được, tuyến hôm nay đã duyệt, điểm đã ghé (S8).
 export const GET = mobileRoute(async (request: Request) => {
+  if (!FEATURES.routePlans) throw new DomainError('NOT_FOUND', 'Đã bỏ phần Tuyến viếng thăm');
   const user = await requireMobileUser(request);
   assertMobileCan(user, 'sales.route.read', 'Tài khoản chưa được cấp quyền xem tuyến');
   return NextResponse.json(
@@ -21,6 +24,7 @@ export const GET = mobileRoute(async (request: Request) => {
 });
 
 export const POST = mobileRoute(async (request: Request) => {
+  if (!FEATURES.routePlans) throw new DomainError('NOT_FOUND', 'Đã bỏ phần Tuyến viếng thăm');
   const user = await requireMobileUser(request);
   assertMobileCan(user, 'sales.route.register', 'Tài khoản chưa được cấp quyền đăng ký tuyến');
   const input = await readJson(request, submitRoutePlanInput);
