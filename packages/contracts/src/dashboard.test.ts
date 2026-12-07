@@ -61,7 +61,6 @@ describe('dashboardUrlParams', () => {
       to: '2026-11-17',
       orgUnitId: null,
       employeeCode: null,
-      level: null,
       seasonId: null,
       seasonYear: null,
       regionId: null,
@@ -71,8 +70,7 @@ describe('dashboardUrlParams', () => {
     const parsed = dashboardUrlParams(now).parse({ ky: '7-ngay', 'nhan-vien': 'KD001', cap: '2' });
     expect(parsed.period).toBe('7-ngay');
     expect(parsed.employeeCode).toBe('KD001');
-    expect(parsed.level).toBe(2);
-    expect(dashboardUrlParams(now).parse({ ky: 'x', cap: '9' }).level).toBeNull();
+    expect('level' in parsed).toBe(false);
   });
 });
 

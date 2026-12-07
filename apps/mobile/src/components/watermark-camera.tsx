@@ -34,10 +34,8 @@ import {
 import { COLORS, FONT, SPACE } from '../theme';
 import { Button } from './button';
 import { serverEnabled } from '../api/session';
-import type { CustomerChoice } from '../api/customers';
 import { checkInRadiusM, type DealerChoice } from '../api/dealers';
 import { serverNow } from '../api/server-clock';
-import { CustomerPicker } from './customer-picker';
 import { DealerPicker } from './dealer-picker';
 import { WatermarkStrip, type StripLocation } from './watermark-strip';
 import {
@@ -102,14 +100,14 @@ function useLiveAddress(point: GeoPoint | null, precise: boolean): string {
   return line;
 }
 
-/** Chụp để check-in như thường, hoặc để đề xuất đại lý mới tại cửa hàng (M10). */
+/** Chụp để check-in như thường, hoặc để đề xuất điểm check-in mới tại chỗ (M10). */
 export type CameraIntent = 'check-in' | 'new-dealer';
 
 type Props = {
   intent?: CameraIntent;
-  /** Đại lý chọn sẵn từ màn Đại lý gần tôi (M4). Không có thì chọn sau khi chụp như cũ. */
+  /** Điểm chọn sẵn từ màn Điểm gần tôi (M4). Không có thì chọn sau khi chụp như cũ. */
   presetDealer?: DealerChoice | null;
-  /** App tinh gọn 25/11: check-in Điểm khác có ô Đây là đại lý mới khi tài khoản được đề xuất. */
+  /** App tinh gọn 25/11: check-in Điểm khác có ô Đây là điểm mới khi tài khoản được đề xuất. */
   canProposeDealer?: boolean;
   onClose: () => void;
   /** Gọi sau khi ảnh đã in thông tin và lưu vào máy. */
@@ -334,17 +332,20 @@ function Review({
     name: presetDealer?.name ?? '',
     note: '',
     dealer: presetDealer,
-    customer: null,
     farReason: '',
   });
-  // Lượt check-in Điểm khác đánh dấu là đại lý mới thì gửi kèm đề xuất (M10, gộp vào check-in 25/11).
+  // Lượt check-in Điểm khác đánh dấu là điểm mới thì gửi kèm đề xuất (M10, gộp vào check-in 25/11).
   const [isNewDealer, setIsNewDealer] = useState(false);
   const proposing = intent === 'new-dealer' || (isNewDealer && place.kind === 'OTHER');
   const [newDealer, setNewDealer] = useState<NewDealerDraft>(() =>
     emptyNewDealerDraft(shot.address),
   );
+  // A11: toạ độ ước lượng từ địa chỉ có thể lệch vài km nên không so khoảng cách, không hỏi lý do xa.
   const dealerPoint =
-    place.kind === 'DEALER' && place.dealer?.lat != null && place.dealer.lng != null
+    place.kind === 'DEALER' &&
+    place.dealer?.lat != null &&
+    place.dealer.lng != null &&
+    !place.dealer.geocoded
       ? { lat: place.dealer.lat, lng: place.dealer.lng }
       : null;
   const dealerDistanceM = dealerPoint
@@ -396,7 +397,7 @@ function Review({
     updatePhotoPlace(photoId, {
       kind: 'OTHER',
       name: checked.data.name,
-      note: extra ? `Đề xuất đại lý mới. ${extra}` : 'Đề xuất đại lý mới',
+      note: extra ? `Đề xuất điểm mới. ${extra}` : 'Đề xuất điểm mới',
       dealerId: null,
       farReason: null,
       newDealer: JSON.stringify(checked.data),
@@ -405,7 +406,7 @@ function Review({
     onClose();
   }
 
-  // Theo M2: phải có tên nơi check-in, ghi chú bắt buộc khi không ở đại lý.
+  // Theo M2: phải có tên nơi check-in, ghi chú bắt buộc khi không ở điểm có sẵn.
   function saveCheckIn() {
     if (photoId === null) return;
     if (!place.name.trim()) {
@@ -413,12 +414,12 @@ function Review({
       return;
     }
     if (place.kind !== 'DEALER' && !place.note.trim()) {
-      setFormError('Nhập ghi chú khi không check-in tại đại lý.');
+      setFormError('Nhập ghi chú khi không check-in tại điểm có sẵn.');
       return;
     }
-    // Check-in xa đại lý vẫn được lưu, chỉ bắt nhập lý do (IA, luồng Check-in bước 2).
+    // Check-in xa điểm vẫn được lưu, chỉ bắt nhập lý do (IA, luồng Check-in bước 2).
     if (isFar && !place.farReason.trim()) {
-      setFormError('Nhập lý do check-in xa đại lý.');
+      setFormError('Nhập lý do check-in xa điểm.');
       return;
     }
     updatePhotoPlace(photoId, {
@@ -426,7 +427,6 @@ function Review({
       name: place.name,
       note: place.note,
       dealerId: place.kind === 'DEALER' ? (place.dealer?.id ?? null) : null,
-      customerId: place.kind === 'CUSTOMER' ? (place.customer?.id ?? null) : null,
       farReason: isFar ? place.farReason : null,
     });
     void syncNow();
@@ -508,18 +508,16 @@ type PlaceDraft = {
   name: string;
   note: string;
   dealer: DealerChoice | null;
-  customer: CustomerChoice | null;
   farReason: string;
 };
 
 const PLACE_KINDS: { kind: PlaceKind; label: string; nameLabel: string }[] = [
-  { kind: 'DEALER', label: 'Đại lý', nameLabel: 'Tên đại lý' },
-  { kind: 'CUSTOMER', label: 'Khách hàng', nameLabel: 'Tên khách hàng' },
-  { kind: 'OTHER', label: 'Điểm khác', nameLabel: 'Tên điểm' },
+  { kind: 'DEALER', label: 'Điểm check-in', nameLabel: 'Tên điểm' },
+  { kind: 'OTHER', label: 'Điểm khác', nameLabel: 'Tên nơi check-in' },
 ];
 
 /**
- * Đã đăng nhập máy chủ thì chọn đại lý từ danh mục (A7), không có trong danh sách thì gõ tên tay.
+ * Đã đăng nhập máy chủ thì chọn điểm check-in gần vị trí chụp (A11), không có trong danh sách thì gõ tên tay.
  * Bản thử chưa nối máy chủ chỉ gõ tên tay.
  */
 function PlaceForm({
@@ -533,15 +531,13 @@ function PlaceForm({
   onChange: (next: PlaceDraft) => void;
   point: { lat: number; lng: number };
   far: { distanceM: number; radiusM: number } | null;
-  /** Ô Đây là đại lý mới khi chọn Điểm khác; null khi không được đề xuất. */
+  /** Ô Đây là điểm mới khi chọn Điểm khác; null khi không được đề xuất. */
   newDealer: { checked: boolean; onChange: (checked: boolean) => void } | null;
 }) {
   const proposing = newDealer !== null && newDealer.checked && value.kind === 'OTHER';
   const current = PLACE_KINDS.find((item) => item.kind === value.kind) ?? PLACE_KINDS[0];
   const usePicker = value.kind === 'DEALER' && serverEnabled();
-  const useCustomerPicker = value.kind === 'CUSTOMER' && serverEnabled();
   const selectedDealer = value.dealer;
-  const selectedCustomer = value.customer;
   return (
     <View style={styles.form}>
       <Text style={styles.formLabel}>Nơi check-in</Text>
@@ -557,11 +553,8 @@ function PlaceForm({
                 onChange({
                   ...value,
                   kind: item.kind,
-                  // Đổi loại điểm thì bỏ đại lý đã chọn để không gửi nhầm.
+                  // Đổi loại điểm thì bỏ điểm đã chọn để không gửi nhầm.
                   ...(item.kind !== 'DEALER' && value.dealer ? { dealer: null, name: '' } : {}),
-                  ...(item.kind !== 'CUSTOMER' && value.customer
-                    ? { customer: null, name: '' }
-                    : {}),
                 })
               }
               style={[styles.chip, selected && styles.chipSelected]}
@@ -583,7 +576,9 @@ function PlaceForm({
           <View style={[styles.box, newDealer.checked && styles.boxChecked]}>
             {newDealer.checked ? <View style={styles.boxMark} /> : null}
           </View>
-          <Text style={styles.toggleText}>Đây là đại lý mới, gửi đề xuất thêm vào danh mục</Text>
+          <Text style={styles.toggleText}>
+            Đây là điểm mới, gửi đề xuất thêm vào danh sách điểm
+          </Text>
         </Pressable>
       ) : null}
       {proposing ? null : <Text style={styles.formLabel}>{current?.nameLabel}</Text>}
@@ -594,42 +589,30 @@ function PlaceForm({
           onSelect={(dealer) => onChange({ ...value, dealer, name: dealer?.name ?? '' })}
         />
       ) : null}
-      {useCustomerPicker ? (
-        <CustomerPicker
-          point={point}
-          selected={selectedCustomer}
-          onSelect={(customer) => onChange({ ...value, customer, name: customer?.name ?? '' })}
-        />
-      ) : null}
       {far ? (
         <>
           <Banner
             tone="warning"
-            text={`Vị trí chụp cách đại lý khoảng ${far.distanceM} m, xa hơn bán kính ${far.radiusM} m. Check-in vẫn được lưu và gắn cờ.`}
+            text={`Vị trí chụp cách điểm khoảng ${far.distanceM} m, xa hơn bán kính ${far.radiusM} m. Check-in vẫn được lưu và gắn cờ.`}
           />
-          <Text style={styles.formLabel}>Lý do check-in xa đại lý (bắt buộc)</Text>
+          <Text style={styles.formLabel}>Lý do check-in xa điểm (bắt buộc)</Text>
           <TextInput
             value={value.farReason}
             onChangeText={(farReason) => onChange({ ...value, farReason })}
-            accessibilityLabel="Lý do check-in xa đại lý"
+            accessibilityLabel="Lý do check-in xa điểm"
             style={[styles.input, styles.inputMultiline]}
             multiline
           />
         </>
       ) : null}
-      {proposing ||
-      (usePicker && selectedDealer) ||
-      (useCustomerPicker && selectedCustomer) ? null : (
+      {proposing || (usePicker && selectedDealer) ? null : (
         <>
           {usePicker ? (
-            <Text style={styles.formLabel}>Không có trong danh sách thì gõ tên đại lý</Text>
-          ) : null}
-          {useCustomerPicker ? (
-            <Text style={styles.formLabel}>Không có trong danh sách thì gõ tên khách hàng</Text>
+            <Text style={styles.formLabel}>Không có trong danh sách thì gõ tên điểm</Text>
           ) : null}
           <TextInput
             value={value.name}
-            onChangeText={(name) => onChange({ ...value, name, dealer: null, customer: null })}
+            onChangeText={(name) => onChange({ ...value, name, dealer: null })}
             accessibilityLabel={current?.nameLabel}
             style={styles.input}
             autoCapitalize="words"

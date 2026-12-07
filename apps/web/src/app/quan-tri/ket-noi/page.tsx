@@ -91,8 +91,7 @@ export default async function ConnectionsPage() {
           <PageHeader.Description>
             Đồng bộ danh mục khách hàng từ FAST Business Online sang {APP_NAME} theo API FAST cấp
             (đặc tả bản 1.7). FAST là gốc cho tên, địa chỉ, điện thoại, mã số thuế, trạng thái;{' '}
-            {APP_NAME} giữ toạ độ, nhân viên phụ trách và cấp đại lý. Công nợ, hoá đơn tạm chưa đồng
-            bộ.
+            {APP_NAME} giữ tên, địa chỉ và toạ độ điểm check-in. Công nợ, hoá đơn tạm chưa đồng bộ.
           </PageHeader.Description>
         </PageHeader.Heading>
       </PageHeader.Root>
@@ -119,11 +118,11 @@ export default async function ConnectionsPage() {
           <dl className="grid grid-cols-2 gap-3">
             <Stat label="Khách hàng nhận từ FAST" value={formatNumber(stats.fastCustomers)} />
             <Stat
-              label={`Đã ghép với đại lý ${APP_NAME}`}
+              label={`Đã ghép với điểm check-in ${APP_NAME}`}
               value={formatNumber(stats.matchedDealers)}
             />
             <Stat
-              label={`Đại lý ${APP_NAME} có mã FAST`}
+              label={`Điểm check-in ${APP_NAME} có mã FAST`}
               value={formatNumber(stats.dealersWithCode)}
             />
             <Stat
@@ -141,7 +140,7 @@ export default async function ConnectionsPage() {
             ).{' '}
             {stats.lastFullSyncAt
               ? `Lần lấy toàn bộ gần nhất ${formatDateTime(stats.lastFullSyncAt)}.`
-              : 'Chưa lấy toàn bộ lần nào; số đại lý chưa có trên FAST hiện sau lần đầu.'}
+              : 'Chưa lấy toàn bộ lần nào; số điểm chưa có trên FAST hiện sau lần đầu.'}
           </p>
         </Section>
       </div>

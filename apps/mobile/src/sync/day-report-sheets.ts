@@ -19,7 +19,7 @@ import { APP_NAME } from '@seedgw/config/brand';
 // Dựng file Excel báo cáo cự ly một ngày. Tách khỏi phần đọc máy và chia sẻ để chạy thử được trên máy tính.
 
 const HEADER_ROW_INDEX = 4;
-const PHOTO_COLUMN = 14;
+const PHOTO_COLUMN = 13;
 const PHOTO_WIDTH_PX = 170;
 
 const HEADERS = [
@@ -30,8 +30,7 @@ const HEADERS = [
   'Ngày',
   'Thời gian checkin',
   'Địa chỉ',
-  'Khách hàng',
-  'Tên đại lý',
+  'Tên điểm',
   'Ghi chú',
   'Khoảng cách (km)',
   'Khoảng cách theo GPS (km)',
@@ -39,7 +38,7 @@ const HEADERS = [
   'Sai số GPS (m)',
   'Ảnh check-in',
 ];
-const WIDTHS = [6, 22, 14, 24, 12, 11, 42, 22, 22, 32, 12, 14, 24, 9, 26];
+const WIDTHS = [6, 22, 14, 24, 12, 11, 42, 22, 32, 12, 14, 24, 9, 26];
 
 const END_REASON_TEXT: Record<NonNullable<SessionRow['end_reason']>, string> = {
   USER: 'bấm Kết thúc ngày',
@@ -57,10 +56,10 @@ function kmValue(meters: number): number {
 function placeColumns(kind: PlaceKind | null, name: string | null, note: string | null) {
   const cleanName = name?.trim() ?? '';
   const cleanNote = note?.trim() ?? '';
-  if (kind === 'CUSTOMER') return { customer: cleanName, dealer: '', note: cleanNote };
-  if (kind === 'DEALER') return { customer: '', dealer: cleanName, note: cleanNote };
+  // A11: lượt cũ ghi Khách hàng nay là điểm check-in.
+  if (kind === 'DEALER' || kind === 'CUSTOMER') return { point: cleanName, note: cleanNote };
   const other = cleanName ? `Điểm khác: ${cleanName}` : '';
-  return { customer: '', dealer: '', note: [other, cleanNote].filter(Boolean).join('. ') };
+  return { point: '', note: [other, cleanNote].filter(Boolean).join('. ') };
 }
 
 function photoImage(photo: PhotoRecord, row: number): SheetImage | null {
@@ -95,7 +94,7 @@ function reportSheet(
   { dayStart, generatedAt, photos, profile }: DayReportInput,
   legMeters: Legs,
 ): Sheet {
-  const lastColumn = 'O';
+  const lastColumn = 'N';
   const rows: SheetRow[] = [
     { cells: [] },
     { cells: [] },
@@ -132,8 +131,7 @@ function reportSheet(
         photo.address ?? 'Chưa lấy được địa chỉ (máy không có mạng lúc chụp và lúc xuất)',
         'text',
       ),
-      text(place.customer, 'text'),
-      text(place.dealer, 'text'),
+      text(place.point, 'text'),
       text(
         [place.note, photo.mocked ? 'Vị trí từ ứng dụng giả lập' : ''].filter(Boolean).join('. '),
         'text',
@@ -161,9 +159,9 @@ function reportSheet(
     const total = [...legMeters.values()].reduce((sum, m) => sum + kmValue(m), 0);
     const cells: Cell[] = Array.from({ length: HEADERS.length }, () => text(''));
     cells[0] = text('Tổng', 'header');
-    cells[11] = num(Math.round(total * 1000) / 1000, 'km');
+    cells[10] = num(Math.round(total * 1000) / 1000, 'km');
     rows.push({ cells, heightPt: 20 });
-    merges.push(`A${r}:K${r}`);
+    merges.push(`A${r}:J${r}`);
   }
 
   rows.push({ cells: [] });

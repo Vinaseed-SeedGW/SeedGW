@@ -1,9 +1,9 @@
 import 'server-only';
 import type { Prisma } from '@prisma/client';
 import { auditChanges, type AuditAction, type AuditChanges } from '@seedgw/contracts/audit';
-import { DEALER_LEVEL_LABEL, type DealerLevel } from '@seedgw/contracts/dealers';
 import {
   addressWithWard,
+  DEFAULT_PROPOSED_LEVEL,
   DUPLICATE_RADIUS_M,
   DUPLICATE_REASON_LABEL,
   MY_PROPOSALS_DAYS,
@@ -29,13 +29,12 @@ import {
   type ProvinceName,
 } from '@seedgw/contracts/provinces';
 import { vietnamDayStart, vietnamNextDayStart } from '@seedgw/contracts/format';
-import { escapeLikePattern } from '@seedgw/contracts/text';
+import { escapeLikePattern, normalizeSearchText } from '@seedgw/contracts/text';
 import { distanceMeters } from '@seedgw/contracts/track-distance';
 import { isWardOf } from '@seedgw/contracts/wards';
 import { db } from '@seedgw/db/client';
-import { getOrgUnitAncestorIds } from '@seedgw/db/org-units';
 import type { MobileUser } from '@/server/auth/mobile';
-import { getAssignableOrgUnitIds, getScopedDb } from '@/server/auth/scoped-db';
+import { getScopedDb } from '@/server/auth/scoped-db';
 import { CHECK_IN_PHOTO_RETENTION_DAYS, fileLink } from '@/server/integrations/object-storage';
 import { DomainError } from './domain-error';
 import { loadApprovalChain } from './approvals';
@@ -45,15 +44,14 @@ import { userSearchWhere } from './user-search';
 // Đề xuất đại lý mới (M10). 25/11/2026: Quản lý trực tiếp hoặc Lãnh đạo đơn vị duyệt một bước; Quản trị đơn vị
 // chỉ xem, Quản trị hệ thống duyệt thay; người có quyền duyệt tự đề xuất thì tạo luôn.
 // 26/11/2026: thêm đại lý trên web cho mọi vai trò, đề xuất nguồn Web không kèm check-in.
+// A11 (07/12/2026): đại lý thành Điểm check-in. Điểm mới chỉ gồm tên, địa chỉ, toạ độ, không gán đơn vị hay nhân
+// viên phụ trách. Đề xuất vẫn lưu đơn vị của người đề xuất để duyệt theo chuỗi và xem theo phạm vi. Cột số
+// điện thoại, cấp của đề xuất là NOT NULL trong CSDL nên đề xuất mới ghi rỗng và cấp mặc định.
 
 const PROPOSAL_SELECT = {
   id: true,
   name: true,
-  phone: true,
   address: true,
-  ownerName: true,
-  taxCode: true,
-  level: true,
   status: true,
   reviewedAt: true,
   reviewNote: true,
@@ -91,10 +89,6 @@ const METERS_PER_DEGREE = 111_320;
 
 type LatLng = { lat: number; lng: number };
 
-function toLevel(value: number): DealerLevel {
-  return value === 1 || value === 2 ? value : 3;
-}
-
 function asProvince(value: string | null): ProvinceName | null {
   return value && (PROVINCES as readonly string[]).includes(value) ? (value as ProvinceName) : null;
 }
@@ -123,11 +117,7 @@ function toRow(
   return {
     id: record.id,
     name: record.name,
-    phone: record.phone,
     address: record.address,
-    ownerName: record.ownerName,
-    taxCode: record.taxCode,
-    level: toLevel(record.level),
     orgUnitId: record.orgUnitId,
     orgUnitName: record.orgUnit?.name ?? null,
     proposedById: record.proposedById,
@@ -153,19 +143,27 @@ function toRow(
 }
 
 /**
- * Đại lý có sẵn có thể trùng: cùng số điện thoại (của đại lý hoặc chủ đại lý), cùng mã số thuế, hoặc nằm
- * trong bán kính quanh điểm chụp (hoặc toạ độ chọn trên web). Tìm trên toàn danh mục vì đại lý trùng có thể
- * thuộc đơn vị khác. Chỉ để người duyệt tham khảo, không chặn.
+ * Điểm có sẵn có thể trùng: cùng tên (bỏ dấu, hoa thường) trong cùng tỉnh, hoặc nằm trong bán kính 100 m quanh
+ * điểm chụp (hoặc toạ độ chọn trên web). Chỉ để người duyệt tham khảo, không chặn.
  */
 async function findDuplicates(record: {
-  phone: string;
-  taxCode: string | null;
+  name: string;
+  address: string;
+  provinceName: string | null;
   lat: number | null;
   lng: number | null;
   checkIn: { lat: number; lng: number } | null;
 }): Promise<DuplicateCandidate[]> {
   const point = pointOf(record);
-  const or: Prisma.DealerWhereInput[] = [{ phone: record.phone }, { ownerPhone: record.phone }];
+  const normalizedName = normalizeSearchText(record.name);
+  const province = asProvince(record.provinceName) ?? guessProvinceFromAddress(record.address);
+  const or: Prisma.DealerWhereInput[] = [];
+  if (normalizedName.length >= 2) {
+    or.push({
+      searchText: { contains: escapeLikePattern(normalizedName) },
+      ...(province ? { provinceName: province } : {}),
+    });
+  }
   if (point) {
     const dLat = DUPLICATE_RADIUS_M / METERS_PER_DEGREE;
     const dLng =
@@ -176,23 +174,12 @@ async function findDuplicates(record: {
       lng: { gte: point.lng - dLng, lte: point.lng + dLng },
     });
   }
-  if (record.taxCode) or.push({ taxCode: record.taxCode });
+  if (or.length === 0) return [];
 
   const dealers = await db.dealer.findMany({
     where: { mergedIntoId: null, OR: or },
-    take: 20,
-    select: {
-      id: true,
-      name: true,
-      code: true,
-      legacyCode: true,
-      address: true,
-      phone: true,
-      ownerPhone: true,
-      taxCode: true,
-      lat: true,
-      lng: true,
-    },
+    take: 40,
+    select: { id: true, name: true, address: true, lat: true, lng: true },
   });
   return dealers
     .map((dealer): DuplicateCandidate => {
@@ -201,18 +188,9 @@ async function findDuplicates(record: {
           ? Math.round(distanceMeters(point, { lat: dealer.lat, lng: dealer.lng }))
           : null;
       const reasons: DuplicateReason[] = [];
-      if (dealer.phone === record.phone || dealer.ownerPhone === record.phone)
-        reasons.push('PHONE');
-      if (record.taxCode && dealer.taxCode === record.taxCode) reasons.push('TAX_CODE');
+      if (normalizeSearchText(dealer.name) === normalizedName) reasons.push('NAME');
       if (distanceM !== null && distanceM <= DUPLICATE_RADIUS_M) reasons.push('NEARBY');
-      return {
-        id: dealer.id,
-        name: dealer.name,
-        code: dealer.code ?? dealer.legacyCode,
-        address: dealer.address,
-        reasons,
-        distanceM,
-      };
+      return { id: dealer.id, name: dealer.name, address: dealer.address, reasons, distanceM };
     })
     .filter((candidate) => candidate.reasons.length > 0)
     .sort(
@@ -305,7 +283,6 @@ export async function listScopedProposals(
       ? {
           OR: [
             { name: { contains: search, mode: 'insensitive' } },
-            { phone: { contains: search } },
             { address: { contains: search, mode: 'insensitive' } },
             { proposedBy: userSearchWhere(input.q ?? '') },
           ],
@@ -355,11 +332,7 @@ export async function listMobileProposalReview(
     items: items.map((row) => ({
       id: row.id,
       name: row.name,
-      phone: row.phone,
       address: row.address,
-      ownerName: row.ownerName,
-      taxCode: row.taxCode,
-      levelLabel: DEALER_LEVEL_LABEL[row.level],
       proposedByName: row.proposedByName,
       capturedAt: row.capturedAt,
       checkInAddress: row.checkInAddress,
@@ -387,11 +360,7 @@ const PENDING_SELECT = {
   id: true,
   status: true,
   name: true,
-  phone: true,
   address: true,
-  ownerName: true,
-  taxCode: true,
-  level: true,
   orgUnitId: true,
   proposedById: true,
   currentApproverId: true,
@@ -400,7 +369,6 @@ const PENDING_SELECT = {
   lng: true,
   provinceName: true,
   wardName: true,
-  proposedBy: { select: { isActive: true } },
   checkIn: {
     select: { capturedAt: true, lat: true, lng: true, address: true, addressOnPhoto: true },
   },
@@ -412,7 +380,7 @@ const STALE_MESSAGE = 'Đề xuất này đã được xử lý, vui lòng tải
 
 async function loadPending(id: string): Promise<PendingProposal> {
   const proposal = await db.dealerProposal.findUnique({ where: { id }, select: PENDING_SELECT });
-  if (!proposal) throw new DomainError('NOT_FOUND', 'Không tìm thấy đề xuất đại lý mới');
+  if (!proposal) throw new DomainError('NOT_FOUND', 'Không tìm thấy đề xuất điểm mới');
   if (proposal.status !== 'PENDING') throw new DomainError('CONFLICT', STALE_MESSAGE);
   return proposal;
 }
@@ -451,7 +419,7 @@ async function closePending(
   if (updated.count === 0) throw new DomainError('CONFLICT', STALE_MESSAGE);
 }
 
-/** Lần ghé gần nhất của đại lý cho dashboard (K0), không ghi đè lượt mới hơn. */
+/** Lần ghé gần nhất của điểm cho dashboard (K0), không ghi đè lượt mới hơn. */
 async function touchLastVisited(
   tx: Prisma.TransactionClient,
   dealerId: string,
@@ -465,26 +433,10 @@ async function touchLastVisited(
 
 type DealerValues = Omit<ApproveDealerProposalInput, 'id'>;
 
-async function assertAssignee(assignedUserId: string | null, orgUnitId: string): Promise<void> {
-  if (!assignedUserId) return;
-  const assignee = await db.user.findFirst({
-    where: { id: assignedUserId, isActive: true },
-    select: { orgUnitId: true },
-  });
-  if (!assignee) throw new DomainError('VALIDATION', 'Nhân viên phụ trách không hợp lệ');
-  // K7b: nhân viên phải thuộc đơn vị phụ trách đại lý hoặc đơn vị con của nó.
-  const unitPath = assignee.orgUnitId ? await getOrgUnitAncestorIds(assignee.orgUnitId) : [];
-  if (!unitPath.includes(orgUnitId)) {
-    throw new DomainError('VALIDATION', 'Nhân viên không thuộc đơn vị phụ trách đã chọn', {
-      assignedUserId: 'Chọn nhân viên thuộc đơn vị phụ trách, hoặc để Chưa giao',
-    });
-  }
-}
-
 /**
- * Tạo đại lý với toạ độ lúc chụp (hoặc toạ độ chọn trên web), chưa có mã FAST (S10 cấp mã theo dải DL).
- * Lượt check-in kèm đề xuất được gắn vào đại lý mới để tính là một lượt ghé thăm. Đề xuất từ web chưa có
- * toạ độ thì để lần check-in đầu tiên tại đại lý đề xuất toạ độ (M4).
+ * Tạo điểm với toạ độ lúc chụp (nguồn Từ check-in) hoặc toạ độ chọn trên web (nguồn Nhập tay). Lượt check-in kèm
+ * đề xuất được gắn vào điểm mới để tính là một lượt ghé thăm. Đề xuất từ web chưa có toạ độ thì để lần check-in
+ * đầu tiên tại điểm đề xuất toạ độ (M4).
  */
 async function createDealerFromProposal(
   proposal: PendingProposal,
@@ -500,10 +452,7 @@ async function createDealerFromProposal(
     const dealer = await tx.dealer.create({
       data: {
         name: values.name,
-        level: values.level,
-        phone: values.phone,
-        ownerName: values.ownerName,
-        taxCode: values.taxCode,
+        level: DEFAULT_PROPOSED_LEVEL,
         address: values.address,
         provinceName: values.provinceName,
         // Người duyệt đổi tỉnh thì xã, phường đã chọn không còn đúng.
@@ -511,9 +460,8 @@ async function createDealerFromProposal(
         lat: point?.lat ?? null,
         lng: point?.lng ?? null,
         locatedAt: point ? now : null,
+        coordSource: point ? (proposal.checkIn ? 'CHECK_IN' : 'MANUAL') : null,
         lastVisitedAt: proposal.checkIn?.capturedAt ?? null,
-        orgUnitId: values.orgUnitId,
-        assignedUserId: values.assignedUserId,
       },
       select: { id: true },
     });
@@ -547,11 +495,9 @@ async function createDealerFromProposal(
     changes: auditChanges(
       {},
       {
-        'Tên đại lý': values.name,
-        'Số điện thoại': values.phone,
+        'Tên điểm': values.name,
         'Địa chỉ': values.address,
         Tỉnh: values.provinceName,
-        Cấp: DEALER_LEVEL_LABEL[values.level],
         'Toạ độ': point ? `${point.lat.toFixed(5)}, ${point.lng.toFixed(5)}` : 'Chưa có',
         'Từ đề xuất': proposal.name,
         ...(note ? { 'Ghi chú': note } : {}),
@@ -582,7 +528,7 @@ async function attachToExistingDealer(
       reviewedAt: new Date(),
       reviewNote: note,
     });
-    // Đề xuất từ web không có lượt check-in để gắn vào đại lý có sẵn.
+    // Đề xuất từ web không có lượt check-in để gắn vào điểm có sẵn.
     if (checkIn && checkInId) {
       await tx.checkIn.update({
         where: { id: checkInId },
@@ -605,53 +551,37 @@ async function attachToExistingDealer(
     dealerName: dealer.name,
     changes: auditChanges(
       { 'Trạng thái': 'Chờ duyệt' },
-      { 'Trạng thái': `Trùng đại lý có sẵn, ${dealer.name}${note ? `, ${note}` : ''}` },
+      { 'Trạng thái': `Trùng điểm có sẵn, ${dealer.name}${note ? `, ${note}` : ''}` },
     ),
   };
 }
 
-/** Thông tin như nhân viên đề xuất; đơn vị là đơn vị lúc đề xuất, người phụ trách là người đề xuất. */
-function valuesAsProposed(proposal: PendingProposal, orgUnitId: string): DealerValues {
+/** Thông tin như nhân viên đề xuất. */
+function valuesAsProposed(proposal: PendingProposal): DealerValues {
   const captured = proposal.checkIn?.address ?? proposal.checkIn?.addressOnPhoto ?? '';
   return {
     name: proposal.name,
-    phone: proposal.phone,
     address: proposal.address,
-    ownerName: proposal.ownerName,
-    taxCode: proposal.taxCode,
-    level: toLevel(proposal.level),
     provinceName:
       asProvince(proposal.provinceName) ??
       guessProvinceFromAddress(proposal.address) ??
       guessProvinceFromAddress(captured),
-    orgUnitId,
-    assignedUserId: proposal.proposedBy.isActive ? proposal.proposedById : null,
   };
 }
 
-/** Duyệt trên web: người duyệt được sửa thông tin; đơn vị giữ theo đơn vị của người đề xuất. */
+/** Duyệt trên web: người duyệt được sửa tên, địa chỉ, tỉnh. */
 export async function approveProposal(
   actor: ProposalDecider,
   input: ApproveDealerProposalInput,
 ): Promise<ProposalOutcome> {
   const proposal = await loadPending(input.id);
   const mode = decisionMode(actor, proposal, true);
-  const orgUnitId =
-    mode === 'APPROVER' && proposal.orgUnitId ? proposal.orgUnitId : input.orgUnitId;
-  if (mode === 'OVERRIDE') {
-    const assignable = await getAssignableOrgUnitIds();
-    if (assignable && !assignable.has(orgUnitId)) {
-      throw new DomainError('FORBIDDEN', 'Bạn không được giao đại lý cho đơn vị này');
-    }
-  }
-  await assertAssignee(input.assignedUserId, orgUnitId);
-  return createDealerFromProposal(
-    proposal,
-    { ...input, orgUnitId },
-    actor.id,
-    withOverrideNote(mode, ''),
-    true,
-  );
+  const values: DealerValues = {
+    name: input.name,
+    address: input.address,
+    provinceName: input.provinceName,
+  };
+  return createDealerFromProposal(proposal, values, actor.id, withOverrideNote(mode, ''), true);
 }
 
 export async function rejectProposal(
@@ -678,7 +608,7 @@ export async function rejectProposal(
   };
 }
 
-/** Trùng đại lý có sẵn: không tạo đại lý mới, gắn lượt check-in vào đại lý đó. */
+/** Trùng điểm có sẵn: không tạo điểm mới, gắn lượt check-in vào điểm đó. */
 export async function markProposalDuplicate(
   actor: ProposalDecider,
   input: MarkDuplicateDealerProposalInput,
@@ -690,7 +620,7 @@ export async function markProposalDuplicate(
     select: { id: true, name: true, lat: true, lng: true, mergedIntoId: true },
   });
   if (!dealer || dealer.mergedIntoId) {
-    throw new DomainError('NOT_FOUND', 'Không tìm thấy đại lý có sẵn, vui lòng tải lại trang');
+    throw new DomainError('NOT_FOUND', 'Không tìm thấy điểm có sẵn, vui lòng tải lại trang');
   }
   return attachToExistingDealer(
     proposal,
@@ -708,22 +638,12 @@ export async function approveProposalAsProposed(
 ): Promise<ProposalOutcome> {
   const proposal = await loadPending(id);
   decisionMode(actor, proposal, false);
-  if (!proposal.orgUnitId) {
-    throw new DomainError('CONFLICT', 'Người đề xuất chưa có đơn vị, vui lòng duyệt trên web');
-  }
-  return createDealerFromProposal(
-    proposal,
-    valuesAsProposed(proposal, proposal.orgUnitId),
-    actor.id,
-    '',
-    true,
-  );
+  return createDealerFromProposal(proposal, valuesAsProposed(proposal), actor.id, '', true);
 }
 
 /**
- * Người có quyền duyệt (Quản lý, Lãnh đạo đơn vị) tự đề xuất thì tạo đại lý luôn. Trùng số điện thoại
- * hoặc mã số thuế với đại lý có sẵn thì gắn lượt check-in vào đại lý đó thay vì tạo trùng.
- * Trả về null khi không tự duyệt được (chưa có đơn vị), đề xuất khi đó chờ Quản trị hệ thống.
+ * Người có quyền duyệt (Quản lý, Lãnh đạo đơn vị) tự đề xuất thì tạo điểm luôn. Cùng tên và cách dưới 100 m
+ * một điểm có sẵn thì gắn lượt check-in vào điểm đó thay vì tạo trùng.
  */
 export type AutoApproveResult = {
   outcome: ProposalOutcome;
@@ -735,28 +655,25 @@ export async function autoApproveOwnProposal(checkInId: string): Promise<AutoApp
     where: { checkInId },
     select: PENDING_SELECT,
   });
-  if (!proposal || proposal.status !== 'PENDING' || !proposal.orgUnitId) return null;
+  if (!proposal || proposal.status !== 'PENDING') return null;
   return createOrAttach(
     proposal,
-    valuesAsProposed(proposal, proposal.orgUnitId),
+    valuesAsProposed(proposal),
     proposal.proposedById,
     'Tự duyệt, người đề xuất có quyền duyệt',
   );
 }
 
-/**
- * Tạo đại lý luôn; trùng số điện thoại hoặc mã số thuế với đại lý có sẵn thì gắn vào đại lý đó thay vì tạo
- * trùng.
- */
+/** Tạo điểm luôn; cùng tên và cách dưới 100 m một điểm có sẵn thì gắn vào điểm đó thay vì tạo trùng. */
 async function createOrAttach(
   proposal: PendingProposal,
   values: DealerValues,
   actorId: string,
   note: string,
-): Promise<AutoApproveResult & { exactReason: 'PHONE' | 'TAX_CODE' | null }> {
+): Promise<AutoApproveResult & { attached: boolean }> {
   const candidates = await findDuplicates(proposal);
   const exact = candidates.find(
-    (candidate) => candidate.reasons.includes('PHONE') || candidate.reasons.includes('TAX_CODE'),
+    (candidate) => candidate.reasons.includes('NAME') && candidate.reasons.includes('NEARBY'),
   );
   if (exact) {
     const dealer = await db.dealer.findUnique({
@@ -764,25 +681,23 @@ async function createOrAttach(
       select: { id: true, name: true, lat: true, lng: true },
     });
     if (dealer) {
-      const reason = exact.reasons.includes('PHONE') ? 'PHONE' : 'TAX_CODE';
-      const why = reason === 'PHONE' ? 'số điện thoại' : 'mã số thuế';
       const outcome = await attachToExistingDealer(
         proposal,
         dealer,
         actorId,
-        `Tự gắn vào đại lý có sẵn vì trùng ${why}`,
+        'Tự gắn vào điểm có sẵn vì cùng tên, cách dưới 100 m',
         false,
       );
-      return { outcome, action: 'dealer.proposal.duplicate', exactReason: reason };
+      return { outcome, action: 'dealer.proposal.duplicate', attached: true };
     }
   }
   const outcome = await createDealerFromProposal(proposal, values, actorId, note, false);
-  return { outcome, action: 'dealer.proposal.approve', exactReason: null };
+  return { outcome, action: 'dealer.proposal.approve', attached: false };
 }
 
-// ---------- Web: Thêm đại lý (26/11/2026) ----------
+// ---------- Web: Thêm điểm (26/11/2026) ----------
 
-/** Người thêm đại lý trên web: chỉ cần mã, đơn vị và quyền. */
+/** Người thêm điểm trên web: chỉ cần mã, đơn vị và quyền. */
 export type DealerCreator = {
   id: string;
   orgUnitId: string | null;
@@ -790,9 +705,8 @@ export type DealerCreator = {
 };
 
 /**
- * Cách xử lý khi người này thêm đại lý trên web. Quản trị đơn vị, Quản trị hệ thống (quyền duyệt đại lý mới ở
- * Quản trị) tạo luôn và chọn đơn vị; người có quyền duyệt, hoặc tự là người duyệt theo chuỗi, tạo luôn trong
- * đơn vị của mình; còn lại chờ người duyệt đầu tiên trong chuỗi.
+ * Cách xử lý khi người này thêm điểm trên web. Quản trị (quyền duyệt điểm mới) và người có quyền duyệt, hoặc tự
+ * là người duyệt theo chuỗi, tạo luôn; còn lại chờ người duyệt đầu tiên trong chuỗi.
  */
 export async function resolveDealerCreateMode(
   creator: DealerCreator,
@@ -813,29 +727,14 @@ export type CreateDealerWebOutcome = {
 };
 
 /**
- * Thêm đại lý trên web. Luôn lưu một đề xuất nguồn Web để có lịch sử ở trang Đại lý đề xuất, rồi tạo đại lý
- * luôn hoặc chờ duyệt tuỳ người thêm.
+ * Thêm điểm trên web. Luôn lưu một đề xuất nguồn Web để có lịch sử ở tab Điểm mới, rồi tạo điểm luôn hoặc chờ
+ * duyệt tuỳ người thêm.
  */
 export async function createDealerFromWeb(
   creator: DealerCreator,
   input: CreateDealerWebInput,
 ): Promise<CreateDealerWebOutcome> {
   const { mode, approverId } = await resolveDealerCreateMode(creator);
-
-  let orgUnitId = creator.orgUnitId;
-  if (mode === 'ASSIGN') {
-    if (!input.orgUnitId) {
-      throw new DomainError('VALIDATION', 'Chọn đơn vị phụ trách', {
-        orgUnitId: 'Chọn đơn vị phụ trách',
-      });
-    }
-    const assignable = await getAssignableOrgUnitIds();
-    if (assignable && !assignable.has(input.orgUnitId)) {
-      throw new DomainError('FORBIDDEN', 'Bạn không được giao đại lý cho đơn vị này');
-    }
-    await assertAssignee(input.assignedUserId, input.orgUnitId);
-    orgUnitId = input.orgUnitId;
-  }
 
   if (input.wardName && !isWardOf(input.provinceName, input.wardName)) {
     throw new DomainError('VALIDATION', 'Xã, phường không thuộc tỉnh đã chọn', {
@@ -848,14 +747,12 @@ export async function createDealerFromWeb(
     data: {
       source: 'WEB',
       checkInId: null,
-      orgUnitId,
+      orgUnitId: creator.orgUnitId,
       proposedById: creator.id,
       name: input.name,
-      phone: input.phone,
+      phone: '',
       address,
-      ownerName: input.ownerName,
-      taxCode: input.taxCode,
-      level: input.level,
+      level: DEFAULT_PROPOSED_LEVEL,
       provinceName: input.provinceName,
       wardName: input.wardName,
       lat: input.lat,
@@ -871,11 +768,9 @@ export async function createDealerFromWeb(
     changes: auditChanges(
       {},
       {
-        'Tên đại lý': input.name,
-        'Số điện thoại': input.phone,
+        'Tên điểm': input.name,
         'Địa chỉ': address,
         Tỉnh: input.provinceName,
-        Cấp: DEALER_LEVEL_LABEL[input.level],
         'Toạ độ':
           input.lat !== null && input.lng !== null
             ? `${input.lat.toFixed(5)}, ${input.lng.toFixed(5)}`
@@ -887,8 +782,7 @@ export async function createDealerFromWeb(
     { action: 'dealer.proposal.create', outcome: createdAudit },
   ];
 
-  // Nhân viên chờ duyệt; người tạo luôn mà chưa có đơn vị thì cũng để Quản trị hệ thống duyệt thay.
-  if (mode === 'APPROVAL' || !orgUnitId) {
+  if (mode === 'APPROVAL') {
     if (approverId) notifyProposalApprover(approverId, created.id);
     const approver = approverId
       ? await db.user.findUnique({ where: { id: approverId }, select: { fullName: true } })
@@ -906,37 +800,22 @@ export async function createDealerFromWeb(
     };
   }
 
-  const values: DealerValues =
-    mode === 'ASSIGN'
-      ? {
-          name: input.name,
-          phone: input.phone,
-          address,
-          ownerName: input.ownerName,
-          taxCode: input.taxCode,
-          level: input.level,
-          provinceName: input.provinceName,
-          orgUnitId,
-          assignedUserId: input.assignedUserId,
-        }
-      : valuesAsProposed(created, orgUnitId);
+  const values: DealerValues = { name: input.name, address, provinceName: input.provinceName };
   const done = await createOrAttach(created, values, creator.id, 'Thêm trên web, tạo luôn');
   audits.push({ action: done.action, outcome: done.outcome });
   return {
-    result: done.exactReason
+    result: done.attached
       ? {
           outcome: 'ATTACHED',
           proposalId: created.id,
           dealerId: done.outcome.dealerId,
-          message: `Đã có đại lý ${done.outcome.dealerName} cùng ${
-            done.exactReason === 'PHONE' ? 'số điện thoại' : 'mã số thuế'
-          }, không tạo đại lý mới`,
+          message: `Đã có điểm ${done.outcome.dealerName} cùng tên, cách dưới 100 m, không tạo điểm mới`,
         }
       : {
           outcome: 'CREATED',
           proposalId: created.id,
           dealerId: done.outcome.dealerId,
-          message: 'Đã thêm đại lý',
+          message: 'Đã thêm điểm check-in',
         },
     audits,
   };
@@ -988,7 +867,7 @@ export function notifyProposalApprover(approverId: string, proposalId: string): 
       if (row)
         notifyDealerProposalPending(approverId, proposalId, row.name, row.proposedBy.fullName);
     })
-    .catch((error: unknown) => console.error('Khong bao duoc nguoi duyet dai ly moi', error));
+    .catch((error: unknown) => console.error('Khong bao duoc nguoi duyet diem moi', error));
 }
 
 /** Đề xuất của chính nhân viên trên app, 90 ngày gần nhất. */

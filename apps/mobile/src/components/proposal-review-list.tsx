@@ -49,12 +49,7 @@ function ProposalCard({
   return (
     <View style={styles.card}>
       <Text style={styles.title}>{item.name}</Text>
-      <Text style={styles.body}>
-        {item.phone}, {item.levelLabel}
-      </Text>
       <Text style={styles.body}>{item.address}</Text>
-      {item.ownerName ? <Text style={styles.muted}>Chủ đại lý: {item.ownerName}</Text> : null}
-      {item.taxCode ? <Text style={styles.muted}>Mã số thuế: {item.taxCode}</Text> : null}
       <Text style={styles.muted}>
         {item.proposedByName} chụp lúc {when(item.capturedAt)}
       </Text>
@@ -63,7 +58,7 @@ function ProposalCard({
       ) : null}
       {item.duplicates.length > 0 ? (
         <View style={styles.warn}>
-          <Text style={styles.warnTitle}>Có thể trùng đại lý có sẵn</Text>
+          <Text style={styles.warnTitle}>Có thể trùng điểm có sẵn</Text>
           {item.duplicates.map((candidate, index) => (
             <Text key={`${candidate.name}-${index}`} style={styles.body}>
               {candidate.name}: {candidate.reasons}
@@ -96,8 +91,7 @@ function ProposalCard({
             </>
           ) : (
             <Text style={styles.muted}>
-              Tạo đại lý đúng như đề xuất, người đề xuất phụ trách. Muốn sửa thông tin thì duyệt
-              trên web.
+              Thêm điểm check-in đúng như đề xuất. Muốn sửa tên, địa chỉ thì duyệt trên web.
             </Text>
           )}
           {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -106,7 +100,7 @@ function ProposalCard({
               <ActivityIndicator color={COLORS.brand} />
             ) : (
               <Button
-                label={mode === 'reject' ? 'Từ chối' : 'Tạo đại lý'}
+                label={mode === 'reject' ? 'Từ chối' : 'Thêm điểm'}
                 onPress={() => void send()}
                 variant={mode === 'reject' ? 'danger' : 'primary'}
               />
@@ -119,7 +113,7 @@ function ProposalCard({
   );
 }
 
-/** Mục Đại lý mới trong Cần duyệt: đề xuất chờ mình duyệt, duyệt nhanh hoặc từ chối. */
+/** Mục Điểm mới trong Cần duyệt: đề xuất chờ mình duyệt, duyệt nhanh hoặc từ chối. */
 export function ProposalReviewList() {
   const [items, setItems] = useState<MobileProposalReviewItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -148,7 +142,7 @@ export function ProposalReviewList() {
       ) : null}
       {items === null && !error ? <ActivityIndicator color={COLORS.brand} /> : null}
       {items?.length === 0 ? (
-        <Text style={styles.muted}>Không có đề xuất đại lý mới nào chờ bạn duyệt.</Text>
+        <Text style={styles.muted}>Không có đề xuất điểm mới nào chờ bạn duyệt.</Text>
       ) : null}
       {items?.map((item) => (
         <ProposalCard key={item.id} item={item} onDone={(list) => setItems(list.items)} />

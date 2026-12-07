@@ -12,7 +12,7 @@ import { FilterTabs } from '@/features/shell/components/page-tabs';
 import { requirePermission } from '@/server/auth/can';
 import { listDealerLocationProposals } from '@/server/queries/dealer-locations';
 
-export const metadata: Metadata = { title: 'Duyệt toạ độ đại lý' };
+export const metadata: Metadata = { title: 'Duyệt toạ độ điểm check-in' };
 
 type PageProps = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -27,15 +27,16 @@ export default async function DealerLocationsPage({ searchParams }: PageProps) {
 
   return (
     <>
-      <DealerAdminHeader current="/quan-tri/dai-ly/duyet-toa-do">
-        Lần check-in đầu tại đại lý chưa có toạ độ tạo một đề xuất. Xem ảnh và địa chỉ lúc chụp rồi
-        duyệt; từ lượt check-in sau hệ thống so khoảng cách với toạ độ đã duyệt.
+      <DealerAdminHeader current="/quan-tri/diem-check-in/duyet-toa-do">
+        Lần check-in đầu tại điểm chưa có toạ độ hoặc toạ độ ước lượng tạo một đề xuất. Xem ảnh và
+        địa chỉ lúc chụp rồi duyệt; từ lượt check-in sau hệ thống so khoảng cách với toạ độ đã
+        duyệt.
       </DealerAdminHeader>
       <FilterTabs.Root label="Trạng thái đề xuất toạ độ">
         {TABS.map((tab) => (
           <FilterTabs.Item
             key={tab.value}
-            href={`/quan-tri/dai-ly/duyet-toa-do?tab=${tab.value}`}
+            href={`/quan-tri/diem-check-in/duyet-toa-do?tab=${tab.value}`}
             active={tab.value === input.tab}
           >
             {tab.label}

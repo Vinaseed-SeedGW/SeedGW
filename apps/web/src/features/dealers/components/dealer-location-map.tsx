@@ -76,7 +76,7 @@ export function DealerLocationMap({ tiles, center, zoom, value, onPick }: Props)
     <div
       ref={box}
       role="application"
-      aria-label="Bản đồ chọn toạ độ đại lý. Bấm vào vị trí đại lý hoặc kéo ghim."
+      aria-label="Bản đồ chọn toạ độ điểm check-in. Bấm vào vị trí điểm hoặc kéo ghim."
       className="h-72 w-full rounded-md border border-border"
     />
   );

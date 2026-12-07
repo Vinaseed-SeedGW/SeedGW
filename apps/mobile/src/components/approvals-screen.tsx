@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import {
+  ACTIVE_APPROVAL_KINDS,
   APPROVAL_ACTION_LABEL,
   APPROVAL_KIND_LABEL,
   APPROVAL_STEP_LABEL,
@@ -21,14 +22,19 @@ import { Button } from './button';
 import { StatusTag, TargetValues } from './target-figures';
 import { Text, TextInput } from './text';
 
-// 25/11/2026: thêm mục Đại lý mới, đề xuất đại lý chờ mình duyệt một bước.
+// 25/11/2026: thêm mục đề xuất điểm mới chờ mình duyệt một bước. A11 (07/12/2026): đổi tên thành Điểm mới; Tuyến
+// đã bỏ, Chỉ tiêu tạm dừng nên khi không còn loại phiếu nào chỉ còn mục Điểm mới.
 type ScreenTab = MobileApprovalTab | 'dai-ly-moi';
 
-const TABS: { key: ScreenTab; label: string }[] = [
-  { key: 'cho-toi-duyet', label: 'Chờ tôi duyệt' },
-  { key: 'dai-ly-moi', label: 'Đại lý mới' },
-  { key: 'da-xu-ly', label: 'Đã xử lý' },
-];
+const HAS_APPROVAL_KINDS = ACTIVE_APPROVAL_KINDS.length > 0;
+
+const TABS: { key: ScreenTab; label: string }[] = HAS_APPROVAL_KINDS
+  ? [
+      { key: 'cho-toi-duyet', label: 'Chờ tôi duyệt' },
+      { key: 'dai-ly-moi', label: 'Điểm mới' },
+      { key: 'da-xu-ly', label: 'Đã xử lý' },
+    ]
+  : [{ key: 'dai-ly-moi', label: 'Điểm mới' }];
 
 function when(iso: string | null): string {
   if (!iso) return '';
@@ -219,7 +225,7 @@ function Detail({ code, onBack }: { code: string; onBack: () => void }) {
 
 /** Cần duyệt trên app cho Quản lý và Lãnh đạo đơn vị (A10b). Duyệt nhiều phiếu làm trên web. */
 export function ApprovalsScreen({ onClose }: { onClose: () => void }) {
-  const [tab, setTab] = useState<ScreenTab>('cho-toi-duyet');
+  const [tab, setTab] = useState<ScreenTab>(HAS_APPROVAL_KINDS ? 'cho-toi-duyet' : 'dai-ly-moi');
   const [rows, setRows] = useState<ApprovalRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [openCode, setOpenCode] = useState<string | null>(null);

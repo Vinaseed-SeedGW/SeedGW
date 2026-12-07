@@ -1,106 +1,36 @@
 import { z } from 'zod';
 import { pageResult } from './common';
-import { normalizeVnPhone } from './dealers';
+import { dealerCoordSource } from './dealers';
 
-// ---------- Số điện thoại sai dạng (A7b) ----------
+// ---------- Điểm trùng (A7b, A11 07/12/2026) ----------
+// A11: điểm check-in chỉ còn tên, địa chỉ, toạ độ nên trùng theo cùng tên và địa chỉ, hoặc hai điểm có toạ độ đã
+// xác nhận (từ check-in, nhập tay) cách nhau dưới 100 m. Toạ độ ước lượng từ địa chỉ thường là tâm xã nên không
+// dùng để so gần nhau.
 
-export const phoneIssueKind = z.enum(['JUNK', 'SHORT', 'LONG', 'OTHER']);
-export type PhoneIssueKind = z.infer<typeof phoneIssueKind>;
-
-export const PHONE_ISSUE_LABEL: Record<PhoneIssueKind, string> = {
-  JUNK: 'Số rác (0, 1 hoặc trống)',
-  SHORT: 'Thiếu số',
-  LONG: 'Dư số',
-  OTHER: 'Khác',
-};
-
-/** Phân loại số gốc không đúng dạng 10 số để sửa theo nhóm. */
-export function classifyPhoneRaw(raw: string): PhoneIssueKind {
-  const digits = raw.replace(/\D/g, '');
-  if (digits.length <= 1) return 'JUNK';
-  if (digits.length <= 9) return 'SHORT';
-  if (digits.length >= 11) return 'LONG';
-  return 'OTHER';
-}
-
-export const badPhoneRow = z.object({
-  id: z.uuid(),
-  name: z.string(),
-  code: z.string().nullable(),
-  address: z.string(),
-  phoneRaw: z.string(),
-  kind: phoneIssueKind,
-  orgUnitName: z.string().nullable(),
-  assignedUserName: z.string().nullable(),
-});
-export type BadPhoneRow = z.infer<typeof badPhoneRow>;
-
-export const badPhonesResult = pageResult(badPhoneRow).extend({
-  counts: z.record(phoneIssueKind, z.number().int().nonnegative()),
-});
-export type BadPhonesResult = z.infer<typeof badPhonesResult>;
-
-export const BAD_PHONE_PAGE_SIZE = 50;
-
-export const badPhonesUrlParams = z
-  .object({
-    loai: phoneIssueKind.optional().catch(undefined),
-    q: z.string().trim().max(100).optional().catch(undefined),
-    trang: z.coerce.number().int().positive().max(1_000_000).catch(1),
-  })
-  .transform((url) => ({
-    kind: url.loai,
-    q: url.q || undefined,
-    page: url.trang,
-    pageSize: BAD_PHONE_PAGE_SIZE,
-  }));
-export type ListBadPhonesInput = z.infer<typeof badPhonesUrlParams>;
-
-export const fixDealerPhoneInput = z.object({
-  id: z.uuid(),
-  phone: z
-    .string()
-    .trim()
-    .transform((value, ctx) => {
-      const normalized = normalizeVnPhone(value);
-      if (!normalized) {
-        ctx.addIssue({ code: 'custom', message: 'Số điện thoại gồm 10 số, bắt đầu bằng 0' });
-        return z.NEVER;
-      }
-      return normalized;
-    }),
-});
-export type FixDealerPhoneInput = z.infer<typeof fixDealerPhoneInput>;
-
-/** Bỏ số sai (để trống điện thoại): theo danh sách chọn, hoặc toàn bộ số rác trong phạm vi. */
-export const clearDealerPhonesInput = z.union([
-  z.object({ ids: z.array(z.uuid()).min(1).max(5000) }),
-  z.object({ kind: z.literal('JUNK') }),
-]);
-export type ClearDealerPhonesInput = z.infer<typeof clearDealerPhonesInput>;
-
-// ---------- Đại lý trùng (A7b) ----------
-
-export const duplicateKind = z.enum(['PHONE', 'TAX']);
+export const duplicateKind = z.enum(['NAME_ADDRESS', 'NEARBY']);
 export type DuplicateKind = z.infer<typeof duplicateKind>;
 
-/** Từ 5 đại lý cùng một số trở lên thường là số giả hoặc số dùng chung, tách tab riêng. */
-export const SHARED_PHONE_MIN = 5;
+/** Hai điểm có toạ độ đã xác nhận cách nhau dưới mức này thì nghi trùng. */
+export const NEARBY_DUPLICATE_M = 100;
 
-export const DUPLICATE_TABS = ['nghi-trung', 'so-dung-chung', 'ma-so-thue'] as const;
+export const DUPLICATE_TABS = ['cung-ten-dia-chi', 'gan-nhau'] as const;
 export type DuplicateTab = (typeof DUPLICATE_TABS)[number];
 
 export const DUPLICATE_TAB_LABEL: Record<DuplicateTab, string> = {
-  'nghi-trung': 'Nghi trùng số điện thoại',
-  'so-dung-chung': 'Số dùng chung, số giả',
-  'ma-so-thue': 'Trùng mã số thuế',
+  'cung-ten-dia-chi': 'Cùng tên và địa chỉ',
+  'gan-nhau': 'Cách nhau dưới 100 m',
+};
+
+export const DUPLICATE_TAB_KIND: Record<DuplicateTab, DuplicateKind> = {
+  'cung-ten-dia-chi': 'NAME_ADDRESS',
+  'gan-nhau': 'NEARBY',
 };
 
 export const DUPLICATE_PAGE_SIZE = 20;
 
 export const duplicatesUrlParams = z
   .object({
-    tab: z.enum(DUPLICATE_TABS).catch('nghi-trung'),
+    tab: z.enum(DUPLICATE_TABS).catch('cung-ten-dia-chi'),
     q: z.string().trim().max(100).optional().catch(undefined),
     trang: z.coerce.number().int().positive().max(1_000_000).catch(1),
   })
@@ -114,26 +44,21 @@ export type ListDuplicatesInput = z.infer<typeof duplicatesUrlParams>;
 
 export const duplicateMember = z.object({
   id: z.uuid(),
-  code: z.string().nullable(),
-  legacyCode: z.string().nullable(),
+  // Mã FAST chỉ dùng để chặn gộp hai điểm cùng có mã (FAST là nguồn gốc), không hiện ra giao diện.
+  hasFastCode: z.boolean(),
   name: z.string(),
-  level: z.number().int(),
   address: z.string(),
   provinceName: z.string().nullable(),
-  phone: z.string().nullable(),
-  taxCode: z.string().nullable(),
-  ownerName: z.string().nullable(),
-  assignedUserName: z.string().nullable(),
-  orgUnitName: z.string().nullable(),
   checkInCount: z.number().int().nonnegative(),
   hasLocation: z.boolean(),
+  coordSource: dealerCoordSource.nullable(),
 });
 export type DuplicateMember = z.infer<typeof duplicateMember>;
 
 export const duplicateGroup = z.object({
   kind: duplicateKind,
+  // Khoá nhóm để đánh dấu Không phải trùng: mã băm tên, địa chỉ hoặc mã điểm đầu tiên của cụm gần nhau.
   value: z.string(),
-  sameName: z.boolean(),
   members: z.array(duplicateMember),
 });
 export type DuplicateGroup = z.infer<typeof duplicateGroup>;
@@ -146,39 +71,36 @@ export type ListDuplicatesResult = z.infer<typeof listDuplicatesResult>;
 export const mergeDealersInput = z
   .object({
     keptId: z.uuid(),
-    mergedIds: z.array(z.uuid()).min(1, 'Chọn ít nhất một đại lý để gộp').max(60),
+    mergedIds: z.array(z.uuid()).min(1, 'Chọn ít nhất một điểm để gộp').max(60),
   })
   .refine((input) => !input.mergedIds.includes(input.keptId), {
     path: ['mergedIds'],
-    message: 'Đại lý giữ lại không gộp vào chính nó',
+    message: 'Điểm giữ lại không gộp vào chính nó',
   });
 export type MergeDealersInput = z.infer<typeof mergeDealersInput>;
 
 export const dismissDuplicateInput = z.object({
   kind: duplicateKind,
-  value: z.string().trim().min(1).max(50),
+  value: z.string().trim().min(1).max(64),
 });
 export type DismissDuplicateInput = z.infer<typeof dismissDuplicateInput>;
 
-export const clearSharedPhoneInput = z.object({ phone: z.string().trim().min(1).max(20) });
-export type ClearSharedPhoneInput = z.infer<typeof clearSharedPhoneInput>;
-
-type MergeCandidate = { id: string; code: string | null };
+type MergeCandidate = { hasFastCode: boolean };
 
 /**
- * FAST là nguồn gốc danh mục (duyệt 18/11/2026): không gộp hai đại lý cùng có mã FAST, và có mã FAST thì
- * bản giữ lại phải là bản có mã. Trả câu báo lỗi hoặc null khi được gộp.
+ * FAST là nguồn gốc danh mục (duyệt 18/11/2026): không gộp hai điểm cùng có mã FAST, và có mã FAST thì bản giữ
+ * lại phải là bản có mã. Trả câu báo lỗi hoặc null khi được gộp.
  */
 export function mergeBlockReason(
   kept: MergeCandidate,
   merged: readonly MergeCandidate[],
 ): string | null {
-  const withCode = [kept, ...merged].filter((dealer) => dealer.code);
+  const withCode = [kept, ...merged].filter((dealer) => dealer.hasFastCode);
   if (withCode.length > 1) {
-    return 'Có từ hai đại lý cùng có mã FAST. Cần gộp trên FAST trước, rồi đồng bộ về SeedGW';
+    return 'Có từ hai điểm cùng có mã FAST. Cần gộp trên FAST trước, rồi đồng bộ về SeedGW';
   }
-  if (withCode.length === 1 && !kept.code) {
-    return 'Chọn đại lý có mã FAST làm bản giữ lại';
+  if (withCode.length === 1 && !kept.hasFastCode) {
+    return 'Chọn điểm có mã FAST làm bản giữ lại';
   }
   return null;
 }
@@ -193,11 +115,12 @@ export type FillableDealer = {
   lng: number | null;
 };
 
+// Số điện thoại, chủ, mã số thuế vẫn lấy từ bản gộp để không mất dữ liệu cũ trong CSDL, nhưng không hiện ra.
 export const FILL_FIELD_LABEL: Record<keyof FillableDealer, string> = {
-  phone: 'Điện thoại',
-  ownerName: 'Chủ đại lý',
-  ownerPhone: 'Điện thoại chủ đại lý',
-  taxCode: 'Mã số thuế',
+  phone: 'Dữ liệu cũ',
+  ownerName: 'Dữ liệu cũ',
+  ownerPhone: 'Dữ liệu cũ',
+  taxCode: 'Dữ liệu cũ',
   provinceName: 'Tỉnh, thành phố',
   lat: 'Toạ độ',
   lng: 'Toạ độ',

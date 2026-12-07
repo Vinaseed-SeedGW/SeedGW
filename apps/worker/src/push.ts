@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { FEATURES } from '@seedgw/contracts/features';
 import { ANDROID_PUSH_CHANNEL, type PushReceiptJob } from '@seedgw/contracts/push';
 import { mondayOf } from '@seedgw/contracts/route-plans';
 import { resolveSystemSettings } from '@seedgw/contracts/settings';
@@ -178,6 +179,7 @@ const VN_OFFSET_MS = 7 * 3_600_000;
 /**
  * Nhắc chưa check-in (M7): lịch chạy đầu mỗi giờ thứ Hai tới thứ Bảy, chỉ làm khi đúng giờ ở Tham số.
  * Chỉ nhắc người có tuyến đã duyệt hôm nay (tuyến ngày ưu tiên hơn tuyến tuần) mà chưa check-in lượt nào.
+ * A11: tắt cùng phần Tuyến.
  */
 export async function createCheckInReminders(
   now = new Date(),
@@ -190,6 +192,7 @@ export async function createCheckInReminders(
   });
   const settings = resolveSystemSettings(row?.value);
   if (
+    !FEATURES.routePlans ||
     settings.checkInReminderEnabled !== 1 ||
     local.getUTCHours() !== settings.checkInReminderHour
   ) {

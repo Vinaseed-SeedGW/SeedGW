@@ -4,7 +4,6 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useTransition } from 'react';
 import type { DayMapFilterOptions } from '@seedgw/contracts/check-ins';
 import type { DashboardInput } from '@seedgw/contracts/dashboard';
-import { DEALER_LEVEL_LABEL } from '@seedgw/contracts/dealers';
 import type { ProvinceName } from '@seedgw/contracts/provinces';
 import {
   provinceSlug,
@@ -142,21 +141,6 @@ export function DashboardFilters({
           </select>
         </label>
       ) : null}
-      <label className="grid gap-1 text-sm">
-        Cấp đại lý
-        <select
-          className={CONTROL}
-          value={input.level ?? ''}
-          onChange={(event) => setParams({ cap: event.target.value || null })}
-        >
-          <option value="">Tất cả các cấp</option>
-          {([1, 2, 3] as const).map((level) => (
-            <option key={level} value={level}>
-              {DEALER_LEVEL_LABEL[level]}
-            </option>
-          ))}
-        </select>
-      </label>
     </div>
   );
 }

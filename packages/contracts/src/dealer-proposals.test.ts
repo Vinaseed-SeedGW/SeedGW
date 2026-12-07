@@ -21,7 +21,7 @@ const CHECK_IN = {
   note: 'Đề xuất đại lý mới',
 };
 
-const NEW_DEALER = { name: 'Cửa hàng mới', phone: '+84 912 345 678', address: '12 Phố Huế' };
+const NEW_DEALER = { name: 'Cửa hàng mới', address: '12 Phố Huế' };
 
 describe('normalizeTaxCode', () => {
   it('nhận 10 số và 10 số kèm chi nhánh', () => {
@@ -38,36 +38,27 @@ describe('normalizeTaxCode', () => {
 });
 
 describe('newDealerInput', () => {
-  it('chuẩn hoá số điện thoại, mặc định cấp 3, trường trống thành null', () => {
-    const parsed = newDealerInput.parse({ ...NEW_DEALER, ownerName: '  ', taxCode: '' });
-    expect(parsed).toEqual({
-      name: 'Cửa hàng mới',
-      phone: '0912345678',
-      address: '12 Phố Huế',
-      ownerName: null,
-      taxCode: null,
-      level: 3,
-    });
+  it('chỉ nhận tên và địa chỉ, dữ liệu cũ gửi kèm bị bỏ qua', () => {
+    const parsed = newDealerInput.parse({ ...NEW_DEALER, phone: '0912345678', taxCode: '' });
+    expect(parsed).toEqual({ name: 'Cửa hàng mới', address: '12 Phố Huế' });
   });
 
-  it('bắt buộc tên, số điện thoại đúng dạng, địa chỉ', () => {
+  it('bắt buộc tên và địa chỉ', () => {
     expect(newDealerInput.safeParse({ ...NEW_DEALER, name: ' ' }).success).toBe(false);
-    expect(newDealerInput.safeParse({ ...NEW_DEALER, phone: '12345' }).success).toBe(false);
     expect(newDealerInput.safeParse({ ...NEW_DEALER, address: '' }).success).toBe(false);
-    expect(newDealerInput.safeParse({ ...NEW_DEALER, taxCode: '999' }).success).toBe(false);
   });
 });
 
-describe('createCheckInInput với đề xuất đại lý mới', () => {
+describe('createCheckInInput với đề xuất điểm mới', () => {
   it('nhận đề xuất kèm check-in Điểm khác', () => {
     const parsed = createCheckInInput.parse({ ...CHECK_IN, newDealer: NEW_DEALER });
-    expect(parsed.newDealer?.phone).toBe('0912345678');
+    expect(parsed.newDealer?.name).toBe('Cửa hàng mới');
   });
 
   it('đề xuất sai vẫn lưu check-in, bỏ phần đề xuất', () => {
     const parsed = createCheckInInput.parse({
       ...CHECK_IN,
-      newDealer: { ...NEW_DEALER, phone: 'abc' },
+      newDealer: { ...NEW_DEALER, name: ' ' },
     });
     expect(parsed.clientId).toBe(CHECK_IN.clientId);
     expect(parsed.newDealer).toBeNull();
@@ -76,7 +67,7 @@ describe('createCheckInInput với đề xuất đại lý mới', () => {
   it('bỏ đề xuất khi check-in không phải Điểm khác', () => {
     const parsed = createCheckInInput.parse({
       ...CHECK_IN,
-      placeKind: 'CUSTOMER',
+      placeKind: 'DEALER',
       newDealer: NEW_DEALER,
     });
     expect(parsed.newDealer).toBeNull();
@@ -88,22 +79,19 @@ describe('createCheckInInput với đề xuất đại lý mới', () => {
 });
 
 describe('duyệt và từ chối', () => {
-  it('duyệt cần đơn vị, cấp đọc từ ô chọn', () => {
-    const base = {
+  it('duyệt nhận tên, địa chỉ, tỉnh; không cần đơn vị, cấp', () => {
+    const parsed = approveDealerProposalInput.parse({
       id: '7f1e7f0a-3c55-4f2a-9a43-5c1a8d2f3b10',
       ...NEW_DEALER,
-      ownerName: '',
-      taxCode: '',
-      level: '2',
       provinceName: null,
-      assignedUserId: null,
-    };
-    expect(approveDealerProposalInput.safeParse({ ...base, orgUnitId: null }).success).toBe(false);
-    const parsed = approveDealerProposalInput.parse({
-      ...base,
-      orgUnitId: '1b4e28ba-2fa1-41d2-883f-0016d3cca427',
+      level: '2',
     });
-    expect(parsed.level).toBe(2);
+    expect(parsed).toEqual({
+      id: '7f1e7f0a-3c55-4f2a-9a43-5c1a8d2f3b10',
+      name: 'Cửa hàng mới',
+      address: '12 Phố Huế',
+      provinceName: null,
+    });
   });
 
   it('lý do từ chối từ 5 tới 500 ký tự', () => {
@@ -114,34 +102,19 @@ describe('duyệt và từ chối', () => {
   });
 });
 
-describe('createDealerWebInput (thêm đại lý trên web)', () => {
+describe('createDealerWebInput (thêm điểm check-in trên web)', () => {
   const BASE = {
-    name: ' Đại lý Minh Phát ',
-    phone: '0912 345 678',
+    name: ' Cửa hàng Minh Phát ',
     address: 'Thôn 3, xã Tân Lập',
-    ownerName: '',
-    taxCode: '',
-    level: '3',
     provinceName: 'Thành phố Hà Nội',
     lat: '',
     lng: '',
-    orgUnitId: '',
-    assignedUserId: null,
   };
 
-  it('không bắt buộc toạ độ, đơn vị; ô trống thành null, cấp đọc từ ô chọn', () => {
-    const parsed = createDealerWebInput.parse(BASE);
-    expect(parsed).toMatchObject({
-      name: 'Đại lý Minh Phát',
-      phone: '0912345678',
-      ownerName: null,
-      taxCode: null,
-      level: 3,
-      lat: null,
-      lng: null,
-      orgUnitId: null,
-      assignedUserId: null,
-    });
+  it('không bắt buộc toạ độ; ô trống thành null; dữ liệu cũ gửi kèm bị bỏ qua', () => {
+    const parsed = createDealerWebInput.parse({ ...BASE, phone: '0912345678' });
+    expect(parsed).toMatchObject({ name: 'Cửa hàng Minh Phát', lat: null, lng: null });
+    expect('phone' in parsed).toBe(false);
   });
 
   it('nhận toạ độ dấu phẩy, bắt nhập đủ cả hai', () => {
@@ -154,20 +127,9 @@ describe('createDealerWebInput (thêm đại lý trên web)', () => {
     expect(half.error?.issues[0]?.path).toEqual(['lat']);
   });
 
-  it('bắt buộc tên, số điện thoại đúng dạng, địa chỉ; mã số thuế đúng dạng', () => {
+  it('bắt buộc tên, địa chỉ', () => {
     expect(createDealerWebInput.safeParse({ ...BASE, name: ' ' }).success).toBe(false);
-    expect(createDealerWebInput.safeParse({ ...BASE, phone: '12345' }).success).toBe(false);
     expect(createDealerWebInput.safeParse({ ...BASE, address: '' }).success).toBe(false);
-    expect(createDealerWebInput.safeParse({ ...BASE, taxCode: '123' }).success).toBe(false);
-    expect(createDealerWebInput.parse({ ...BASE, taxCode: '0101234567' }).taxCode).toBe(
-      '0101234567',
-    );
-  });
-
-  it('đơn vị phải là mã hợp lệ khi Quản trị chọn', () => {
-    expect(createDealerWebInput.safeParse({ ...BASE, orgUnitId: 'abc' }).success).toBe(false);
-    const unit = '7f1e7f0a-3c55-4f2a-9a43-5c1a8d2f3b10';
-    expect(createDealerWebInput.parse({ ...BASE, orgUnitId: unit }).orgUnitId).toBe(unit);
   });
 
   it('bắt buộc chọn tỉnh; xã, phường không bắt buộc, ô trống thành null', () => {

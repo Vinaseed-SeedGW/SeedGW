@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from './text';
-import { DEALER_LEVEL_LABEL, type MobileDealerOption } from '@seedgw/contracts/dealers';
+import type { MobileDealerOption } from '@seedgw/contracts/dealers';
 import { searchDealers, type DealerChoice } from '../api/dealers';
 import { COLORS, FONT, SPACE } from '../theme';
 
@@ -17,7 +17,14 @@ export function distanceText(meters: number | null): string {
 }
 
 export function toChoice(dealer: MobileDealerOption): DealerChoice {
-  return { id: dealer.id, name: dealer.name, lat: dealer.lat, lng: dealer.lng };
+  return {
+    id: dealer.id,
+    name: dealer.name,
+    lat: dealer.lat,
+    lng: dealer.lng,
+    // Máy chủ cũ chưa trả nguồn toạ độ thì coi như toạ độ đã duyệt.
+    geocoded: dealer.coordSource === 'GEOCODED',
+  };
 }
 
 type SearchState = {
@@ -28,7 +35,7 @@ type SearchState = {
   retry: () => void;
 };
 
-/** Tìm đại lý trong phạm vi của nhân viên, gần nhất lên đầu; lỗi mạng thì tự thử lại. */
+/** Tìm điểm check-in quanh vị trí hiện tại, gần nhất lên đầu; lỗi mạng thì tự thử lại. */
 export function useDealerSearch(
   query: string,
   point: { lat: number; lng: number } | null,
@@ -58,7 +65,11 @@ export function useDealerSearch(
             setFailed(false);
             setItems(result.items);
             setMessage(
-              result.items.length === 0 ? 'Không có đại lý nào khớp trong phạm vi của bạn' : null,
+              result.items.length === 0
+                ? query.trim().length > 0 && query.trim().length < 3
+                  ? 'Gõ ít nhất 3 ký tự để tìm theo tên'
+                  : 'Không có điểm nào gần bạn khớp. Không có thì gõ tên điểm bên dưới.'
+                : null,
             );
           } else {
             setFailed(true);
@@ -87,7 +98,7 @@ export function useDealerSearch(
   const exhausted = failed && attempt >= MAX_AUTO_RETRIES;
   return {
     items,
-    message: exhausted ? 'Chưa tìm được đại lý do mất mạng.' : message,
+    message: exhausted ? 'Chưa tìm được điểm do mất mạng.' : message,
     loading,
     failed: exhausted,
     retry: () => {
@@ -103,7 +114,7 @@ type Props = {
   onSelect: (dealer: DealerChoice | null) => void;
 };
 
-/** Chọn đại lý từ danh mục khi check-in. Mất mạng thì tự tìm lại, vẫn gõ tên tay được. */
+/** Chọn điểm check-in gần vị trí chụp. Mất mạng thì tự tìm lại, vẫn gõ tên tay được. */
 export function DealerPicker({ point, selected, onSelect }: Props) {
   const [query, setQuery] = useState('');
   const search = useDealerSearch(query, point, selected === null);
@@ -113,7 +124,7 @@ export function DealerPicker({ point, selected, onSelect }: Props) {
       <View style={styles.selected}>
         <Text style={styles.selectedName}>{selected.name}</Text>
         <Pressable accessibilityRole="button" onPress={() => onSelect(null)} style={styles.change}>
-          <Text style={styles.changeText}>Chọn đại lý khác</Text>
+          <Text style={styles.changeText}>Chọn điểm khác</Text>
         </Pressable>
       </View>
     );
@@ -124,8 +135,8 @@ export function DealerPicker({ point, selected, onSelect }: Props) {
       <TextInput
         value={query}
         onChangeText={setQuery}
-        placeholder="Tìm theo tên, mã, số điện thoại"
-        accessibilityLabel="Tìm đại lý"
+        placeholder="Tìm theo tên điểm"
+        accessibilityLabel="Tìm điểm check-in"
         style={styles.input}
         autoCorrect={false}
       />
@@ -138,7 +149,7 @@ export function DealerPicker({ point, selected, onSelect }: Props) {
   );
 }
 
-/** Danh sách kết quả tìm đại lý, dùng chung cho form check-in và màn Đại lý gần tôi. */
+/** Danh sách kết quả tìm điểm, dùng chung cho form check-in và màn Điểm gần tôi. */
 export function DealerResults({
   search,
   limit,
@@ -148,12 +159,12 @@ export function DealerResults({
   search: SearchState;
   limit: number;
   onPick: (dealer: MobileDealerOption) => void;
-  /** Đại lý đã check-in hôm nay, hiện nhãn Đã ghé. */
+  /** Điểm đã check-in hôm nay, hiện nhãn Đã ghé. */
   visitedIds?: ReadonlySet<string>;
 }) {
   return (
     <>
-      {search.loading ? <Text style={styles.muted}>Đang tìm đại lý</Text> : null}
+      {search.loading ? <Text style={styles.muted}>Đang tìm điểm</Text> : null}
       {search.message ? <Text style={styles.muted}>{search.message}</Text> : null}
       {search.failed ? (
         <Pressable accessibilityRole="button" onPress={search.retry} style={styles.change}>
@@ -179,9 +190,7 @@ export function DealerResults({
             </Text>
           </View>
           <Text style={styles.muted} numberOfLines={1}>
-            {[dealer.code ?? dealer.legacyCode, DEALER_LEVEL_LABEL[dealer.level], dealer.address]
-              .filter(Boolean)
-              .join(', ')}
+            {dealer.address}
           </Text>
           {visitedIds?.has(dealer.id) ? <Text style={styles.visited}>Đã ghé hôm nay</Text> : null}
         </Pressable>

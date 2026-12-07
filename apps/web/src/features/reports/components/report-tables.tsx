@@ -1,10 +1,8 @@
 'use client';
 
-import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useTransition } from 'react';
 import { formatKm } from '@seedgw/contracts/check-ins';
-import { DEALER_LEVEL_LABEL } from '@seedgw/contracts/dealers';
 import { formatDate, formatNumber } from '@seedgw/contracts/format';
 import {
   ratioPercent,
@@ -44,8 +42,8 @@ function targetColumns<
     },
     {
       id: 'dealers',
-      header: withTarget ? 'Đại lý được ghé / chỉ tiêu' : 'Đại lý được ghé',
-      meta: { label: 'Đại lý được ghé', className: NUMBER },
+      header: withTarget ? 'Điểm được ghé / chỉ tiêu' : 'Điểm được ghé',
+      meta: { label: 'Điểm được ghé', className: NUMBER },
       cell: ({ row }) =>
         progress(row.original.dealersVisited, row.original.target?.dealerCoverageTarget),
     },
@@ -70,28 +68,10 @@ function staffColumns(withTarget: boolean): ColumnDef<StaffReportRow>[] {
     },
     ...targetColumns<StaffReportRow>(withTarget),
     {
-      id: 'assigned',
-      header: 'Độ phủ đại lý phụ trách',
-      meta: { label: 'Độ phủ đại lý phụ trách', className: `${NUMBER} ${SECONDARY}` },
-      cell: ({ row }) =>
-        row.original.assignedDealers > 0
-          ? `${formatNumber(row.original.assignedVisited)} / ${formatNumber(row.original.assignedDealers)}, ${percent(row.original.assignedVisited, row.original.assignedDealers)}`
-          : 'Chưa giao đại lý',
-    },
-    {
       id: 'km',
       header: 'Km',
       meta: { label: 'Km', className: `${NUMBER} ${SECONDARY}` },
       cell: ({ row }) => formatKm(row.original.km),
-    },
-    {
-      id: 'route',
-      header: 'Tuyến',
-      meta: { label: 'Tuyến', className: `${NUMBER} ${SECONDARY}` },
-      cell: ({ row }) =>
-        row.original.routePlanned > 0
-          ? `${formatNumber(row.original.routeVisited)} / ${formatNumber(row.original.routePlanned)} điểm`
-          : 'Chưa có',
     },
   ];
 }
@@ -111,13 +91,6 @@ function unitColumns(withTarget: boolean): ColumnDef<UnitReportRow>[] {
     },
     ...targetColumns<UnitReportRow>(withTarget),
     {
-      id: 'coverage',
-      header: 'Độ phủ',
-      meta: { label: 'Độ phủ', className: `${NUMBER} ${SECONDARY}` },
-      cell: ({ row }) =>
-        `${percent(row.original.dealersVisited, row.original.activeDealers) || '0%'} của ${formatNumber(row.original.activeDealers)} đại lý`,
-    },
-    {
       id: 'km',
       header: 'Km',
       meta: { label: 'Km', className: `${NUMBER} ${SECONDARY}` },
@@ -129,29 +102,12 @@ function unitColumns(withTarget: boolean): ColumnDef<UnitReportRow>[] {
 const DEALER_COLUMNS: ColumnDef<DealerReportRow>[] = [
   {
     accessorKey: 'name',
-    header: 'Đại lý',
-    meta: { label: 'Đại lý', className: 'min-w-48 whitespace-normal!' },
+    header: 'Điểm check-in',
+    meta: { label: 'Điểm check-in', className: 'min-w-48 whitespace-normal!' },
     cell: ({ row }) => (
       <>
-        <Link href={`/kinh-doanh/dai-ly/${row.original.id}`} className="font-bold text-brand">
-          {row.original.name}
-        </Link>
-        <span className="block text-sm text-text-muted">
-          {[row.original.code, DEALER_LEVEL_LABEL[row.original.level]].filter(Boolean).join(', ')}
-        </span>
-      </>
-    ),
-  },
-  {
-    id: 'owner',
-    header: 'Phụ trách',
-    meta: { label: 'Phụ trách', className: `${SECONDARY} whitespace-normal!` },
-    cell: ({ row }) => (
-      <>
-        {row.original.assignedUserName ?? <span className="text-text-muted">Chưa gán</span>}
-        {row.original.orgUnitName ? (
-          <span className="block text-sm text-text-muted">{row.original.orgUnitName}</span>
-        ) : null}
+        <span className="font-bold">{row.original.name}</span>
+        <span className="block text-sm text-text-muted">{row.original.address}</span>
       </>
     ),
   },
@@ -165,8 +121,7 @@ const DEALER_COLUMNS: ColumnDef<DealerReportRow>[] = [
     id: 'last',
     header: 'Lần ghé gần nhất trong kỳ',
     meta: { label: 'Lần ghé gần nhất', className: SECONDARY },
-    cell: ({ row }) =>
-      row.original.lastVisitedAt ? formatDate(row.original.lastVisitedAt) : 'Chưa ghé',
+    cell: ({ row }) => (row.original.lastVisitedAt ? formatDate(row.original.lastVisitedAt) : ''),
   },
 ];
 
@@ -203,7 +158,7 @@ export function ExportReportButton() {
 }
 
 export function ReportTable({ result }: { result: ReportResult }) {
-  if (result.group === 'dai-ly') {
+  if (result.group === 'diem') {
     return (
       <DataTable.Root
         columns={DEALER_COLUMNS}
@@ -213,8 +168,8 @@ export function ReportTable({ result }: { result: ReportResult }) {
         page={result.page}
         pageSize={result.pageSize}
       >
-        <DataTable.Body emptyMessage="Không có đại lý nào trong phạm vi và bộ lọc." />
-        <DataTable.Pagination itemLabel="đại lý" />
+        <DataTable.Body emptyMessage="Chưa có điểm nào được ghé trong phạm vi và kỳ đang lọc." />
+        <DataTable.Pagination itemLabel="điểm" />
       </DataTable.Root>
     );
   }

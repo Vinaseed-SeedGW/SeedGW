@@ -4,19 +4,28 @@ import { apiCall } from './client';
 export type DealerSearch =
   { ok: true; items: MobileDealerOption[]; radiusM: number } | { ok: false; message: string };
 
-/** Đại lý chọn khi check-in, kèm toạ độ đã duyệt để app tự tính khoảng cách (M4). */
-export type DealerChoice = { id: string; name: string; lat: number | null; lng: number | null };
+/**
+ * Điểm chọn khi check-in, kèm toạ độ để app tự tính khoảng cách (M4). Toạ độ ước lượng từ địa chỉ (A11) có thể
+ * lệch vài km nên app không hỏi lý do khi chụp xa.
+ */
+export type DealerChoice = {
+  id: string;
+  name: string;
+  lat: number | null;
+  lng: number | null;
+  geocoded: boolean;
+};
 
-// Bán kính mặc định trong Tham số, dùng khi chưa tải được danh sách đại lý lần nào.
+// Bán kính mặc định trong Tham số, dùng khi chưa tải được danh sách điểm lần nào.
 const DEFAULT_RADIUS_M = 200;
 let lastRadiusM = DEFAULT_RADIUS_M;
 
-/** Bán kính check-in hợp lệ theo lần tải danh sách đại lý gần nhất. */
+/** Bán kính check-in hợp lệ theo lần tải danh sách điểm gần nhất. */
 export function checkInRadiusM(): number {
   return lastRadiusM;
 }
 
-/** Đại lý trong phạm vi của nhân viên, có vị trí thì đại lý gần nhất lên đầu (A7). */
+/** Điểm check-in quanh vị trí hiện tại, gần nhất lên đầu (A11). */
 export async function searchDealers(
   q: string,
   point: { lat: number; lng: number } | null,

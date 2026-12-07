@@ -15,10 +15,8 @@ import { requirePermission } from '@/server/auth/can';
 import {
   getDealer,
   getDealerFormOptions,
-  listDealerOrgUnitFilter,
   listDealers,
   listDealerVisits,
-  type DealerEntry,
 } from '@/server/queries/dealers';
 import { getProvinceRegions, getRegions } from '@/server/queries/regions';
 import { DealerProfile } from './dealer-profile';
@@ -27,58 +25,46 @@ import { DealersTable } from './dealers-table';
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 type ListProps = {
-  entry: DealerEntry;
   basePath: string;
   searchParams: SearchParams;
   description: string;
   actions?: ReactNode;
-  /** Tab các phần của mục (Quản trị, Đại lý), đặt dưới tiêu đề. */
+  /** Tab các phần của mục Điểm check-in, đặt dưới tiêu đề. */
   tabs?: ReactNode;
 };
 
-/** Trang danh sách đại lý dùng chung cho Kinh doanh và Quản trị. */
+/** A11: danh sách Điểm check-in, chỉ ở Quản trị. */
 export async function DealerListPage({
-  entry,
   basePath,
   searchParams,
   description,
   actions,
   tabs,
 }: ListProps) {
-  await requirePermission(entry);
+  await requirePermission('admin.dealer.read');
   const input = dealersUrlParams.parse(await searchParams);
 
   return (
     <>
       <PageHeader.Root>
         <PageHeader.Heading>
-          <PageHeader.Title>Đại lý</PageHeader.Title>
+          <PageHeader.Title>Điểm check-in</PageHeader.Title>
           {!tabs ? <PageHeader.Description>{description}</PageHeader.Description> : null}
         </PageHeader.Heading>
         {actions ? <PageHeader.Actions>{actions}</PageHeader.Actions> : null}
       </PageHeader.Root>
       {tabs}
       {tabs ? <p className="mt-3 text-text-muted">{description}</p> : null}
-      <Suspense fallback={<DataTableSkeleton columns={7} rows={8} />}>
-        <DealerResults input={input} entry={entry} basePath={basePath} />
+      <Suspense fallback={<DataTableSkeleton columns={6} rows={8} />}>
+        <DealerResults input={input} basePath={basePath} />
       </Suspense>
     </>
   );
 }
 
-async function DealerResults({
-  input,
-  entry,
-  basePath,
-}: {
-  input: ListDealersInput;
-  entry: DealerEntry;
-  basePath: string;
-}) {
-  const [data, orgUnitFilter, editOptions, regions, provinceRegions] = await Promise.all([
-    listDealers(input, entry),
-    listDealerOrgUnitFilter(),
-    getDealerFormOptions(),
+async function DealerResults({ input, basePath }: { input: ListDealersInput; basePath: string }) {
+  const [data, regions, provinceRegions] = await Promise.all([
+    listDealers(input),
     getRegions(),
     getProvinceRegions(),
   ]);
@@ -93,44 +79,33 @@ async function DealerResults({
           value: dealerProvinceParam(row.name),
           label: shortProvinceName(row.name),
         })),
-      // Đại lý chưa có tỉnh không thuộc vùng nào, nên chỉ hiện khi không lọc vùng.
+      // Điểm chưa có tỉnh không thuộc vùng nào, nên chỉ hiện khi không lọc vùng.
       ...(input.regionId
         ? []
         : [{ value: dealerProvinceParam(DEALER_PROVINCE_NONE), label: 'Chưa có tỉnh' }]),
     ],
   };
-  const canEdit = editOptions.canEdit;
-  return (
-    <DealersTable
-      data={data}
-      filter={filter}
-      basePath={basePath}
-      orgUnitFilter={orgUnitFilter}
-      areaFilter={areaFilter}
-      editOptions={canEdit ? editOptions : null}
-    />
-  );
+  return <DealersTable data={data} filter={filter} basePath={basePath} areaFilter={areaFilter} />;
 }
 
-type DetailProps = { entry: DealerEntry; basePath: string; params: Promise<{ id: string }> };
+type DetailProps = { basePath: string; params: Promise<{ id: string }> };
 
-export async function DealerDetailPage({ entry, basePath, params }: DetailProps) {
-  await requirePermission(entry);
+export async function DealerDetailPage({ basePath, params }: DetailProps) {
+  await requirePermission('admin.dealer.read');
   const id = z.uuid().safeParse((await params).id);
   if (!id.success) notFound();
 
   const [dealer, editOptions, visits] = await Promise.all([
-    getDealer(id.data, entry),
+    getDealer(id.data),
     getDealerFormOptions(),
     listDealerVisits(id.data),
   ]);
   if (!dealer) notFound();
-  const canEdit = editOptions.canEdit;
   return (
     <DealerProfile
       dealer={dealer}
       basePath={basePath}
-      editOptions={canEdit ? editOptions : null}
+      editOptions={editOptions.canEdit ? editOptions : null}
       visits={visits}
     />
   );

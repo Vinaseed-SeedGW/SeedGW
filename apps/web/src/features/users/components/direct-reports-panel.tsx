@@ -29,9 +29,8 @@ export function DirectReportsPanel({ managerId, managerName, data }: Props) {
     <section className="mt-6 rounded-md border border-border bg-surface p-4">
       <h2 className="text-lg font-bold">Nhân viên cấp dưới trực tiếp</h2>
       <p className="mt-1 text-sm text-text-muted">
-        Người có vai trò Quản lý chỉ thấy check-in, tuyến, chỉ tiêu, đại lý, khách hàng và phiếu chờ
-        duyệt của những người trong nhóm. Thêm hoặc bỏ ở đây là đổi ô Quản lý trực tiếp của từng
-        người.
+        Người có vai trò Quản lý chỉ thấy check-in, chỉ tiêu, đề xuất điểm mới và phiếu chờ duyệt
+        của những người trong nhóm. Thêm hoặc bỏ ở đây là đổi ô Quản lý trực tiếp của từng người.
       </p>
       <ReportList managerId={managerId} managerName={managerName} reports={data.reports} />
       <AddReports

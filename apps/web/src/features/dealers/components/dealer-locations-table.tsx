@@ -36,7 +36,7 @@ function StreetBadge({ sameStreet }: { sameStreet: boolean | null }) {
   return (
     <div className="mt-1">
       <StatusBadge tone={sameStreet ? 'brand' : 'warning'}>
-        {sameStreet ? 'Cùng phố với địa chỉ đại lý' : 'Khác phố với địa chỉ đại lý'}
+        {sameStreet ? 'Cùng phố với địa chỉ điểm' : 'Khác phố với địa chỉ điểm'}
       </StatusBadge>
     </div>
   );
@@ -49,17 +49,12 @@ function columns(
   return [
     {
       accessorKey: 'dealerName',
-      header: 'Đại lý',
-      meta: { label: 'Đại lý', className: WRAP_COLUMN },
+      header: 'Điểm check-in',
+      meta: { label: 'Điểm check-in', className: WRAP_COLUMN },
       cell: ({ row }) => (
         <>
           <span className="font-bold">{row.original.dealerName}</span>
-          {row.original.dealerCode ? (
-            <span className="block text-sm text-text-muted">{row.original.dealerCode}</span>
-          ) : null}
-          <span className="block text-sm">
-            Địa chỉ trong danh mục: {row.original.dealerAddress}
-          </span>
+          <span className="block text-sm">Địa chỉ của điểm: {row.original.dealerAddress}</span>
         </>
       ),
     },
@@ -171,10 +166,10 @@ function ReviewDialog({ review, onClose }: { review: Review; onClose: () => void
   const approve = review.decision === 'APPROVE';
   return (
     <ConfirmDialog
-      title={approve ? 'Duyệt toạ độ đại lý' : 'Từ chối toạ độ đại lý'}
+      title={approve ? 'Duyệt toạ độ điểm' : 'Từ chối toạ độ điểm'}
       confirmLabel={approve ? 'Duyệt' : 'Từ chối'}
       tone={approve ? 'primary' : 'danger'}
-      successMessage={approve ? 'Đã lưu toạ độ cho đại lý' : 'Đã từ chối đề xuất toạ độ'}
+      successMessage={approve ? 'Đã lưu toạ độ cho điểm' : 'Đã từ chối đề xuất toạ độ'}
       onClose={onClose}
       onConfirm={() =>
         reviewDealerLocationAction({ id: review.row.id, decision: review.decision, note })
@@ -187,7 +182,7 @@ function ReviewDialog({ review, onClose }: { review: Review; onClose: () => void
         </p>
       ) : (
         <p>
-          Không dùng vị trí này cho <b>{review.row.dealerName}</b>. Lượt check-in sau tại đại lý sẽ
+          Không dùng vị trí này cho <b>{review.row.dealerName}</b>. Lượt check-in sau tại điểm sẽ
           tạo đề xuất mới.
         </p>
       )}
@@ -223,7 +218,7 @@ export function DealerLocationsTable({ data, tab }: Props) {
       pageSize={data.pageSize}
     >
       <DataTable.Toolbar>
-        <DataTable.Search placeholder="Tìm đại lý hoặc nhân viên" />
+        <DataTable.Search placeholder="Tìm điểm hoặc nhân viên" />
       </DataTable.Toolbar>
       <DataTable.Body
         emptyMessage={

@@ -55,8 +55,7 @@ function finish(
       ip,
     }),
   );
-  revalidatePath('/quan-tri/dai-ly', 'layout');
-  revalidatePath('/kinh-doanh/dai-ly', 'layout');
+  revalidatePath('/quan-tri/diem-check-in', 'layout');
   revalidatePath('/kinh-doanh/can-duyet', 'layout');
   return { ok: true, data: { dealerId: outcome.dealerId } };
 }
@@ -138,8 +137,7 @@ export async function createDealerWebAction(
         });
       }
     });
-    revalidatePath('/quan-tri/dai-ly', 'layout');
-    revalidatePath('/kinh-doanh/dai-ly', 'layout');
+    revalidatePath('/quan-tri/diem-check-in', 'layout');
     revalidatePath('/kinh-doanh/can-duyet', 'layout');
     return { ok: true, data: result };
   } catch (error) {

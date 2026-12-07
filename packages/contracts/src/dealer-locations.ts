@@ -20,7 +20,6 @@ export const dealerLocationProposalRow = z.object({
   id: z.uuid(),
   dealerId: z.uuid(),
   dealerName: z.string(),
-  dealerCode: z.string().nullable(),
   dealerAddress: z.string(),
   proposedByName: z.string(),
   proposedByCode: z.string(),

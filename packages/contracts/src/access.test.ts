@@ -26,35 +26,31 @@ function permissionsOf(roleCode: string): ReadonlySet<string> {
 
 const PAGE_PROBES = [
   '/dashboard',
-  '/kinh-doanh/dai-ly',
   '/kinh-doanh/check-in',
   '/kinh-doanh/bao-cao',
   '/quan-tri/ho-tro',
   '/quan-tri/tai-khoan',
-  '/quan-tri/dai-ly/nhap-excel',
+  '/quan-tri/diem-check-in',
+  '/quan-tri/diem-check-in/nhap-excel',
   '/quan-tri/ket-noi',
   '/quan-tri/tinh-nang',
 ] as const;
 
 // Ma tran mong doi viet tay de phat hien khi quyen cua vai tro bi doi ngoai y muon.
+// A11: danh sach diem check-in chi Quan tri xem, Kinh doanh khong con trang Dai ly.
 const EXPECTED_PAGES: Record<string, ReadonlyArray<(typeof PAGE_PROBES)[number]>> = {
   admin: PAGE_PROBES,
   operations: [
     '/dashboard',
-    '/kinh-doanh/dai-ly',
     '/kinh-doanh/check-in',
     '/kinh-doanh/bao-cao',
     '/quan-tri/ho-tro',
     '/quan-tri/tai-khoan',
+    '/quan-tri/diem-check-in',
   ],
-  'unit-leader': [
-    '/dashboard',
-    '/kinh-doanh/dai-ly',
-    '/kinh-doanh/check-in',
-    '/kinh-doanh/bao-cao',
-  ],
-  manager: ['/dashboard', '/kinh-doanh/dai-ly', '/kinh-doanh/check-in', '/kinh-doanh/bao-cao'],
-  staff: ['/dashboard', '/kinh-doanh/dai-ly', '/kinh-doanh/check-in'],
+  'unit-leader': ['/dashboard', '/kinh-doanh/check-in', '/kinh-doanh/bao-cao'],
+  manager: ['/dashboard', '/kinh-doanh/check-in', '/kinh-doanh/bao-cao'],
+  staff: ['/dashboard', '/kinh-doanh/check-in'],
 };
 
 const EXPECTED_DEPARTMENTS: Record<string, readonly string[]> = {
@@ -155,25 +151,29 @@ describe('roleExceedsActor', () => {
 });
 
 describe('activeNavHref', () => {
-  const hrefs = ['/quan-tri/dai-ly', '/quan-tri/dai-ly/duyet-toa-do', '/quan-tri/tham-so'];
+  const hrefs = [
+    '/quan-tri/diem-check-in',
+    '/quan-tri/diem-check-in/duyet-toa-do',
+    '/quan-tri/tham-so',
+  ];
 
   it('chi sang muc khop dai nhat', () => {
-    expect(activeNavHref('/quan-tri/dai-ly/duyet-toa-do', hrefs)).toBe(
-      '/quan-tri/dai-ly/duyet-toa-do',
+    expect(activeNavHref('/quan-tri/diem-check-in/duyet-toa-do', hrefs)).toBe(
+      '/quan-tri/diem-check-in/duyet-toa-do',
     );
-    expect(activeNavHref('/quan-tri/dai-ly/abc-123', hrefs)).toBe('/quan-tri/dai-ly');
-    expect(activeNavHref('/quan-tri/dai-ly', hrefs)).toBe('/quan-tri/dai-ly');
+    expect(activeNavHref('/quan-tri/diem-check-in/abc-123', hrefs)).toBe('/quan-tri/diem-check-in');
+    expect(activeNavHref('/quan-tri/diem-check-in', hrefs)).toBe('/quan-tri/diem-check-in');
   });
 
   it('khong nham tien to cung chu', () => {
-    expect(activeNavHref('/quan-tri/dai-ly-cu', hrefs)).toBeNull();
+    expect(activeNavHref('/quan-tri/diem-check-in-cu', hrefs)).toBeNull();
   });
 });
 
 describe('permissionForPath', () => {
   it('uu tien quy tac dai nhat', () => {
-    expect(permissionForPath('/quan-tri/dai-ly/nhap-excel')).toBe('admin.dealer.manage');
-    expect(permissionForPath('/quan-tri/dai-ly/6f1c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e5f')).toBe(
+    expect(permissionForPath('/quan-tri/diem-check-in/nhap-excel')).toBe('admin.dealer.manage');
+    expect(permissionForPath('/quan-tri/diem-check-in/6f1c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e5f')).toBe(
       'admin.dealer.read',
     );
   });

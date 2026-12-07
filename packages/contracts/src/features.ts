@@ -13,12 +13,21 @@ export const FEATURES = {
    * không trang nào dùng tới. Link cũ có kỳ Vụ quay về tháng này.
    */
   seasons: false,
+  /**
+   * A11 (07/12/2026): đại lý, khách hàng gộp thành Điểm check-in, chỉ Quản trị xem danh sách. Trang Kinh doanh ›
+   * Đại lý, Khách hàng và tab Số điện thoại sai đã bỏ; dữ liệu giữ trong CSDL. Cờ còn để tìm kiếm nhanh, app cũ
+   * biết phần khách hàng đã tắt.
+   */
+  customers: false,
+  /** A11: bỏ Tuyến viếng thăm (đăng ký, duyệt, nhắc check-in theo tuyến). Dữ liệu tuyến giữ nguyên. */
+  routePlans: false,
 } as const;
 
 /** Trang tạm ẩn: vào bằng đường dẫn cũng như không có quyền. */
 export const HIDDEN_PATHS: readonly string[] = [
   ...(FEATURES.salesTargets ? [] : ['/kinh-doanh/chi-tieu']),
   ...(FEATURES.seasons ? [] : ['/quan-tri/lich-vu']),
+  ...(FEATURES.routePlans ? [] : ['/kinh-doanh/tuyen-vieng-tham']),
 ];
 
 export function isHiddenPath(pathname: string): boolean {
@@ -29,4 +38,9 @@ export function isHiddenPath(pathname: string): boolean {
 export const HIDDEN_SETTING_KEYS: ReadonlySet<string> = new Set([
   ...(FEATURES.debt ? [] : ['debtWarningPercent', 'fastStockDebtSyncMinutes']),
   ...(FEATURES.sales ? [] : ['fastInvoiceSyncMinutes']),
+  ...(FEATURES.routePlans ? [] : ['routeWeeklyDeadlineHour', 'routeDailyDeadlineHour']),
+  // A11: điểm check-in không còn cấp nên mốc lâu chưa ghé theo cấp không dùng nữa.
+  'dealerUnvisitedDaysLevel1',
+  'dealerUnvisitedDaysLevel2',
+  'dealerUnvisitedDaysLevel3',
 ]);

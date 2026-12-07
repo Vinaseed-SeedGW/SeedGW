@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import {
+  ACTIVE_APPROVAL_KINDS,
   approvalsUrlParams,
   type ApprovalTab,
   type ListApprovalsInput,
@@ -13,7 +14,6 @@ import { can, requirePermission } from '@/server/auth/can';
 import { listApprovalRequests } from '@/server/queries/approvals';
 import {
   countProposalsWaitingForMe,
-  getDealerProposalOptions,
   listProposalsWaitingForMe,
 } from '@/server/queries/dealer-proposals';
 import { getPeopleFilterOptions } from '@/server/queries/people-filters';
@@ -22,13 +22,14 @@ export const metadata: Metadata = { title: 'Cần duyệt' };
 
 type PageProps = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
-// 25/11/2026: tab Đại lý mới cho đề xuất đại lý chờ Quản lý, Lãnh đạo đơn vị duyệt một bước.
+// 25/11/2026: tab cho đề xuất điểm mới chờ Quản lý, Lãnh đạo đơn vị duyệt một bước. A11: đổi tên thành Điểm
+// mới, giữ giá trị tab cũ để link trong thông báo đã gửi vẫn mở đúng.
 const PROPOSAL_TAB = 'dai-ly-moi';
 const PROPOSAL_PAGE_SIZE = 20;
 
 const TABS: { value: ApprovalTab | typeof PROPOSAL_TAB; label: string; reviewerOnly: boolean }[] = [
   { value: 'cho-toi-duyet', label: 'Chờ tôi duyệt', reviewerOnly: true },
-  { value: PROPOSAL_TAB, label: 'Đại lý mới', reviewerOnly: true },
+  { value: PROPOSAL_TAB, label: 'Điểm mới', reviewerOnly: true },
   { value: 'da-xu-ly', label: 'Đã xử lý', reviewerOnly: true },
   { value: 'tat-ca', label: 'Tất cả trong phạm vi', reviewerOnly: false },
 ];
@@ -36,10 +37,14 @@ const TABS: { value: ApprovalTab | typeof PROPOSAL_TAB; label: string; reviewerO
 export default async function ApprovalsPage({ searchParams }: PageProps) {
   const user = await requirePermission('sales.approval.read');
   const canReview = can(user, 'sales.approval.review');
+  // A11: Tuyến đã bỏ, Chỉ tiêu đang tạm dừng; khi không còn loại phiếu nào chỉ còn tab Điểm mới.
+  const hasApprovalKinds = ACTIVE_APPROVAL_KINDS.length > 0;
   // Quản trị đơn vị chỉ xem để hỗ trợ, không duyệt (duyệt 17/11/2026).
-  const tabs = TABS.filter((tab) => canReview || !tab.reviewerOnly);
+  const tabs = TABS.filter(
+    (tab) => (canReview || !tab.reviewerOnly) && (hasApprovalKinds || tab.value === PROPOSAL_TAB),
+  );
   const params = await searchParams;
-  const showProposals = canReview && params.tab === PROPOSAL_TAB;
+  const showProposals = canReview && (params.tab === PROPOSAL_TAB || !hasApprovalKinds);
   const parsed = approvalsUrlParams.parse(params);
   const input: ListApprovalsInput = tabs.some((tab) => tab.value === parsed.tab)
     ? parsed
@@ -52,9 +57,9 @@ export default async function ApprovalsPage({ searchParams }: PageProps) {
     <>
       <h1 className="text-2xl font-bold text-brand">Cần duyệt</h1>
       <p className="mt-1 max-w-3xl text-text-muted">
-        Phiếu Tuyến viếng thăm đi qua Quản lý trực tiếp nếu đơn vị có cấp Quản lý, rồi Lãnh đạo đơn
-        vị. Đại lý mới do nhân viên đề xuất chỉ cần một người duyệt. Đổi Trưởng đơn vị hoặc Quản lý
-        thì việc đang chờ tự chuyển sang người mới.
+        Điểm check-in mới do nhân viên đề xuất chỉ cần một người duyệt: Quản lý trực tiếp nếu đơn vị
+        có cấp Quản lý, không thì Lãnh đạo đơn vị. Đổi Trưởng đơn vị hoặc Quản lý thì việc đang chờ
+        tự chuyển sang người mới.
       </p>
       <nav aria-label="Nhóm phiếu" className="mt-4 flex flex-wrap gap-2 border-b border-border">
         {tabs.map((tab) => {
@@ -73,7 +78,9 @@ export default async function ApprovalsPage({ searchParams }: PageProps) {
           );
         })}
       </nav>
-      {showProposals ? (
+      {tabs.length === 0 ? (
+        <p className="mt-4 text-text-muted">Hiện không có loại phiếu nào cần duyệt.</p>
+      ) : showProposals ? (
         <Suspense
           key={`proposals-${String(params.trang ?? 1)}`}
           fallback={<DataTableSkeleton columns={5} rows={6} />}
@@ -104,9 +111,6 @@ async function ApprovalResults({ input }: { input: ListApprovalsInput }) {
 }
 
 async function ProposalResults({ page }: { page: number }) {
-  const [data, options] = await Promise.all([
-    listProposalsWaitingForMe(page, PROPOSAL_PAGE_SIZE),
-    getDealerProposalOptions(),
-  ]);
-  return <DealerProposalsApproverTable data={data} options={options} />;
+  const data = await listProposalsWaitingForMe(page, PROPOSAL_PAGE_SIZE);
+  return <DealerProposalsApproverTable data={data} />;
 }

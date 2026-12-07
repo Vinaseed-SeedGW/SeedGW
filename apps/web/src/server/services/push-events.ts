@@ -137,7 +137,7 @@ export function notifyLocationReview(
 const PROPOSAL_RESULT_TEXT = {
   APPROVED: 'đã được duyệt',
   REJECTED: 'bị từ chối',
-  DUPLICATE: 'trùng một đại lý có sẵn',
+  DUPLICATE: 'trùng một điểm có sẵn',
 } as const;
 
 /** M10: báo người đề xuất kết quả duyệt đại lý mới. Trên web mở trang Đại lý đề xuất. */
@@ -152,7 +152,7 @@ export function notifyDealerProposalReview(
       {
         userId: proposerId,
         kind: 'DEALER_PROPOSAL_REVIEWED',
-        title: 'Đề xuất đại lý mới',
+        title: 'Đề xuất điểm mới',
         body: `Đề xuất ${dealerName} ${PROPOSAL_RESULT_TEXT[result]}`,
         target: { screen: 'dealer-proposals' },
         key: `dealer-proposal-review:${proposalId}`,
@@ -173,8 +173,8 @@ export function notifyDealerProposalPending(
       {
         userId: approverId,
         kind: 'DEALER_PROPOSAL_PENDING',
-        title: 'Đại lý mới chờ duyệt',
-        body: `${proposerName} đề xuất đại lý ${dealerName}`,
+        title: 'Điểm mới chờ duyệt',
+        body: `${proposerName} đề xuất điểm ${dealerName}`,
         target: { screen: 'approvals' },
         key: `dealer-proposal-pending:${proposalId}:${approverId}`,
       },

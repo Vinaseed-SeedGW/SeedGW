@@ -31,8 +31,7 @@ export async function reviewDealerLocationAction(
         ip,
       }),
     );
-    revalidatePath('/quan-tri/dai-ly', 'layout');
-    revalidatePath('/kinh-doanh/dai-ly', 'layout');
+    revalidatePath('/quan-tri/diem-check-in', 'layout');
     return { ok: true, data: { dealerId: outcome.dealerId } };
   } catch (error) {
     return toActionError(error);

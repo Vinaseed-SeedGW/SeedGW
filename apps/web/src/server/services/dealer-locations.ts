@@ -24,7 +24,7 @@ const PROPOSAL_SELECT = {
   status: true,
   reviewedAt: true,
   reviewNote: true,
-  dealer: { select: { id: true, name: true, code: true, legacyCode: true, address: true } },
+  dealer: { select: { id: true, name: true, address: true } },
   proposedBy: { select: { fullName: true, employeeCode: true } },
   reviewedBy: { select: { fullName: true } },
   checkIn: { select: { capturedAt: true, address: true, addressOnPhoto: true, photoKey: true } },
@@ -42,7 +42,6 @@ function toRow(record: ProposalRecord, now: number): DealerLocationProposalRow {
     id: record.id,
     dealerId: record.dealer.id,
     dealerName: record.dealer.name,
-    dealerCode: record.dealer.code ?? record.dealer.legacyCode,
     dealerAddress: record.dealer.address,
     proposedByName: record.proposedBy.fullName,
     proposedByCode: record.proposedBy.employeeCode,
@@ -153,7 +152,7 @@ export async function reviewProposal(
     if (approved) {
       await tx.dealer.update({
         where: { id: proposal.dealer.id },
-        data: { lat: proposal.lat, lng: proposal.lng, locatedAt: now },
+        data: { lat: proposal.lat, lng: proposal.lng, locatedAt: now, coordSource: 'CHECK_IN' },
       });
     }
   });

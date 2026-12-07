@@ -151,7 +151,7 @@ function SearchDialog({ pages, onClose }: Props & { onClose: () => void }) {
       <div className="flex items-center gap-2 border-b border-border px-3">
         <Search size={20} className="flex-none text-text-muted" aria-hidden />
         <label htmlFor={inputId} className="sr-only">
-          Tìm trang, đại lý, khách hàng, tài khoản, mã yêu cầu hỗ trợ
+          Tìm trang, điểm check-in, tài khoản, mã yêu cầu hỗ trợ
         </label>
         <input
           id={inputId}
@@ -159,7 +159,7 @@ function SearchDialog({ pages, onClose }: Props & { onClose: () => void }) {
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={onKeyDown}
-          placeholder="Tìm trang, đại lý, khách hàng, tài khoản, mã HT"
+          placeholder="Tìm trang, điểm check-in, tài khoản, mã HT"
           role="combobox"
           aria-expanded="true"
           aria-controls={listId}

@@ -15,14 +15,7 @@ import { getScopedDb } from '@/server/auth/scoped-db';
 
 const SUPPORT_CODE = /^HT-\d{4}-\d{1,5}$/i;
 
-const DEALER_HIT_SELECT = {
-  id: true,
-  name: true,
-  code: true,
-  legacyCode: true,
-  provinceName: true,
-} as const;
-const CUSTOMER_HIT_SELECT = { id: true, name: true, code: true, provinceName: true } as const;
+const DEALER_HIT_SELECT = { id: true, name: true, address: true, provinceName: true } as const;
 const USER_HIT_SELECT = {
   id: true,
   employeeCode: true,
@@ -47,7 +40,7 @@ async function findRanked<T extends { id: string }>(
   return [...first, ...rest];
 }
 
-/** D3: tìm đại lý, khách hàng, tài khoản, mã yêu cầu hỗ trợ trong phạm vi của người tìm. */
+/** D3: tìm điểm check-in, tài khoản, mã yêu cầu hỗ trợ trong phạm vi của người tìm. */
 export async function globalSearchAction(raw: unknown): Promise<ActionResult<SearchHit[]>> {
   try {
     const user = await requireUser();
@@ -59,19 +52,16 @@ export async function globalSearchAction(raw: unknown): Promise<ActionResult<Sea
     const typed = { contains: escapeLikePattern(parsed.data.trim()), mode: 'insensitive' as const };
     const scoped = await getScopedDb();
 
-    const dealerBase = can(user, 'sales.dealer.read')
-      ? '/kinh-doanh/dai-ly'
-      : can(user, 'admin.dealer.read')
-        ? '/quan-tri/dai-ly'
-        : null;
+    // A11: điểm check-in chỉ Quản trị tìm được; khách hàng đã gộp vào điểm.
+    const dealerBase = can(user, 'admin.dealer.read') ? '/quan-tri/diem-check-in' : null;
     const supportCode = SUPPORT_CODE.test(parsed.data) ? parsed.data.toUpperCase() : null;
 
-    const [dealers, customers, users, supports] = await Promise.all([
+    const [dealers, users, supports] = await Promise.all([
       dealerBase
         ? findRanked(
             (take) =>
               scoped.dealer.findMany({
-                where: { OR: [{ name: typed }, { code: typed }, { legacyCode: typed }] },
+                where: { name: typed },
                 orderBy: [{ status: 'asc' }, { name: 'asc' }],
                 take,
                 select: DEALER_HIT_SELECT,
@@ -82,24 +72,6 @@ export async function globalSearchAction(raw: unknown): Promise<ActionResult<Sea
                 orderBy: [{ status: 'asc' }, { name: 'asc' }],
                 take,
                 select: DEALER_HIT_SELECT,
-              }),
-          )
-        : [],
-      can(user, 'sales.customer.read')
-        ? findRanked(
-            (take) =>
-              scoped.customer.findMany({
-                where: { OR: [{ name: typed }, { code: typed }] },
-                orderBy: { name: 'asc' },
-                take,
-                select: CUSTOMER_HIT_SELECT,
-              }),
-            (take, excludeIds) =>
-              scoped.customer.findMany({
-                where: { searchText: contains, id: { notIn: excludeIds } },
-                orderBy: { name: 'asc' },
-                take,
-                select: CUSTOMER_HIT_SELECT,
               }),
           )
         : [],
@@ -135,15 +107,8 @@ export async function globalSearchAction(raw: unknown): Promise<ActionResult<Sea
         group: 'dealer' as const,
         id: row.id,
         title: row.name,
-        detail: [row.code ?? row.legacyCode, row.provinceName].filter(Boolean).join(', '),
+        detail: [row.address, row.provinceName].filter(Boolean).join(', '),
         href: `${dealerBase}/${row.id}`,
-      })),
-      ...customers.map((row) => ({
-        group: 'customer' as const,
-        id: row.id,
-        title: row.name,
-        detail: [row.code, row.provinceName].filter(Boolean).join(', '),
-        href: `/kinh-doanh/khach-hang/${row.id}`,
       })),
       ...users.map((row) => ({
         group: 'user' as const,

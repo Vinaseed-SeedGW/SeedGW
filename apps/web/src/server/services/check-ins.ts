@@ -8,6 +8,7 @@ import {
   type TrackSessionInput,
 } from '@seedgw/contracts/check-ins';
 import { isSameStreet, PROPOSAL_MAX_ACCURACY_M } from '@seedgw/contracts/dealer-locations';
+import { DEFAULT_PROPOSED_LEVEL } from '@seedgw/contracts/dealer-proposals';
 import { vietnamToday } from '@seedgw/contracts/format';
 import { distanceMeters } from '@seedgw/contracts/track-distance';
 import { db } from '@seedgw/db/client';
@@ -20,7 +21,6 @@ import {
   resolveProposalApprover,
 } from './dealer-proposals';
 import { DomainError } from './domain-error';
-import { markCustomerVisited, resolveCheckInCustomer } from './mobile-customers';
 import { resolveCheckInDealer, type CheckInDealer } from './mobile-dealers';
 import { readSystemSettings } from './settings';
 
@@ -45,11 +45,12 @@ export function checkInFlags(
 }
 
 /**
- * Kiểm tra đúng đại lý (M4). Đại lý có toạ độ đã duyệt thì so khoảng cách với bán kính trong Tham số;
- * chưa có toạ độ thì so tên phố trong địa chỉ lúc chụp với địa chỉ trong danh mục. Chỉ gắn cờ, không chặn.
+ * Kiểm tra đúng điểm (M4). Điểm có toạ độ đã xác nhận thì so khoảng cách với bán kính trong Tham số; toạ độ ước
+ * lượng từ địa chỉ (A11) có thể lệch vài km nên chỉ ghi khoảng cách, không gắn cờ Xa điểm; chưa có toạ độ thì so
+ * tên phố trong địa chỉ lúc chụp với địa chỉ trong danh mục. Chỉ gắn cờ, không chặn.
  */
 export function dealerCheck(
-  dealer: Pick<CheckInDealer, 'lat' | 'lng' | 'address'> | null,
+  dealer: Pick<CheckInDealer, 'lat' | 'lng' | 'address' | 'coordSource'> | null,
   point: { lat: number; lng: number },
   address: string | null,
   radiusM: number,
@@ -57,7 +58,8 @@ export function dealerCheck(
   if (!dealer) return { flags: [], distanceM: null };
   if (dealer.lat !== null && dealer.lng !== null) {
     const distanceM = Math.round(distanceMeters(point, { lat: dealer.lat, lng: dealer.lng }));
-    return { flags: distanceM > radiusM ? ['FAR_FROM_DEALER'] : [], distanceM };
+    const far = distanceM > radiusM && dealer.coordSource !== 'GEOCODED';
+    return { flags: far ? ['FAR_FROM_DEALER'] : [], distanceM };
   }
   return {
     flags: isSameStreet(address, dealer.address) === false ? ['STREET_MISMATCH'] : [],
@@ -65,18 +67,33 @@ export function dealerCheck(
   };
 }
 
-/** Lần check-in tại đại lý chưa có toạ độ, vị trí đủ tin cậy thì đề xuất toạ độ cho Quản trị đơn vị duyệt. */
+/**
+ * Lần check-in tại điểm chưa có toạ độ, hoặc mới có toạ độ ước lượng từ địa chỉ (A11), vị trí đủ tin cậy thì đề
+ * xuất toạ độ thật cho Quản trị duyệt.
+ */
 export function shouldProposeLocation(
-  dealer: Pick<CheckInDealer, 'lat' | 'lng'> | null,
+  dealer: Pick<CheckInDealer, 'lat' | 'lng' | 'coordSource'> | null,
   input: Pick<CreateCheckInInput, 'isMocked' | 'accuracyM'>,
 ): boolean {
   return (
     dealer !== null &&
-    (dealer.lat === null || dealer.lng === null) &&
+    (dealer.lat === null || dealer.lng === null || dealer.coordSource === 'GEOCODED') &&
     !input.isMocked &&
     input.accuracyM !== null &&
     input.accuracyM <= PROPOSAL_MAX_ACCURACY_M
   );
+}
+
+/** Điểm của lượt check-in. App cũ còn gửi khách hàng thì tìm điểm đã gộp từ khách hàng đó (A11). */
+async function resolveCheckInPoint(input: CreateCheckInInput): Promise<CheckInDealer | null> {
+  if (input.placeKind === 'CUSTOMER') {
+    if (!input.customerId) return null;
+    return db.dealer.findUnique({
+      where: { fromCustomerId: input.customerId },
+      select: { id: true, address: true, lat: true, lng: true, coordSource: true },
+    });
+  }
+  return resolveCheckInDealer(input);
 }
 
 /** Độ lệch giờ máy so với giờ máy chủ, đo bằng giờ máy lúc gửi (không phải lúc chụp, vì có thể gửi trễ). */
@@ -109,11 +126,7 @@ export async function saveCheckIn(
     };
   }
 
-  const [dealer, customer, settings] = await Promise.all([
-    resolveCheckInDealer(user, input),
-    resolveCheckInCustomer(user, input),
-    readSystemSettings(),
-  ]);
+  const [dealer, settings] = await Promise.all([resolveCheckInPoint(input), readSystemSettings()]);
   const check = dealerCheck(dealer, input, input.addressOnPhoto, settings.values.checkInRadiusM);
 
   // M5: lưu tình trạng máy app báo về để Quản trị thấy ở danh sách thiết bị. App cũ không gửi thì bỏ qua.
@@ -130,7 +143,7 @@ export async function saveCheckIn(
   }
 
   // 25/11/2026: đề xuất chờ Quản lý trực tiếp hoặc Lãnh đạo đơn vị duyệt; người có quyền duyệt tự đề xuất
-  // thì tạo đại lý luôn. Tài khoản không có quyền đề xuất thì vẫn lưu check-in, bỏ phần đề xuất.
+  // thì tạo điểm luôn. Tài khoản không có quyền đề xuất thì vẫn lưu check-in, bỏ phần đề xuất.
   const proposing = Boolean(input.newDealer) && user.permissions.has('sales.dealer.propose');
   const canReview = user.permissions.has('sales.approval.review');
   const approverId = proposing && !canReview ? await resolveProposalApprover(user.id) : null;
@@ -148,16 +161,16 @@ export async function saveCheckIn(
         lng: input.lng,
         accuracyM: input.accuracyM,
         isMocked: input.isMocked,
-        placeKind: input.placeKind,
+        // A11: khách hàng đã gộp vào điểm check-in; app cũ gửi loại Khách hàng thì ghi là điểm.
+        placeKind: input.placeKind === 'CUSTOMER' ? (dealer ? 'DEALER' : 'OTHER') : input.placeKind,
         placeName: input.placeName,
         note: input.note,
         addressOnPhoto: input.addressOnPhoto,
         dealerId: dealer?.id ?? null,
-        customerId: customer?.id ?? null,
         dealerDistanceM: check.distanceM,
         farReason: input.farReason || null,
         flags: [...checkInFlags(input, clockSkewMs), ...check.flags],
-        // M10: đề xuất đại lý mới ghi cùng câu lệnh với check-in nên không có check-in nào mất đề xuất.
+        // M10: đề xuất điểm mới ghi cùng câu lệnh với check-in nên không có check-in nào mất đề xuất.
         ...(input.newDealer && proposing
           ? {
               dealerProposal: {
@@ -165,11 +178,9 @@ export async function saveCheckIn(
                   orgUnitId: user.orgUnitId,
                   proposedById: user.id,
                   name: input.newDealer.name,
-                  phone: input.newDealer.phone,
+                  phone: '',
                   address: input.newDealer.address,
-                  ownerName: input.newDealer.ownerName,
-                  taxCode: input.newDealer.taxCode,
-                  level: input.newDealer.level,
+                  level: DEFAULT_PROPOSED_LEVEL,
                   currentApproverId: autoApprove ? null : approverId,
                 },
               },
@@ -188,7 +199,7 @@ export async function saveCheckIn(
       throw error;
     });
 
-  // Lần ghé gần nhất của đại lý cho dashboard (K0). Lượt gửi trễ, cũ hơn lượt đã có thì không ghi đè.
+  // Lần ghé gần nhất của điểm cho dashboard (K0). Lượt gửi trễ, cũ hơn lượt đã có thì không ghi đè.
   if (!('duplicate' in saved) && dealer) {
     const capturedAt = new Date(input.capturedAt);
     await db.dealer.updateMany({
@@ -200,20 +211,13 @@ export async function saveCheckIn(
     });
   }
 
-  if (!('duplicate' in saved) && customer) {
-    await markCustomerVisited(customer, {
-      capturedAt: new Date(input.capturedAt),
-      lat: input.lat,
-      lng: input.lng,
-    });
-  }
-
   if (!('duplicate' in saved) && dealer && shouldProposeLocation(dealer, input)) {
     await db.dealerLocationProposal
       .create({
         data: {
           dealerId: dealer.id,
-          orgUnitId: dealer.orgUnitId,
+          // A11: điểm không thuộc đơn vị nào; đề xuất toạ độ theo đơn vị của người check-in.
+          orgUnitId: user.orgUnitId,
           checkInId: saved.id,
           proposedById: user.id,
           lat: input.lat,

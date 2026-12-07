@@ -92,10 +92,10 @@ export function TargetValues({
         unit="lượt"
       />
       <ProgressRow
-        label="Số đại lý được ghé"
+        label="Số điểm được ghé"
         actual={progress.dealerCoverage}
         target={approved?.dealerCoverageTarget ?? null}
-        unit="đại lý"
+        unit="điểm"
       />
       {approved && approved.fieldDaysTarget > 0 ? (
         <ProgressRow
@@ -105,7 +105,7 @@ export function TargetValues({
           unit="ngày"
         />
       ) : null}
-      {approved && approved.routeCompletionTarget > 0 ? (
+      {FEATURES.routePlans && approved && approved.routeCompletionTarget > 0 ? (
         <ProgressRow
           label="Tỉ lệ hoàn thành tuyến"
           actual={progress.routeCompletionPercent ?? 0}
@@ -123,9 +123,9 @@ export function TargetValues({
         <Text style={styles.muted}>
           {approved === null ? 'Đề nghị' : 'Bản sửa đề nghị'}:{' '}
           {groupDigits(proposed.visitCountTarget)} lượt,{' '}
-          {groupDigits(proposed.dealerCoverageTarget)} đại lý
+          {groupDigits(proposed.dealerCoverageTarget)} điểm
           {proposed.fieldDaysTarget > 0 ? `, ${groupDigits(proposed.fieldDaysTarget)} ngày` : ''}
-          {proposed.routeCompletionTarget > 0
+          {FEATURES.routePlans && proposed.routeCompletionTarget > 0
             ? `, ${groupDigits(proposed.routeCompletionTarget)}% tuyến`
             : ''}
           {FEATURES.sales ? `, ${groupDigits(proposed.salesKgTarget)} kg` : ''}
@@ -152,10 +152,10 @@ export function AssignedValues({
         unit="lượt"
       />
       <ProgressRow
-        label="Số đại lý được ghé"
+        label="Số điểm được ghé"
         actual={progress.dealerCoverage}
         target={assigned.dealerCoverageTarget}
-        unit="đại lý"
+        unit="điểm"
       />
       {assigned.fieldDaysTarget > 0 ? (
         <ProgressRow
@@ -165,7 +165,7 @@ export function AssignedValues({
           unit="ngày"
         />
       ) : null}
-      {assigned.routeCompletionTarget > 0 ? (
+      {FEATURES.routePlans && assigned.routeCompletionTarget > 0 ? (
         <ProgressRow
           label="Tỉ lệ hoàn thành tuyến"
           actual={progress.routeCompletionPercent ?? 0}

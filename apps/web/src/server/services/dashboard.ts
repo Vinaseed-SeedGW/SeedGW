@@ -20,63 +20,99 @@ import {
   type TargetValues,
 } from '@seedgw/contracts/target-assignments';
 import type { ScopedDb } from '@seedgw/db/scoped-client';
-import type { DealerLevel } from '@seedgw/contracts/dealers';
 import { vietnamDayStart, vietnamNextDayStart, vietnamToday } from '@seedgw/contracts/format';
 import { db } from '@seedgw/db/client';
 import { getOrgUnitTreeIds } from '@seedgw/db/org-units';
 import { getScopedDb } from '@/server/auth/scoped-db';
-import {
-  listProvinceRegions,
-  listRegions,
-  readProvinceFilter,
-  type ProvinceFilter,
-} from './regions';
-import { routeCompletionByUser } from './route-completion';
-import { readSystemSettings } from './settings';
+import { listProvinceRegions, listRegions, readProvinceFilter } from './regions';
 
 const DAY_MS = 86_400_000;
-const VN_OFFSET_MS = 7 * 3_600_000;
-const LEVELS: DealerLevel[] = [1, 2, 3];
-const OVERDUE_LIST_SIZE = 20;
 const RANKING_SIZE = 20;
 const NOT_CHECKED_IN_LIST_SIZE = 50;
+// Đọc tỉnh của các điểm đã ghé theo từng lô để câu lệnh không quá nhiều tham số.
+const POINT_LOOKUP_CHUNK = 5_000;
 // Nhân viên đi thị trường là tài khoản vai trò Cán bộ nhân viên (duyệt K0); đổi theo khi có F3b.
 const FIELD_STAFF_ROLE = 'staff';
 
-type ProvinceCount = { provinceName: string | null; _count: { _all: number } };
-
 const NO_REGION = 'Chưa có vùng';
+const NO_UNIT = 'Chưa có đơn vị';
 
-/** Gộp số đại lý theo tỉnh thành theo vùng, giữ thứ tự vùng như Quản trị › Vùng và tỉnh. */
-function coverageByRegion(
-  active: ProvinceCount[],
-  covered: ProvinceCount[],
-  [regions, provinces]: [
-    { id: string; name: string }[],
-    { name: string; regionId: string | null }[],
-  ],
-): DashboardResult['dealers']['coverageByRegion'] {
+type VisitPair = { orgUnitId: string | null; dealerId: string | null; _count: { _all: number } };
+
+/**
+ * Điểm được ghé theo đơn vị của người check-in và theo vùng của tỉnh điểm (A11). Chỉ đọc từ lượt check-in trong
+ * phạm vi người xem, không đếm trên cả danh sách điểm.
+ */
+async function pointBreakdown(pairs: VisitPair[]): Promise<DashboardResult['points']> {
+  const dealerIds = [...new Set(pairs.flatMap((row) => (row.dealerId ? [row.dealerId] : [])))];
+  const unitIds = [...new Set(pairs.flatMap((row) => (row.orgUnitId ? [row.orgUnitId] : [])))];
+  const chunks: string[][] = [];
+  for (let index = 0; index < dealerIds.length; index += POINT_LOOKUP_CHUNK) {
+    chunks.push(dealerIds.slice(index, index + POINT_LOOKUP_CHUNK));
+  }
+  const [provinceRows, units, regions, provinces] = await Promise.all([
+    Promise.all(
+      chunks.map((ids) =>
+        db.dealer.findMany({
+          where: { id: { in: ids } },
+          select: { id: true, provinceName: true },
+        }),
+      ),
+    ),
+    db.orgUnit.findMany({ where: { id: { in: unitIds } }, select: { id: true, name: true } }),
+    listRegions(),
+    listProvinceRegions(),
+  ]);
+  const provinceOf = new Map(provinceRows.flat().map((row) => [row.id, row.provinceName]));
   const regionName = new Map(regions.map((region) => [region.id, region.name]));
-  const regionOf = (province: string | null) => {
-    const id = provinces.find((row) => row.name === province)?.regionId;
-    return (id && regionName.get(id)) || NO_REGION;
+  const regionOfProvince = new Map<string, string>(
+    provinces.map((row) => [row.name, (row.regionId && regionName.get(row.regionId)) || NO_REGION]),
+  );
+  const unitName = new Map(units.map((unit) => [unit.id, unit.name]));
+
+  const byRegion = new Map<string, { points: Set<string>; visits: number }>();
+  const byUnit = new Map<string, { points: Set<string>; visits: number }>();
+  const add = (
+    map: Map<string, { points: Set<string>; visits: number }>,
+    key: string,
+    dealerId: string,
+    visits: number,
+  ) => {
+    const entry = map.get(key) ?? { points: new Set<string>(), visits: 0 };
+    entry.points.add(dealerId);
+    entry.visits += visits;
+    map.set(key, entry);
   };
-  const totals = new Map<string, { active: number; covered: number }>();
-  const add = (rows: ProvinceCount[], key: 'active' | 'covered') => {
-    for (const row of rows) {
-      const name = regionOf(row.provinceName);
-      const entry = totals.get(name) ?? { active: 0, covered: 0 };
-      entry[key] += row._count._all;
-      totals.set(name, entry);
-    }
+  for (const row of pairs) {
+    if (!row.dealerId) continue;
+    const province = provinceOf.get(row.dealerId) ?? null;
+    add(
+      byRegion,
+      (province && regionOfProvince.get(province)) || NO_REGION,
+      row.dealerId,
+      row._count._all,
+    );
+    add(
+      byUnit,
+      row.orgUnitId ? (unitName.get(row.orgUnitId) ?? 'Đơn vị đã xoá') : NO_UNIT,
+      row.dealerId,
+      row._count._all,
+    );
+  }
+  const regionOrder = [...regions.map((region) => region.name), NO_REGION];
+  return {
+    byRegion: regionOrder.flatMap((name) => {
+      const entry = byRegion.get(name);
+      return entry ? [{ regionName: name, covered: entry.points.size, visits: entry.visits }] : [];
+    }),
+    byUnit: [...byUnit]
+      .map(([name, entry]) => ({
+        unitName: name,
+        covered: entry.points.size,
+        visits: entry.visits,
+      }))
+      .sort((a, b) => a.unitName.localeCompare(b.unitName, 'vi')),
   };
-  add(active, 'active');
-  add(covered, 'covered');
-  const order = [...regions.map((region) => region.name), NO_REGION];
-  return order.flatMap((name) => {
-    const entry = totals.get(name);
-    return entry && entry.active > 0 ? [{ regionName: name, ...entry }] : [];
-  });
 }
 
 function round1(value: number): number {
@@ -87,26 +123,22 @@ function round3(value: number): number {
   return Math.round(value * 1000) / 1000;
 }
 
-function vnDay(date: Date): string {
-  return new Date(date.getTime() + VN_OFFSET_MS).toISOString().slice(0, 10);
-}
-
 /**
  * Số liệu dashboard check-in (K0). Mọi truy vấn qua client có phạm vi dữ liệu của người xem; bộ lọc đơn vị
  * gồm cả đơn vị con. Biểu đồ theo ngày đọc bảng gộp K1 (daily_visit_stats), các số khác đếm thẳng vì CSDL trả nhanh.
+ * A11: điểm check-in không chia theo người, đơn vị phụ trách nên mọi số về điểm tính từ lượt check-in.
  */
 export async function readDashboard(
   input: DashboardInput,
   showStaff: boolean,
   now = new Date(),
 ): Promise<DashboardResult> {
-  const [scoped, settings, unitIds, geo] = await Promise.all([
+  const [scoped, unitIds, geo] = await Promise.all([
     getScopedDb(),
-    readSystemSettings(),
     input.orgUnitId ? getOrgUnitTreeIds(input.orgUnitId) : Promise.resolve(null),
     readProvinceFilter(input),
   ]);
-  // K7: lọc vùng, tỉnh tính theo tỉnh của đại lý, nên chỉ còn lượt ghé đại lý.
+  // K7: lọc vùng, tỉnh tính theo tỉnh của điểm, nên chỉ còn lượt ghé tại điểm check-in.
   const inProvinces = geo ? { provinceName: { in: geo.provinces } } : null;
   const from = vietnamDayStart(input.from);
   const to = vietnamNextDayStart(input.to);
@@ -118,22 +150,11 @@ export async function readDashboard(
     ...(inProvinces ? { dealer: inProvinces } : {}),
   };
   const inPeriod: Prisma.CheckInWhereInput = { ...checkInScope, capturedAt: { gte: from, lt: to } };
-  const dealerScope: Prisma.DealerWhereInput = {
-    status: 'ACTIVE',
-    ...(input.level ? { level: input.level } : {}),
-    ...(unitIds ? { orgUnitId: { in: unitIds } } : {}),
-    ...(input.employeeCode ? { assignedUser: { employeeCode: input.employeeCode } } : {}),
-    ...(inProvinces ?? {}),
-  };
-  // K1: bảng gộp theo ngày, cùng bộ lọc với check-in (đơn vị lúc check-in, nhân viên, tỉnh của đại lý).
+  // K1: bảng gộp theo ngày, cùng bộ lọc với check-in (đơn vị lúc check-in, nhân viên, tỉnh của điểm).
   const statsScope: Prisma.DailyVisitStatWhereInput = {
     ...(unitIds ? { orgUnitId: { in: unitIds } } : {}),
     ...(input.employeeCode ? { user: { employeeCode: input.employeeCode } } : {}),
     ...(inProvinces ?? {}),
-  };
-  const visitedInPeriod: Prisma.DealerWhereInput = {
-    ...dealerScope,
-    checkIns: { some: { capturedAt: { gte: from, lt: to } } },
   };
   const staffScope: Prisma.UserWhereInput = {
     isActive: true,
@@ -145,16 +166,12 @@ export async function readDashboard(
       ...(geo ? [{ orgUnitId: { in: geo.staffUnitIds } }] : []),
     ],
   };
-
-  const overdueDays: Record<DealerLevel, number> = {
-    1: settings.values.dealerUnvisitedDaysLevel1,
-    2: settings.values.dealerUnvisitedDaysLevel2,
-    3: settings.values.dealerUnvisitedDaysLevel3,
-  };
-  const cutoff = (level: DealerLevel) => new Date(now.getTime() - overdueDays[level] * DAY_MS);
-  const overdueWhere: Prisma.DealerWhereInput = {
-    ...dealerScope,
-    OR: LEVELS.map((level) => ({ level, lastVisitedAt: { lt: cutoff(level) } })),
+  const statsTo = input.to < today ? input.to : shiftIso(today, -1);
+  const tenAmToday = new Date(vietnamDayStart(today).getTime() + 10 * 3_600_000);
+  const proposalScope: Prisma.DealerProposalWhereInput = {
+    ...(unitIds ? { orgUnitId: { in: unitIds } } : {}),
+    ...(input.employeeCode ? { proposedBy: { employeeCode: input.employeeCode } } : {}),
+    ...(inProvinces ? { dealer: inProvinces } : {}),
   };
 
   const [
@@ -165,22 +182,17 @@ export async function readDashboard(
     gpsFallbackVisits,
     flagged,
     dailyVisits,
-    activeDealers,
-    coveredDealers,
+    visitPairs,
     todayUsers,
     staffTotal,
-    overdueCounts,
-    neverVisited,
-    missingLocation,
-    unassigned,
-    overdueRows,
-    activeByLevel,
-    coveredByLevel,
-    activeByUnit,
-    coveredByUnit,
-    activeByProvince,
-    coveredByProvince,
-    regionCatalog,
+    previous,
+    lastYear,
+    target,
+    newDealers,
+    proposedDealers,
+    pastStaffDays,
+    earlyTodayUsers,
+    withNoteVisits,
   ] = await Promise.all([
     scoped.checkIn.count({ where: inPeriod }),
     scoped.checkIn.groupBy({ by: ['placeKind'], where: inPeriod, _count: { _all: true } }),
@@ -198,8 +210,11 @@ export async function readDashboard(
     }),
     scoped.checkIn.count({ where: { ...inPeriod, flags: { isEmpty: false } } }),
     readDailyVisits(scoped, statsScope, checkInScope, input, today),
-    scoped.dealer.count({ where: dealerScope }),
-    scoped.dealer.count({ where: visitedInPeriod }),
+    scoped.checkIn.groupBy({
+      by: ['orgUnitId', 'dealerId'],
+      where: { ...inPeriod, dealerId: { not: null } },
+      _count: { _all: true },
+    }),
     scoped.checkIn.groupBy({
       by: ['userId'],
       where: {
@@ -208,107 +223,18 @@ export async function readDashboard(
       },
     }),
     scoped.user.count({ where: staffScope }),
-    Promise.all(
-      LEVELS.map((level) =>
-        scoped.dealer.count({
-          where: { ...dealerScope, level, lastVisitedAt: { lt: cutoff(level) } },
-        }),
-      ),
-    ),
-    scoped.dealer.count({ where: { ...dealerScope, lastVisitedAt: null } }),
-    scoped.dealer.count({ where: { ...dealerScope, lat: null } }),
-    scoped.dealer.count({ where: { ...dealerScope, assignedUserId: null } }),
-    scoped.dealer.findMany({
-      where: overdueWhere,
-      orderBy: [{ lastVisitedAt: 'asc' }, { name: 'asc' }],
-      take: OVERDUE_LIST_SIZE,
-      select: {
-        id: true,
-        name: true,
-        level: true,
-        lastVisitedAt: true,
-        assignedUser: { select: { fullName: true } },
-      },
-    }),
-    scoped.dealer.groupBy({ by: ['level'], where: dealerScope, _count: { _all: true } }),
-    scoped.dealer.groupBy({ by: ['level'], where: visitedInPeriod, _count: { _all: true } }),
-    scoped.dealer.groupBy({ by: ['orgUnitId'], where: dealerScope, _count: { _all: true } }),
-    scoped.dealer.groupBy({ by: ['orgUnitId'], where: visitedInPeriod, _count: { _all: true } }),
-    scoped.dealer.groupBy({ by: ['provinceName'], where: dealerScope, _count: { _all: true } }),
-    scoped.dealer.groupBy({
-      by: ['provinceName'],
-      where: visitedInPeriod,
-      _count: { _all: true },
-    }),
-    Promise.all([listRegions(), listProvinceRegions()]),
-  ]);
-
-  // K4c: gộp lượt ghé theo ngày, tuần hoặc tháng tuỳ độ dài kỳ.
-  const chart = bucketSeries(input.from, input.to, dailyVisits);
-  const byKind: Record<CheckInPlaceKind, number> = { DEALER: 0, CUSTOMER: 0, OTHER: 0 };
-  for (const row of byKindRows) byKind[row.placeKind] = row._count._all;
-  // Km chính là km theo đường đi; lượt máy chủ chưa tính (hoặc chưa bật) lấy km theo GPS (V1b).
-  const km = round3((roadSum._sum.roadDistanceKm ?? 0) + (gpsFallbackSum._sum.gpsDistanceKm ?? 0));
-
-  const unitIdsInUse = activeByUnit.flatMap((row) => (row.orgUnitId ? [row.orgUnitId] : []));
-  const unitNames = new Map(
-    (
-      await db.orgUnit.findMany({
-        where: { id: { in: unitIdsInUse } },
-        select: { id: true, name: true },
-      })
-    ).map((unit) => [unit.id, unit.name]),
-  );
-  const coveredUnit = new Map(coveredByUnit.map((row) => [row.orgUnitId, row._count._all]));
-
-  // K4: so sánh, chỉ tiêu, tuyến, đại lý mới và các chỉ số tập trung check-in (30/11/2026).
-  const figuresOf = (range: { from: string; to: string }) =>
-    periodFigures(scoped, checkInScope, dealerScope, range);
-  const statsTo = input.to < today ? input.to : shiftIso(today, -1);
-  const tenAmToday = new Date(vietnamDayStart(today).getTime() + 10 * 3_600_000);
-  const proposalScope: Prisma.DealerProposalWhereInput = {
-    ...(unitIds ? { orgUnitId: { in: unitIds } } : {}),
-    ...(input.employeeCode ? { proposedBy: { employeeCode: input.employeeCode } } : {}),
-    ...(inProvinces ? { dealer: inProvinces } : {}),
-  };
-  const customerScope: Prisma.CustomerWhereInput = {
-    ...(unitIds ? { orgUnitId: { in: unitIds } } : {}),
-    ...(input.employeeCode ? { assignedUser: { employeeCode: input.employeeCode } } : {}),
-    ...(inProvinces ?? {}),
-  };
-
-  const [
-    previous,
-    lastYear,
-    target,
-    routes,
-    newDealers,
-    proposedDealers,
-    newCustomers,
-    level1NeverVisited,
-    pastStaffDays,
-    earlyTodayUsers,
-    routeSubmissions,
-    withNoteVisits,
-    byFlag,
-  ] = await Promise.all([
-    figuresOf(previousRange(input.from, input.to)),
-    figuresOf(lastYearRange(input.from, input.to)),
+    periodFigures(scoped, checkInScope, previousRange(input.from, input.to)),
+    periodFigures(scoped, checkInScope, lastYearRange(input.from, input.to)),
     // Chỉ tiêu giao theo đơn vị, nhân viên, không chia được theo tỉnh.
     coversWholeMonths(input.from, input.to, today) && !geo
       ? readTarget(scoped, input, unitIds, monthsInRange(input.from, input.to))
       : Promise.resolve(null),
-    readRouteCompletion(scoped, input, unitIds, today, geo),
     scoped.dealerProposal.count({
       where: { ...proposalScope, status: 'APPROVED', reviewedAt: { gte: from, lt: to } },
     }),
     scoped.dealerProposal.count({
       where: { ...proposalScope, createdAt: { gte: from, lt: to } },
     }),
-    scoped.customer.count({
-      where: { ...customerScope, createdAt: { gte: from, lt: to } },
-    }),
-    scoped.dealer.count({ where: { ...dealerScope, level: 1, lastVisitedAt: null } }),
     input.from <= statsTo
       ? scoped.dailyVisitStat.groupBy({
           by: ['userId', 'day'],
@@ -322,22 +248,24 @@ export async function readDashboard(
         capturedAt: { gte: vietnamDayStart(today), lt: tenAmToday },
       },
     }),
-    scoped.approvalRequest.groupBy({
-      by: ['isLate'],
-      where: {
-        kind: 'ROUTE_PLAN',
-        status: 'APPROVED',
-        periodStart: { lt: to },
-        periodEnd: { gte: from },
-        ...(unitIds ? { orgUnitId: { in: unitIds } } : {}),
-        ...(input.employeeCode ? { submittedBy: { employeeCode: input.employeeCode } } : {}),
-      },
-      _count: { _all: true },
-    }),
     scoped.checkIn.count({ where: { ...inPeriod, note: { not: '' } } }),
-    flagged > 0 ? readFlagBreakdown(scoped, inPeriod) : Promise.resolve([]),
   ]);
-  const coveredLevel = new Map(coveredByLevel.map((row) => [row.level, row._count._all]));
+  const [byFlag, points] = await Promise.all([
+    flagged > 0 ? readFlagBreakdown(scoped, inPeriod) : Promise.resolve([]),
+    pointBreakdown(visitPairs),
+  ]);
+
+  // K4c: gộp lượt ghé theo ngày, tuần hoặc tháng tuỳ độ dài kỳ.
+  const chart = bucketSeries(input.from, input.to, dailyVisits);
+  // A11: Khách hàng đã gộp vào điểm check-in, lượt cũ ghi Khách hàng tính chung với điểm check-in.
+  const byKind: Record<CheckInPlaceKind, number> = { DEALER: 0, CUSTOMER: 0, OTHER: 0 };
+  for (const row of byKindRows) {
+    byKind[row.placeKind === 'CUSTOMER' ? 'DEALER' : row.placeKind] += row._count._all;
+  }
+  // Km chính là km theo đường đi; lượt máy chủ chưa tính (hoặc chưa bật) lấy km theo GPS (V1b).
+  const km = round3((roadSum._sum.roadDistanceKm ?? 0) + (gpsFallbackSum._sum.gpsDistanceKm ?? 0));
+  const covered = new Set(visitPairs.map((row) => row.dealerId)).size;
+
   const activeStaffIds = new Set(pastStaffDays.map((row) => row.userId));
   const includeToday = input.to >= today;
   if (includeToday) {
@@ -345,21 +273,13 @@ export async function readDashboard(
   }
   const staffDays = pastStaffDays.length + (includeToday ? todayUsers.length : 0);
   const activeStaff = activeStaffIds.size;
-  let routesTotal = 0;
-  let routesOnTime = 0;
-  for (const row of routeSubmissions) {
-    routesTotal += row._count._all;
-    if (!row.isLate) routesOnTime += row._count._all;
-  }
-  const level1Active = activeByLevel.find((row) => row.level === 1)?._count._all ?? 0;
-  const level1Healthy = Math.max(0, level1Active - (overdueCounts[0] ?? 0) - level1NeverVisited);
 
   return {
     updatedAt: now.toISOString(),
     compare: { previous, lastYear },
     target,
-    routes,
     newDealers,
+    proposedDealers,
     discipline: {
       staffDays,
       activeStaff,
@@ -367,23 +287,15 @@ export async function readDashboard(
       avgDaysPerStaff: activeStaff > 0 ? round1(staffDays / activeStaff) : null,
       visitsPerFieldDay: staffDays > 0 ? round1(visits / staffDays) : null,
       staffEarlyToday: earlyTodayUsers.length,
-      routesTotal,
-      routesOnTime,
     },
     quality: {
       validVisits: Math.max(0, visits - flagged),
       withNoteVisits,
       byFlag,
     },
-    growth: {
-      level1Healthy,
-      level1Active,
-      proposedDealers,
-      newCustomers,
-    },
     kpi: {
       visits,
-      coverage: { active: activeDealers, covered: coveredDealers },
+      coverage: covered,
       staffCheckedInToday: todayUsers.length,
       staffTotal,
       km,
@@ -396,48 +308,9 @@ export async function readDashboard(
       kmPerVisit: visits > 0 ? round3(km / visits) : null,
       flagged,
     },
-    dealers: {
-      overdueByLevel: {
-        1: overdueCounts[0] ?? 0,
-        2: overdueCounts[1] ?? 0,
-        3: overdueCounts[2] ?? 0,
-      },
-      overdueDays,
-      neverVisited,
-      missingLocation,
-      unassigned,
-      overdueList: overdueRows.map((row) => ({
-        id: row.id,
-        name: row.name,
-        level: row.level as DealerLevel,
-        assignedUserName: row.assignedUser?.fullName ?? null,
-        lastVisitedAt: (row.lastVisitedAt ?? now).toISOString(),
-        days: Math.floor((now.getTime() - (row.lastVisitedAt ?? now).getTime()) / DAY_MS),
-      })),
-      coverageByLevel: activeByLevel
-        .map((row) => ({
-          level: row.level as DealerLevel,
-          active: row._count._all,
-          covered: coveredLevel.get(row.level) ?? 0,
-        }))
-        .sort((a, b) => a.level - b.level),
-      coverageByUnit: activeByUnit
-        .map((row) => ({
-          unitName: row.orgUnitId
-            ? (unitNames.get(row.orgUnitId) ?? 'Đơn vị đã xoá')
-            : 'Chưa có đơn vị',
-          active: row._count._all,
-          covered: coveredUnit.get(row.orgUnitId) ?? 0,
-        }))
-        .sort((a, b) => a.unitName.localeCompare(b.unitName, 'vi')),
-      coverageByRegion: coverageByRegion(activeByProvince, coveredByProvince, regionCatalog),
-    },
+    points,
     staff: showStaff
-      ? await readStaff(staffScope, inPeriod, checkInScope, today, {
-          dealerFilter: inProvinces ?? {},
-          capturedAt: { gte: from, lt: to },
-          rankBy: input.rankBy,
-        })
+      ? await readStaff(staffScope, inPeriod, checkInScope, today, input.rankBy)
       : null,
   };
 }
@@ -489,24 +362,10 @@ async function readStaff(
   inPeriod: Prisma.CheckInWhereInput,
   checkInScope: Prisma.CheckInWhereInput,
   today: string,
-  options: {
-    dealerFilter: Prisma.DealerWhereInput;
-    capturedAt: { gte: Date; lt: Date };
-    rankBy: DashboardRanking;
-  },
+  rankBy: DashboardRanking,
 ): Promise<DashboardResult['staff']> {
-  const { dealerFilter, capturedAt, rankBy } = options;
   const scoped = await getScopedDb();
-  const [
-    perUser,
-    perUserRoad,
-    perUserGps,
-    perUserDealer,
-    assigned,
-    assignedVisitedRows,
-    staff,
-    todayUsers,
-  ] = await Promise.all([
+  const [perUser, perUserRoad, perUserGps, perUserDealer, staff, todayUsers] = await Promise.all([
     scoped.checkIn.groupBy({
       by: ['userId'],
       where: inPeriod,
@@ -525,21 +384,6 @@ async function readStaff(
     scoped.checkIn.groupBy({
       by: ['userId', 'dealerId'],
       where: { ...inPeriod, dealerId: { not: null } },
-    }),
-    scoped.dealer.groupBy({
-      by: ['assignedUserId'],
-      where: { ...dealerFilter, status: 'ACTIVE', assignedUserId: { not: null } },
-      _count: { _all: true },
-    }),
-    scoped.dealer.groupBy({
-      by: ['assignedUserId'],
-      where: {
-        ...dealerFilter,
-        status: 'ACTIVE',
-        assignedUserId: { not: null },
-        checkIns: { some: { capturedAt } },
-      },
-      _count: { _all: true },
     }),
     scoped.user.findMany({
       where: staffScope,
@@ -567,10 +411,6 @@ async function readStaff(
   }
   const covered = new Map<string, number>();
   for (const row of perUserDealer) covered.set(row.userId, (covered.get(row.userId) ?? 0) + 1);
-  const assignedCount = new Map(assigned.map((row) => [row.assignedUserId, row._count._all]));
-  const assignedVisited = new Map(
-    assignedVisitedRows.map((row) => [row.assignedUserId, row._count._all]),
-  );
   const checkedIn = new Set(todayUsers.map((row) => row.userId));
   // Người ngoài danh sách NVKD nhưng có check-in (ví dụ tài khoản quản trị đi thử) vẫn vào xếp hạng.
   const people = new Map(staff.map((user) => [user.id, user]));
@@ -590,8 +430,6 @@ async function readStaff(
       orgUnitName: user.orgUnit?.name ?? null,
       visits: visits.get(user.id)?._count._all ?? 0,
       coveredDealers: covered.get(user.id) ?? 0,
-      assignedDealers: assignedCount.get(user.id) ?? 0,
-      assignedVisited: assignedVisited.get(user.id) ?? 0,
       km: round3(kmByUser.get(user.id) ?? 0),
     }))
     .filter((row) => row.visits > 0)
@@ -611,32 +449,26 @@ async function readStaff(
 
 type RankingRow = NonNullable<DashboardResult['staff']>['ranking'][number];
 
-/** Độ phủ đại lý phụ trách; nhân viên chưa được giao đại lý xếp sau cùng. */
-function assignedCoverage(row: RankingRow): number {
-  return row.assignedDealers > 0 ? row.assignedVisited / row.assignedDealers : -1;
-}
-
 const RANKING_ORDER: Record<DashboardRanking, (a: RankingRow, b: RankingRow) => number> = {
   luot: (a, b) => b.visits - a.visits || b.km - a.km,
-  'do-phu': (a, b) =>
-    assignedCoverage(b) - assignedCoverage(a) ||
-    b.assignedVisited - a.assignedVisited ||
-    b.visits - a.visits,
+  'do-phu': (a, b) => b.coveredDealers - a.coveredDealers || b.visits - a.visits,
   km: (a, b) => b.km - a.km || b.visits - a.visits,
 };
 
 async function periodFigures(
   scoped: ScopedDb,
   checkInScope: Prisma.CheckInWhereInput,
-  dealerScope: Prisma.DealerWhereInput,
   range: { from: string; to: string },
 ): Promise<PeriodFigures> {
   const capturedAt = { gte: vietnamDayStart(range.from), lt: vietnamNextDayStart(range.to) };
-  const [visits, covered] = await Promise.all([
+  const [visits, points] = await Promise.all([
     scoped.checkIn.count({ where: { ...checkInScope, capturedAt } }),
-    scoped.dealer.count({ where: { ...dealerScope, checkIns: { some: { capturedAt } } } }),
+    scoped.checkIn.groupBy({
+      by: ['dealerId'],
+      where: { ...checkInScope, capturedAt, dealerId: { not: null } },
+    }),
   ]);
-  return { ...range, visits, covered };
+  return { ...range, visits, covered: points.length };
 }
 
 /**
@@ -670,7 +502,6 @@ async function readTarget(
         visitCountTarget: true,
         dealerCoverageTarget: true,
         fieldDaysTarget: true,
-        routeCompletionTarget: true,
       },
     }),
     input.orgUnitId && !input.employeeCode
@@ -681,7 +512,6 @@ async function readTarget(
             visitCountTarget: true,
             dealerCoverageTarget: true,
             fieldDaysTarget: true,
-            routeCompletionTarget: true,
           },
         })
       : Promise.resolve([]),
@@ -693,7 +523,6 @@ async function readTarget(
         approvedVisitCount: true,
         approvedDealerCoverage: true,
         approvedFieldDays: true,
-        approvedRouteCompletion: true,
       },
     }),
   ]);
@@ -706,7 +535,6 @@ async function readTarget(
         visitCountTarget: row.approvedVisitCount ?? 0,
         dealerCoverageTarget: row.approvedDealerCoverage ?? 0,
         fieldDaysTarget: row.approvedFieldDays ?? 0,
-        routeCompletionTarget: row.approvedRouteCompletion ?? 0,
       },
     ]),
   );
@@ -715,7 +543,6 @@ async function readTarget(
   let visitCountTarget = 0;
   let dealerCoverageTarget = 0;
   let fieldDaysTarget = 0;
-  const routeTargets: number[] = [];
   const sources = new Set<TargetSource>();
   for (const month of months) {
     const perUser = ids.map((id) =>
@@ -733,79 +560,17 @@ async function readTarget(
     visitCountTarget += value.visitCountTarget;
     dealerCoverageTarget += value.dealerCoverageTarget;
     fieldDaysTarget += value.fieldDaysTarget;
-    if (value.routeCompletionTarget > 0) routeTargets.push(value.routeCompletionTarget);
     sources.add(value.source);
   }
   if (sources.size === 0) return null;
   const source: TargetSource = sources.size === 1 ? ([...sources][0] ?? 'SUM') : 'SUM';
-  const routeCompletionTarget =
-    routeTargets.length > 0
-      ? Math.round(routeTargets.reduce((sum, value) => sum + value, 0) / routeTargets.length)
-      : 0;
   return {
     visitCountTarget,
     dealerCoverageTarget,
     fieldDaysTarget,
-    routeCompletionTarget,
     source,
     months,
   };
-}
-
-/** Tỉ lệ hoàn thành tuyến (IA §3.5): điểm trong tuyến đã duyệt tới hôm nay có check-in đúng ngày đúng đại lý. */
-async function readRouteCompletion(
-  scoped: ScopedDb,
-  input: DashboardInput,
-  unitIds: string[] | null,
-  today: string,
-  geo: ProvinceFilter | null,
-): Promise<DashboardResult['routes']> {
-  const end = input.to < today ? input.to : today;
-  if (end < input.from) return { planned: 0, visited: 0 };
-  const plans = await scoped.routePlan.findMany({
-    where: {
-      approvedRevision: { not: null },
-      // Tuyến tuần bắt đầu trước kỳ tối đa 6 ngày vẫn có ngày nằm trong kỳ.
-      periodStart: { gte: shiftIso(input.from, -6), lte: end },
-      ...(unitIds ? { orgUnitId: { in: unitIds } } : {}),
-      ...(input.employeeCode ? { user: { employeeCode: input.employeeCode } } : {}),
-    },
-    select: {
-      userId: true,
-      kind: true,
-      periodStart: true,
-      approvedRevision: true,
-      stops: {
-        where: {
-          day: { gte: input.from, lte: end },
-          ...(geo ? { dealer: { provinceName: { in: geo.provinces } } } : {}),
-        },
-        select: { revision: true, day: true, dealerId: true },
-      },
-    },
-  });
-  const owners = plans.filter((plan) =>
-    plan.stops.some((stop) => stop.revision === plan.approvedRevision),
-  );
-  if (owners.length === 0) return { planned: 0, visited: 0 };
-  const checkIns = await scoped.checkIn.findMany({
-    where: {
-      userId: { in: [...new Set(owners.map((plan) => plan.userId))] },
-      dealerId: { not: null },
-      capturedAt: { gte: vietnamDayStart(input.from), lt: vietnamNextDayStart(end) },
-    },
-    select: { userId: true, dealerId: true, capturedAt: true },
-  });
-  const done = new Set(
-    checkIns.map((row) => `${row.userId}|${row.dealerId}|${vnDay(row.capturedAt)}`),
-  );
-  let planned = 0;
-  let visited = 0;
-  for (const completion of routeCompletionByUser(owners, done, input.from, end).values()) {
-    planned += completion.planned;
-    visited += completion.visited;
-  }
-  return { planned, visited };
 }
 
 function shiftIso(date: string, days: number): string {

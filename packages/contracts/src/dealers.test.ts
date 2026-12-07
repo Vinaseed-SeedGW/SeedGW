@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  assignDealerInput,
-  DEALER_ORG_UNIT_NONE,
   dealersUrlParams,
   normalizeVnPhone,
   parseLegacyDealerCode,
@@ -132,67 +130,42 @@ describe('normalizeVnPhone', () => {
 describe('updateDealerInput', () => {
   const base = {
     id: '6f1c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e5f',
-    level: 2,
+    name: 'Cửa hàng Thanh Miện',
     status: 'ACTIVE',
-    parentCode: '',
-    phone: '0388 095 365',
-    ownerName: '',
-    ownerPhone: '',
     address: 'Thị trấn Thanh Miện',
     provinceName: 'Thành phố Hải Phòng',
     lat: null,
     lng: null,
-    orgUnitId: '7f1c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e5f',
-    assignedUserId: null,
   };
 
-  it('chuẩn hoá số điện thoại, ô trống thành null', () => {
-    const parsed = updateDealerInput.parse(base);
-    expect(parsed.phone).toBe('0388095365');
-    expect(parsed.ownerName).toBeNull();
-    expect(parsed.ownerPhone).toBeNull();
+  it('nhận tên, địa chỉ, toạ độ; dữ liệu cũ gửi kèm bị bỏ qua', () => {
+    const parsed = updateDealerInput.parse({ ...base, phone: '0388095365', lat: '21,5', lng: 106 });
+    expect(parsed).toMatchObject({ name: 'Cửa hàng Thanh Miện', lat: 21.5, lng: 106 });
+    expect('phone' in parsed).toBe(false);
   });
 
-  it('báo lỗi khi chỉ có một trong hai toạ độ hoặc số điện thoại sai', () => {
+  it('báo lỗi khi chỉ có một trong hai toạ độ hoặc tên quá ngắn', () => {
     expect(updateDealerInput.safeParse({ ...base, lat: 21 }).success).toBe(false);
-    expect(updateDealerInput.safeParse({ ...base, phone: '0' }).success).toBe(false);
+    expect(updateDealerInput.safeParse({ ...base, name: 'A' }).success).toBe(false);
   });
 });
 
 describe('dealersUrlParams', () => {
   it('đọc tham số tiếng Việt, giá trị sai thì dùng mặc định', () => {
     const input = dealersUrlParams.parse({
-      cap: '2',
       'trang-thai': 'ngung-hoat-dong',
-      'nhan-vien': 'chua-gan',
-      'toa-do': 'chua-co',
+      'toa-do': 'uoc-luong',
+      'ghe-tham': 'chua-ghe',
       trang: 'abc',
     });
     expect(input).toMatchObject({
-      level: 2,
       status: 'INACTIVE',
-      unassignedOnly: true,
-      missingLocationOnly: true,
+      location: 'GEOCODED',
+      visit: 'NEVER',
       page: 1,
       sort: 'name',
     });
-    expect(dealersUrlParams.parse({ cap: '9' }).level).toBeUndefined();
-    expect(dealersUrlParams.parse({ 'don-vi': 'chua-co' }).orgUnitId).toBe(DEALER_ORG_UNIT_NONE);
-  });
-});
-
-describe('assignDealerInput', () => {
-  it('nhận id hợp lệ và nhân viên null hoặc uuid', () => {
-    const id = '6f1c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e5f';
-    const userId = '7f1c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e5f';
-    expect(assignDealerInput.parse({ id, assignedUserId: userId })).toEqual({
-      id,
-      assignedUserId: userId,
-    });
-    expect(assignDealerInput.parse({ id, assignedUserId: null })).toEqual({
-      id,
-      assignedUserId: null,
-    });
-    expect(assignDealerInput.safeParse({ id: 'bad', assignedUserId: null }).success).toBe(false);
+    expect(dealersUrlParams.parse({ 'toa-do': 'sai' }).location).toBeUndefined();
+    expect(dealersUrlParams.parse({ tinh: 'chua-co' }).province).toBe('NONE');
   });
 });

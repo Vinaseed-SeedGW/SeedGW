@@ -34,11 +34,14 @@ describe('danh muc tinh nang he thong', () => {
   it('liet ke dung co va tham so dang an o runtime', () => {
     const info = getHiddenRuntimeInfo();
     expect(info.flags.map((flag) => flag.key).sort()).toEqual([
+      'customers',
       'debt',
+      'routePlans',
       'sales',
       'salesTargets',
       'seasons',
     ]);
+    if (!FEATURES.routePlans) expect(info.hiddenPaths).toContain('/kinh-doanh/tuyen-vieng-tham');
     if (!FEATURES.seasons) expect(info.hiddenPaths).toContain('/quan-tri/lich-vu');
     if (!FEATURES.debt) {
       expect(info.hiddenSettings.map((setting) => setting.key)).toContain('debtWarningPercent');

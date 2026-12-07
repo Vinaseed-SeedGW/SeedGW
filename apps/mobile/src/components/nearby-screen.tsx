@@ -68,9 +68,9 @@ type Props = {
 };
 
 /**
- * Màn Đại lý gần tôi (app tinh gọn 25/11, trước là tab Tuyến): đại lý mình phụ trách, gần nhất lên đầu, đánh dấu đại lý đã ghé hôm nay. Bấm một đại lý
- * thì mở máy ảnh với đại lý đó đã chọn sẵn (cách check-in thứ hai, M4). Đại lý chưa có toạ độ nằm cuối,
- * xếp theo tên. Tuyến hôm nay nằm ở tab Hôm nay.
+ * Màn Điểm gần tôi (A11, 07/12/2026): điểm check-in quanh vị trí hiện tại, gần nhất lên đầu, đánh dấu điểm đã ghé
+ * hôm nay. Bấm một điểm thì mở máy ảnh với điểm đó đã chọn sẵn (M4). Không có danh sách toàn bộ điểm: tìm theo
+ * tên cần ít nhất 3 ký tự và chỉ trong tỉnh đang đứng.
  */
 export function NearbyScreen({ onPick, onClose }: Props) {
   const { point, denied, refresh } = useCurrentPoint();
@@ -91,11 +91,12 @@ export function NearbyScreen({ onPick, onClose }: Props) {
 
   return (
     <View style={styles.fill}>
-      <BackBar title="Đại lý gần tôi" onBack={onClose} />
+      <BackBar title="Điểm gần tôi" onBack={onClose} />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Text style={styles.title}>Đại lý tôi phụ trách</Text>
+        <Text style={styles.title}>Điểm check-in quanh tôi</Text>
         <Text style={styles.muted}>
-          Gần nhất lên đầu. Bấm vào đại lý để mở máy ảnh với đại lý đó đã chọn sẵn.
+          Gần nhất lên đầu. Bấm vào điểm để mở máy ảnh với điểm đó đã chọn sẵn. Tìm theo tên thì gõ
+          ít nhất 3 ký tự.
         </Text>
         {denied ? (
           <Text style={styles.danger}>
@@ -112,8 +113,8 @@ export function NearbyScreen({ onPick, onClose }: Props) {
         <TextInput
           value={query}
           onChangeText={setQuery}
-          placeholder="Tìm theo tên, mã, số điện thoại"
-          accessibilityLabel="Tìm đại lý"
+          placeholder="Tìm theo tên điểm"
+          accessibilityLabel="Tìm điểm check-in"
           style={styles.input}
           autoCorrect={false}
         />

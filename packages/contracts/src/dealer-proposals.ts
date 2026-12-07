@@ -1,14 +1,8 @@
 import { z } from 'zod';
 import { pageResult } from './common';
 import { parseDisplayDate } from './format';
-import {
-  coordinate,
-  dealerLevel,
-  normalizeVnPhone,
-  type DealerLevel,
-  type DealerUserOption,
-} from './dealers';
-import { PROVINCES, type ProvinceName } from './provinces';
+import { coordinate, type DealerLevel } from './dealers';
+import { PROVINCES } from './provinces';
 
 // Đề xuất đại lý mới trên app (M10, 20/11/2026). Đề xuất đi kèm một lượt check-in tại cửa hàng nên có sẵn
 // ảnh, toạ độ, giờ máy chủ và địa chỉ lúc chụp. Duyệt thì tạo đại lý, chưa có mã FAST (S10).
@@ -16,6 +10,8 @@ import { PROVINCES, type ProvinceName } from './provinces';
 // tạo luôn; Quản trị đơn vị chỉ xem, Quản trị hệ thống duyệt thay.
 // 26/11/2026: mọi vai trò thêm đại lý trên web. Nhân viên thêm thì chờ duyệt như trên app; Quản lý, Lãnh đạo
 // đơn vị, Quản trị đơn vị, Quản trị hệ thống thêm thì tạo luôn. Ảnh và toạ độ không bắt buộc.
+// A11 (07/12/2026): đại lý thành Điểm check-in. Điểm mới chỉ gồm tên, địa chỉ, toạ độ; không chọn đơn vị, nhân viên
+// phụ trách; trùng theo tên gần nhau hoặc khoảng cách dưới 100 m thay cho số điện thoại, mã số thuế.
 
 export const dealerProposalSource = z.enum(['APP', 'WEB']);
 export type DealerProposalSource = z.infer<typeof dealerProposalSource>;
@@ -43,69 +39,26 @@ export function normalizeTaxCode(raw: string): string | null {
   return match[2] ? `${match[1]}-${match[2]}` : match[1];
 }
 
-const requiredPhone = z
-  .string()
-  .trim()
-  .min(1, 'Nhập số điện thoại')
-  .transform((value, ctx) => {
-    const normalized = normalizeVnPhone(value);
-    if (!normalized) {
-      ctx.addIssue({ code: 'custom', message: 'Số điện thoại gồm 10 số, bắt đầu bằng 0' });
-      return z.NEVER;
-    }
-    return normalized;
-  });
-
-const optionalTaxCode = z
-  .string()
-  .trim()
-  .max(20)
-  .nullable()
-  .default(null)
-  .transform((value, ctx) => {
-    if (!value) return null;
-    const normalized = normalizeTaxCode(value);
-    if (!normalized) {
-      ctx.addIssue({ code: 'custom', message: 'Mã số thuế gồm 10 số, chi nhánh thêm 3 số' });
-      return z.NEVER;
-    }
-    return normalized;
-  });
-
-const optionalName = z
-  .string()
-  .trim()
-  .max(120)
-  .nullable()
-  .default(null)
-  .transform((value) => value || null);
-
 /** Phần đề xuất gửi kèm check-in từ app. */
 export const newDealerInput = z.object({
-  name: z.string().trim().min(1, 'Nhập tên đại lý').max(200),
-  phone: requiredPhone,
+  name: z.string().trim().min(1, 'Nhập tên điểm').max(200),
   address: z.string().trim().min(1, 'Nhập địa chỉ').max(300),
-  ownerName: optionalName,
-  taxCode: optionalTaxCode,
-  level: dealerLevel.default(DEFAULT_PROPOSED_LEVEL),
 });
 export type NewDealerInput = z.infer<typeof newDealerInput>;
 
 // ---------- Trang duyệt trên web ----------
 
-export const duplicateReason = z.enum(['PHONE', 'TAX_CODE', 'NEARBY']);
+export const duplicateReason = z.enum(['NAME', 'NEARBY']);
 export type DuplicateReason = z.infer<typeof duplicateReason>;
 
 export const DUPLICATE_REASON_LABEL: Record<DuplicateReason, string> = {
-  PHONE: 'Cùng số điện thoại',
-  TAX_CODE: 'Cùng mã số thuế',
-  NEARBY: 'Ở gần',
+  NAME: 'Cùng tên',
+  NEARBY: 'Cách dưới 100 m',
 };
 
 export const duplicateCandidate = z.object({
   id: z.uuid(),
   name: z.string(),
-  code: z.string().nullable(),
   address: z.string(),
   reasons: z.array(duplicateReason),
   distanceM: z.number().nullable(),
@@ -115,11 +68,7 @@ export type DuplicateCandidate = z.infer<typeof duplicateCandidate>;
 export const dealerProposalRow = z.object({
   id: z.uuid(),
   name: z.string(),
-  phone: z.string(),
   address: z.string(),
-  ownerName: z.string().nullable(),
-  taxCode: z.string().nullable(),
-  level: dealerLevel,
   orgUnitId: z.uuid().nullable(),
   orgUnitName: z.string().nullable(),
   proposedById: z.uuid(),
@@ -176,16 +125,10 @@ export const dealerProposalUrlParams = z
 /** Người duyệt chỉnh lại thông tin trước khi tạo đại lý. */
 export const approveDealerProposalInput = z.object({
   id: z.uuid(),
-  name: z.string().trim().min(1, 'Nhập tên đại lý').max(200),
-  phone: requiredPhone,
+  name: z.string().trim().min(1, 'Nhập tên điểm').max(200),
   address: z.string().trim().min(1, 'Nhập địa chỉ').max(300),
-  ownerName: optionalName,
-  taxCode: optionalTaxCode,
-  level: z.coerce.number().pipe(dealerLevel),
-  // K7b: tỉnh của đại lý mới, gợi ý từ địa chỉ lúc chụp.
+  // K7b: tỉnh của điểm mới, gợi ý từ địa chỉ lúc chụp.
   provinceName: z.enum(PROVINCES).nullable(),
-  orgUnitId: z.uuid('Chọn đơn vị phụ trách'),
-  assignedUserId: z.uuid().nullable(),
 });
 export type ApproveDealerProposalInput = z.infer<typeof approveDealerProposalInput>;
 
@@ -198,17 +141,10 @@ export type RejectDealerProposalInput = z.infer<typeof rejectDealerProposalInput
 /** Đề xuất trùng một đại lý có sẵn: lượt check-in được gắn vào đại lý đó. */
 export const markDuplicateDealerProposalInput = z.object({
   id: z.uuid(),
-  dealerId: z.uuid('Chọn đại lý có sẵn'),
+  dealerId: z.uuid('Chọn điểm có sẵn'),
   note: z.string().trim().max(500).default(''),
 });
 export type MarkDuplicateDealerProposalInput = z.infer<typeof markDuplicateDealerProposalInput>;
-
-export type DealerProposalOptions = {
-  orgUnits: { value: string; label: string }[];
-  users: DealerUserOption[];
-  // K7b: đơn vị phụ trách từng tỉnh, để gợi ý đơn vị cho đại lý mới.
-  provinceUnits: Partial<Record<ProvinceName, string[]>>;
-};
 
 // ---------- Web: Thêm đại lý ----------
 
@@ -218,14 +154,10 @@ export type DealerProposalOptions = {
  */
 export const createDealerWebInput = z
   .object({
-    name: z.string().trim().min(1, 'Nhập tên đại lý').max(200),
-    phone: requiredPhone,
+    name: z.string().trim().min(1, 'Nhập tên điểm').max(200),
     // Số nhà, thôn, đường; máy chủ ghép thêm xã, phường khi lưu.
     address: z.string().trim().min(1, 'Nhập số nhà, thôn, đường').max(250),
-    ownerName: optionalName,
-    taxCode: optionalTaxCode,
-    level: z.coerce.number().pipe(dealerLevel),
-    // Ô chọn để trống gửi null; bắt buộc chọn để biết đơn vị phụ trách và danh sách xã.
+    // Ô chọn để trống gửi null; bắt buộc chọn để biết danh sách xã.
     provinceName: z.enum(PROVINCES).nullable().pipe(z.enum(PROVINCES, 'Chọn tỉnh, thành phố')),
     // Xã, phường từ 01/07/2025, không bắt buộc; máy chủ kiểm có thuộc tỉnh đã chọn.
     wardName: z
@@ -237,12 +169,6 @@ export const createDealerWebInput = z
       .transform((value) => value || null),
     lat: coordinate(90, 'Vĩ độ từ -90 đến 90, ví dụ 21.0285'),
     lng: coordinate(180, 'Kinh độ từ -180 đến 180, ví dụ 105.8542'),
-    orgUnitId: z
-      .union([z.uuid('Chọn đơn vị phụ trách'), z.literal('')])
-      .nullable()
-      .default(null)
-      .transform((value) => value || null),
-    assignedUserId: z.uuid().nullable().default(null),
   })
   .refine((value) => (value.lat === null) === (value.lng === null), {
     path: ['lat'],
@@ -346,11 +272,7 @@ export type MobileProposalDecision = z.infer<typeof mobileProposalDecision>;
 export type MobileProposalReviewItem = {
   id: string;
   name: string;
-  phone: string;
   address: string;
-  ownerName: string | null;
-  taxCode: string | null;
-  levelLabel: string;
   proposedByName: string;
   capturedAt: string;
   checkInAddress: string | null;

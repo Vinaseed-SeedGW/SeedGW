@@ -48,7 +48,7 @@ type Props = {
 const PUSH_LABEL: Record<PushState, string> = {
   GRANTED: 'Đang bật',
   DENIED:
-    'Đang tắt. Bật trong Cài đặt của điện thoại để nhận trả lời Hỗ trợ, tuyến được duyệt, nhắc check-in.',
+    'Đang tắt. Bật trong Cài đặt của điện thoại để nhận trả lời Hỗ trợ, kết quả duyệt điểm mới.',
   UNDETERMINED: 'Chưa bật',
   UNSUPPORTED: 'Bản app đang cài chưa có thông báo, cần cài bản mới.',
 };

@@ -68,8 +68,8 @@ function columns(regions: RegionOption[], canManage: boolean): ColumnDef<Provinc
     },
     {
       id: 'dealers',
-      header: 'Đại lý',
-      meta: { label: 'Đại lý', className: 'text-right' },
+      header: 'Điểm check-in',
+      meta: { label: 'Điểm check-in', className: 'text-right' },
       cell: ({ row }) => formatNumber(row.original.dealerCount),
     },
     {

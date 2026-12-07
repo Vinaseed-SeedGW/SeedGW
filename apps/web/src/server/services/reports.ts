@@ -1,7 +1,6 @@
 import 'server-only';
 import type { Prisma } from '@prisma/client';
 import { coversWholeMonths, monthsInRange } from '@seedgw/contracts/dashboard';
-import type { DealerLevel } from '@seedgw/contracts/dealers';
 import { vietnamDayStart, vietnamNextDayStart, vietnamToday } from '@seedgw/contracts/format';
 import { collectDescendantIds } from '@seedgw/contracts/org-tree';
 import type {
@@ -21,20 +20,13 @@ import { db } from '@seedgw/db/client';
 import { getOrgUnitTreeIds } from '@seedgw/db/org-units';
 import type { ScopedDb } from '@seedgw/db/scoped-client';
 import { getAssignableOrgUnitIds, getScopedDb } from '@/server/auth/scoped-db';
-import { routeCompletionByUser } from './route-completion';
 import { readProvinceFilter, type ProvinceFilter } from './regions';
 
 // Báo cáo Kinh doanh (K5). Mọi truy vấn qua client có phạm vi dữ liệu của người xem; lọc đơn vị gồm đơn vị con.
 // Tính thẳng từ dữ liệu gốc như Dashboard (bảng tổng hợp để D5 Hiệu năng).
 
-const VN_OFFSET_MS = 7 * 3_600_000;
-
 function round3(value: number): number {
   return Math.round(value * 1000) / 1000;
-}
-
-function vnDay(date: Date): string {
-  return new Date(date.getTime() + VN_OFFSET_MS).toISOString().slice(0, 10);
 }
 
 type Context = {
@@ -181,77 +173,18 @@ async function staffReport(ctx: Context): Promise<StaffReportRow[]> {
     capturedAt: ctx.capturedAt,
     ...(ctx.geo ? { dealer: ctx.dealerGeo } : {}),
   };
-  const dealerActive: Prisma.DealerWhereInput = {
-    ...ctx.dealerGeo,
-    status: 'ACTIVE',
-    assignedUserId: { in: ids },
-    ...(ctx.input.level ? { level: ctx.input.level } : {}),
-  };
-  const today = vietnamToday();
-  const end = ctx.input.to < today ? ctx.input.to : today;
-  const [visits, pairs, km, assigned, assignedVisited, targets, plans] = await Promise.all([
+  const [visits, pairs, km, targets] = await Promise.all([
     ctx.scoped.checkIn.groupBy({ by: ['userId'], where, _count: { _all: true } }),
     ctx.scoped.checkIn.groupBy({
       by: ['userId', 'dealerId'],
       where: { ...where, dealerId: { not: null } },
     }),
     kmBy(ctx, 'userId', where),
-    ctx.scoped.dealer.groupBy({
-      by: ['assignedUserId'],
-      where: dealerActive,
-      _count: { _all: true },
-    }),
-    ctx.scoped.dealer.groupBy({
-      by: ['assignedUserId'],
-      where: { ...dealerActive, checkIns: { some: { capturedAt: ctx.capturedAt } } },
-      _count: { _all: true },
-    }),
     ctx.months ? userTargets(ids, ctx.months) : Promise.resolve(null),
-    end < ctx.input.from
-      ? Promise.resolve([])
-      : ctx.scoped.routePlan.findMany({
-          where: { userId: { in: ids }, approvedRevision: { not: null } },
-          select: {
-            userId: true,
-            kind: true,
-            periodStart: true,
-            approvedRevision: true,
-            stops: {
-              where: {
-                day: { gte: ctx.input.from, lte: end },
-                ...(ctx.geo ? { dealer: ctx.dealerGeo } : {}),
-              },
-              select: { revision: true, day: true, dealerId: true },
-            },
-          },
-        }),
   ]);
   const visitMap = new Map(visits.map((row) => [row.userId, row._count._all]));
   const dealerCount = new Map<string, number>();
-  const visitedKeys = new Set<string>();
   for (const row of pairs) dealerCount.set(row.userId, (dealerCount.get(row.userId) ?? 0) + 1);
-  const assignedMap = new Map(assigned.map((row) => [row.assignedUserId, row._count._all]));
-  const assignedVisitedMap = new Map(
-    assignedVisited.map((row) => [row.assignedUserId, row._count._all]),
-  );
-
-  // Tuyến: điểm trong bản đã duyệt tới hôm nay, ghé đúng ngày hoặc ghé bù khi đại lý được dồn sang ngày sau.
-  const owners = plans.filter((plan) =>
-    plan.stops.some((stop) => stop.revision === plan.approvedRevision),
-  );
-  if (owners.length > 0) {
-    const done = await ctx.scoped.checkIn.findMany({
-      where: {
-        userId: { in: [...new Set(owners.map((plan) => plan.userId))] },
-        dealerId: { not: null },
-        capturedAt: { gte: vietnamDayStart(ctx.input.from), lt: vietnamNextDayStart(end) },
-      },
-      select: { userId: true, dealerId: true, capturedAt: true },
-    });
-    for (const row of done)
-      visitedKeys.add(`${row.userId}|${row.dealerId}|${vnDay(row.capturedAt)}`);
-  }
-  const routes = routeCompletionByUser(owners, visitedKeys, ctx.input.from, end);
 
   return members.map((member) => ({
     code: member.employeeCode,
@@ -259,12 +192,8 @@ async function staffReport(ctx: Context): Promise<StaffReportRow[]> {
     orgUnitName: member.orgUnit?.name ?? null,
     visits: visitMap.get(member.id) ?? 0,
     dealersVisited: dealerCount.get(member.id) ?? 0,
-    assignedDealers: assignedMap.get(member.id) ?? 0,
-    assignedVisited: assignedVisitedMap.get(member.id) ?? 0,
     km: round3(km.get(member.id) ?? 0),
     target: targets ? sumTargets([...(targets.get(member.id)?.values() ?? [])]) : null,
-    routePlanned: routes.get(member.id)?.planned ?? 0,
-    routeVisited: routes.get(member.id)?.visited ?? 0,
   }));
 }
 
@@ -285,19 +214,13 @@ async function unitReport(ctx: Context): Promise<UnitReportRow[]> {
     ...(ctx.input.employeeCode ? { user: { employeeCode: ctx.input.employeeCode } } : {}),
     ...(ctx.geo ? { dealer: ctx.dealerGeo } : {}),
   };
-  const dealerActive: Prisma.DealerWhereInput = {
-    ...ctx.dealerGeo,
-    status: 'ACTIVE',
-    ...(ctx.input.level ? { level: ctx.input.level } : {}),
-  };
-  const [visits, pairs, km, active, members] = await Promise.all([
+  const [visits, pairs, km, members] = await Promise.all([
     ctx.scoped.checkIn.groupBy({ by: ['orgUnitId'], where, _count: { _all: true } }),
     ctx.scoped.checkIn.groupBy({
       by: ['orgUnitId', 'dealerId'],
       where: { ...where, dealerId: { not: null } },
     }),
     kmBy(ctx, 'orgUnitId', where),
-    ctx.scoped.dealer.groupBy({ by: ['orgUnitId'], where: dealerActive, _count: { _all: true } }),
     ctx.months ? staffMembers({ ...ctx, unitIds: null }) : Promise.resolve([]),
   ]);
   const [memberTargets, unitAssigned] = ctx.months
@@ -347,92 +270,57 @@ async function unitReport(ctx: Context): Promise<UnitReportRow[]> {
       name: unit.name,
       visits: visits.reduce((sum, row) => sum + (inTree(row.orgUnitId) ? row._count._all : 0), 0),
       dealersVisited: dealers.size,
-      activeDealers: active.reduce(
-        (sum, row) => sum + (inTree(row.orgUnitId) ? row._count._all : 0),
-        0,
-      ),
       km: round3([...km].reduce((sum, [id, value]) => sum + (inTree(id) ? value : 0), 0)),
       target,
     };
   });
 }
 
+/**
+ * Bảng theo điểm: chỉ các điểm có lượt check-in trong phạm vi người xem và kỳ đang lọc, nhiều lượt lên trước.
+ * Không liệt kê điểm chưa ghé để người xem không lấy được cả danh sách điểm (A11).
+ */
 async function dealerReport(
   ctx: Context,
   all: boolean,
 ): Promise<{ rows: DealerReportRow[]; total: number }> {
-  const where: Prisma.DealerWhereInput = {
-    ...ctx.dealerGeo,
-    status: 'ACTIVE',
-    ...(ctx.input.level ? { level: ctx.input.level } : {}),
-    ...(ctx.unitIds ? { orgUnitId: { in: ctx.unitIds } } : {}),
-    ...(ctx.input.employeeCode ? { assignedUser: { employeeCode: ctx.input.employeeCode } } : {}),
-  };
-  const [total, visits] = await Promise.all([
-    ctx.scoped.dealer.count({ where }),
-    ctx.scoped.checkIn.groupBy({
-      by: ['dealerId'],
-      where: { capturedAt: ctx.capturedAt, dealerId: { not: null }, dealer: where },
-      _count: { _all: true },
-      _max: { capturedAt: true },
-    }),
-  ]);
-  // Đại lý có lượt ghé lên trước, nhiều lượt nhất lên đầu; sau đó tới đại lý chưa ghé, xếp theo tên.
+  const visits = await ctx.scoped.checkIn.groupBy({
+    by: ['dealerId'],
+    where: {
+      capturedAt: ctx.capturedAt,
+      dealerId: { not: null },
+      ...(ctx.unitIds ? { orgUnitId: { in: ctx.unitIds } } : {}),
+      ...(ctx.input.employeeCode ? { user: { employeeCode: ctx.input.employeeCode } } : {}),
+      ...(ctx.geo ? { dealer: ctx.dealerGeo } : {}),
+    },
+    _count: { _all: true },
+    _max: { capturedAt: true },
+  });
   const visited = visits
     .filter((row): row is typeof row & { dealerId: string } => row.dealerId !== null)
-    .sort((a, b) => b._count._all - a._count._all);
+    .sort((a, b) => b._count._all - a._count._all || a.dealerId.localeCompare(b.dealerId));
   const offset = all ? 0 : (ctx.input.page - 1) * ctx.input.pageSize;
-  const limit = all ? total : ctx.input.pageSize;
-  const visitedSlice = visited.slice(offset, offset + limit);
-  const restOffset = Math.max(0, offset - visited.length);
-  const restLimit = limit - visitedSlice.length;
-  const select = {
-    id: true,
-    code: true,
-    legacyCode: true,
-    name: true,
-    level: true,
-    orgUnit: { select: { name: true } },
-    assignedUser: { select: { fullName: true } },
-  } satisfies Prisma.DealerSelect;
-  const [visitedDealers, rest] = await Promise.all([
-    ctx.scoped.dealer.findMany({
-      where: { id: { in: visitedSlice.map((row) => row.dealerId) } },
-      select,
-    }),
-    restLimit > 0
-      ? ctx.scoped.dealer.findMany({
-          where: { ...where, id: { notIn: visited.map((row) => row.dealerId) } },
-          orderBy: [{ name: 'asc' }, { id: 'asc' }],
-          skip: restOffset,
-          take: restLimit,
-          select,
-        })
-      : Promise.resolve([]),
-  ]);
-  const byId = new Map(visitedDealers.map((dealer) => [dealer.id, dealer]));
-  const toRow = (
-    dealer: (typeof visitedDealers)[number],
-    count: number,
-    last: Date | null,
-  ): DealerReportRow => ({
-    id: dealer.id,
-    code: dealer.code ?? dealer.legacyCode,
-    name: dealer.name,
-    level: dealer.level as DealerLevel,
-    orgUnitName: dealer.orgUnit?.name ?? null,
-    assignedUserName: dealer.assignedUser?.fullName ?? null,
-    visits: count,
-    lastVisitedAt: last?.toISOString() ?? null,
+  const slice = all ? visited : visited.slice(offset, offset + ctx.input.pageSize);
+  const dealers = await db.dealer.findMany({
+    where: { id: { in: slice.map((row) => row.dealerId) } },
+    select: { id: true, name: true, address: true },
   });
-  const rows = [
-    ...visitedSlice.flatMap((row) => {
-      const dealer = byId.get(row.dealerId);
-      return dealer ? [toRow(dealer, row._count._all, row._max.capturedAt)] : [];
-    }),
-    ...rest.map((dealer) => toRow(dealer, 0, null)),
-  ];
-  return { rows, total };
+  const byId = new Map(dealers.map((dealer) => [dealer.id, dealer]));
+  const rows = slice.flatMap((row): DealerReportRow[] => {
+    const dealer = byId.get(row.dealerId);
+    return dealer
+      ? [
+          {
+            id: dealer.id,
+            name: dealer.name,
+            address: dealer.address,
+            visits: row._count._all,
+            lastVisitedAt: row._max.capturedAt?.toISOString() ?? null,
+          },
+        ]
+      : [];
+  });
+  return { rows, total: visited.length };
 }
 
 export async function readReport(input: ReportInput, exportAll = false): Promise<ReportResult> {
@@ -440,9 +328,9 @@ export async function readReport(input: ReportInput, exportAll = false): Promise
   if (input.group === 'don-vi') {
     return { group: 'don-vi', rows: await unitReport(ctx), targetMonths: ctx.months };
   }
-  if (input.group === 'dai-ly') {
+  if (input.group === 'diem') {
     const { rows, total } = await dealerReport(ctx, exportAll);
-    return { group: 'dai-ly', rows, total, page: input.page, pageSize: input.pageSize };
+    return { group: 'diem', rows, total, page: input.page, pageSize: input.pageSize };
   }
   return { group: 'nhan-vien', rows: await staffReport(ctx), targetMonths: ctx.months };
 }

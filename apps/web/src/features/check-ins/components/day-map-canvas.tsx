@@ -151,7 +151,7 @@ export function DayMapCanvas({ data, tiles, focusedId, onSelect, onViewPhoto }: 
           map,
         );
         L.circleMarker(dealerPoint, { radius: 6, color: warning, fillOpacity: 0.9 })
-          .bindTooltip(`Toạ độ đại lý ${checkIn.dealer.name}`)
+          .bindTooltip(`Toạ độ điểm ${checkIn.dealer.name}`)
           .addTo(map);
         bounds.extend(dealerPoint);
       }

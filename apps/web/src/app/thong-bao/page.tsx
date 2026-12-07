@@ -63,7 +63,7 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
             {input.unreadOnly ? 'Không có thông báo chưa đọc' : 'Chưa có thông báo nào'}
           </p>
           <p className="text-text-muted">
-            Kết quả duyệt tuyến, toạ độ, đại lý mới và trả lời hỗ trợ sẽ hiện ở đây.
+            Kết quả duyệt toạ độ, điểm mới và trả lời hỗ trợ sẽ hiện ở đây.
           </p>
         </div>
       ) : (

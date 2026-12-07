@@ -1,22 +1,23 @@
 import { z } from 'zod';
 import { dashboardUrlParams, type DashboardInput, type SeasonRange } from './dashboard';
-import type { DealerLevel } from './dealers';
 import type { ProvinceName } from './provinces';
 
-// Báo cáo Kinh doanh (K5, 23/11/2026): bảng số theo nhân viên, đơn vị hoặc đại lý trong kỳ, xuất Excel theo phạm vi.
-// Chưa có Thực bán (làm khi nối FAST). Kỳ và bộ lọc dùng chung với Dashboard.
+// Báo cáo Kinh doanh (K5, 23/11/2026): bảng số theo nhân viên, đơn vị hoặc điểm check-in trong kỳ, xuất Excel theo
+// phạm vi. Chưa có Thực bán (làm khi nối FAST). Kỳ và bộ lọc dùng chung với Dashboard.
+// A11 (07/12/2026): điểm không chia theo người, đơn vị phụ trách nên bỏ độ phủ phụ trách, độ phủ theo đơn vị; bảng
+// theo điểm chỉ gồm các điểm có lượt ghé trong phạm vi, không liệt kê cả danh sách điểm.
 
-export const REPORT_GROUPS = ['nhan-vien', 'don-vi', 'dai-ly'] as const;
+export const REPORT_GROUPS = ['nhan-vien', 'don-vi', 'diem'] as const;
 export type ReportGroup = (typeof REPORT_GROUPS)[number];
 
 export const REPORT_GROUP_LABEL: Record<ReportGroup, string> = {
   'nhan-vien': 'Theo nhân viên',
   'don-vi': 'Theo đơn vị',
-  'dai-ly': 'Theo đại lý',
+  diem: 'Theo điểm check-in',
 };
 
 export const REPORT_PAGE_SIZE = 50;
-/** Xuất Excel theo đại lý tối đa bằng số đại lý trong danh mục hiện nay, có dư. */
+/** Xuất Excel theo điểm tối đa bằng số điểm trong danh mục hiện nay, có dư. */
 export const MAX_REPORT_EXPORT_ROWS = 30_000;
 
 export type ReportInput = DashboardInput & { group: ReportGroup; page: number; pageSize: number };
@@ -44,14 +45,10 @@ export type StaffReportRow = {
   name: string;
   orgUnitName: string | null;
   visits: number;
+  // Số điểm check-in khác nhau đã ghé trong kỳ (độ phủ).
   dealersVisited: number;
-  // Đại lý đang hoạt động được giao cho nhân viên, và số đại lý đó đã được ghé trong kỳ.
-  assignedDealers: number;
-  assignedVisited: number;
   km: number;
   target: ReportTarget | null;
-  routePlanned: number;
-  routeVisited: number;
 };
 
 export type UnitReportRow = {
@@ -60,18 +57,14 @@ export type UnitReportRow = {
   name: string;
   visits: number;
   dealersVisited: number;
-  activeDealers: number;
   km: number;
   target: ReportTarget | null;
 };
 
 export type DealerReportRow = {
   id: string;
-  code: string | null;
   name: string;
-  level: DealerLevel;
-  orgUnitName: string | null;
-  assignedUserName: string | null;
+  address: string;
   visits: number;
   lastVisitedAt: string | null;
 };
@@ -79,7 +72,7 @@ export type DealerReportRow = {
 export type ReportResult =
   | { group: 'nhan-vien'; rows: StaffReportRow[]; targetMonths: string[] | null }
   | { group: 'don-vi'; rows: UnitReportRow[]; targetMonths: string[] | null }
-  | { group: 'dai-ly'; rows: DealerReportRow[]; total: number; page: number; pageSize: number };
+  | { group: 'diem'; rows: DealerReportRow[]; total: number; page: number; pageSize: number };
 
 /** % làm tròn một số lẻ, null khi mẫu bằng 0. */
 export function ratioPercent(part: number, whole: number): number | null {

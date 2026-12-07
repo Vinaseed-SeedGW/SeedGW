@@ -1,7 +1,6 @@
 'use server';
 
 import type { ActionResult, ExportedFile } from '@seedgw/contracts/common';
-import { DEALER_LEVEL_LABEL } from '@seedgw/contracts/dealers';
 import { formatDate } from '@seedgw/contracts/format';
 import {
   MAX_REPORT_EXPORT_ROWS,
@@ -34,12 +33,12 @@ function targetCells<
       value: (row) => percentText(row.visits, row.target?.visitCountTarget),
     },
     {
-      header: 'Chỉ tiêu đại lý',
+      header: 'Chỉ tiêu điểm',
       width: 14,
       value: (row) => row.target?.dealerCoverageTarget ?? '',
     },
     {
-      header: '% đại lý',
+      header: '% điểm',
       width: 10,
       value: (row) => percentText(row.dealersVisited, row.target?.dealerCoverageTarget),
     },
@@ -67,18 +66,9 @@ export async function exportReportAction(
           { header: 'Họ tên', width: 28, value: (row) => row.name },
           { header: 'Đơn vị', width: 30, value: (row) => row.orgUnitName ?? '' },
           { header: 'Lượt ghé thăm', width: 14, value: (row) => row.visits },
-          { header: 'Đại lý được ghé', width: 14, value: (row) => row.dealersVisited },
-          { header: 'Đại lý phụ trách', width: 14, value: (row) => row.assignedDealers },
-          { header: 'Phụ trách đã ghé', width: 14, value: (row) => row.assignedVisited },
-          {
-            header: '% độ phủ phụ trách',
-            width: 14,
-            value: (row) => percentText(row.assignedVisited, row.assignedDealers),
-          },
+          { header: 'Điểm được ghé', width: 14, value: (row) => row.dealersVisited },
           { header: 'Km', width: 10, value: (row) => row.km },
           ...targetCells<(typeof result.rows)[number]>(),
-          { header: 'Điểm trong tuyến', width: 14, value: (row) => row.routePlanned },
-          { header: 'Điểm tuyến đã ghé', width: 14, value: (row) => row.routeVisited },
         ],
         result.rows,
       );
@@ -89,13 +79,7 @@ export async function exportReportAction(
           { header: 'Mã đơn vị', width: 14, value: (row) => row.code, numberFormat: '@' },
           { header: 'Đơn vị', width: 36, value: (row) => row.name },
           { header: 'Lượt ghé thăm', width: 14, value: (row) => row.visits },
-          { header: 'Đại lý được ghé', width: 14, value: (row) => row.dealersVisited },
-          { header: 'Đại lý đang hoạt động', width: 16, value: (row) => row.activeDealers },
-          {
-            header: '% độ phủ',
-            width: 10,
-            value: (row) => percentText(row.dealersVisited, row.activeDealers),
-          },
+          { header: 'Điểm được ghé', width: 14, value: (row) => row.dealersVisited },
           { header: 'Km', width: 10, value: (row) => row.km },
           ...targetCells<(typeof result.rows)[number]>(),
         ],
@@ -105,11 +89,8 @@ export async function exportReportAction(
       base64 = await buildWorkbookBase64(
         sheet,
         [
-          { header: 'Mã đại lý', width: 16, value: (row) => row.code ?? '', numberFormat: '@' },
-          { header: 'Tên đại lý', width: 36, value: (row) => row.name },
-          { header: 'Cấp', width: 8, value: (row) => DEALER_LEVEL_LABEL[row.level] },
-          { header: 'Đơn vị', width: 30, value: (row) => row.orgUnitName ?? '' },
-          { header: 'Nhân viên phụ trách', width: 24, value: (row) => row.assignedUserName ?? '' },
+          { header: 'Tên điểm', width: 36, value: (row) => row.name },
+          { header: 'Địa chỉ', width: 48, value: (row) => row.address },
           { header: 'Lượt ghé thăm', width: 14, value: (row) => row.visits },
           {
             header: 'Lần ghé gần nhất trong kỳ',

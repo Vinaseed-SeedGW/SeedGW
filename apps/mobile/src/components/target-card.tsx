@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { FEATURES } from '@seedgw/contracts/features';
 import { currentVnMonth, targetPercent, type MyTargetMonth } from '@seedgw/contracts/sales-targets';
 import { loadMyTargets } from '../api/targets';
 import { COLORS, FONT, RADIUS, SHADOW, SPACE } from '../theme';
@@ -47,7 +48,7 @@ export function TargetCard({ refreshKey }: { refreshKey: number }) {
   if (goal && goal.fieldDaysTarget > 0) {
     extraParts.push(`${fieldDays}/${goal.fieldDaysTarget} ngày đi thị trường`);
   }
-  if (goal && goal.routeCompletionTarget > 0) {
+  if (FEATURES.routePlans && goal && goal.routeCompletionTarget > 0) {
     extraParts.push(
       `${routePct === null ? 'chưa có' : `${routePct}%`} / ${goal.routeCompletionTarget}% tuyến`,
     );
@@ -76,7 +77,7 @@ export function TargetCard({ refreshKey }: { refreshKey: number }) {
           </View>
           <View style={styles.metric}>
             <View style={styles.metricHead}>
-              <Text style={styles.metricLabel}>Đại lý được ghé</Text>
+              <Text style={styles.metricLabel}>Điểm được ghé</Text>
               <Text style={styles.metricValue}>
                 {`${dealers} / ${goal.dealerCoverageTarget}${dealerPercent !== null ? ` (${dealerPercent}%)` : ''}`}
               </Text>
@@ -87,7 +88,7 @@ export function TargetCard({ refreshKey }: { refreshKey: number }) {
         </View>
       ) : (
         <Text style={styles.body}>
-          {`Chưa có chỉ tiêu tháng này. Đã ghé ${visits} lượt, ${dealers} đại lý.`}
+          {`Chưa có chỉ tiêu tháng này. Đã ghé ${visits} lượt, ${dealers} điểm.`}
         </Text>
       )}
     </View>

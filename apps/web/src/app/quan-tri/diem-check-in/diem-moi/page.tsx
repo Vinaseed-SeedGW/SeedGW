@@ -14,9 +14,9 @@ import {
 } from '@/features/dealers/components/dealer-proposals-table';
 import { can, requirePermission } from '@/server/auth/can';
 import { requireUser } from '@/server/auth/current-user';
-import { getDealerProposalOptions, listDealerProposals } from '@/server/queries/dealer-proposals';
+import { listDealerProposals } from '@/server/queries/dealer-proposals';
 
-export const metadata: Metadata = { title: 'Đại lý mới' };
+export const metadata: Metadata = { title: 'Điểm mới' };
 
 type PageProps = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -31,17 +31,16 @@ export default async function DealerProposalsPage({ searchParams }: PageProps) {
 
   return (
     <>
-      <DealerAdminHeader current="/quan-tri/dai-ly/dai-ly-moi">
-        Nhân viên đề xuất đại lý mới trên app ngay tại cửa hàng (kèm ảnh và vị trí lúc chụp) hoặc
-        thêm trên web. Quản lý trực tiếp hoặc Lãnh đạo đơn vị duyệt ở Kinh doanh, Cần duyệt; Quản
-        lý, Lãnh đạo tự đề xuất thì tạo luôn. Phần này để theo dõi, Quản trị hệ thống duyệt thay khi
-        cần.
+      <DealerAdminHeader current="/quan-tri/diem-check-in/diem-moi">
+        Nhân viên đề xuất điểm mới trên app ngay tại nơi check-in (kèm ảnh và vị trí lúc chụp). Quản
+        lý trực tiếp hoặc Lãnh đạo đơn vị duyệt ở Kinh doanh, Cần duyệt; Quản lý, Lãnh đạo tự đề
+        xuất thì tạo luôn. Phần này để theo dõi, Quản trị hệ thống duyệt thay khi cần.
       </DealerAdminHeader>
       <FilterTabs.Root label="Trạng thái đề xuất">
         {TABS.map((tab) => (
           <FilterTabs.Item
             key={tab.value}
-            href={`/quan-tri/dai-ly/dai-ly-moi?tab=${tab.value}`}
+            href={`/quan-tri/diem-check-in/diem-moi?tab=${tab.value}`}
             active={tab.value === input.tab}
           >
             {tab.label}
@@ -63,21 +62,18 @@ async function ProposalResults({ input }: { input: ListDealerProposalsInput }) {
   const pending = input.tab === 'cho-duyet';
   // Quản trị đơn vị chỉ xem (25/11/2026), giống Tuyến và Chỉ tiêu.
   if (pending && can(user, 'sales.approval.override')) {
-    const [data, options] = await Promise.all([
-      listDealerProposals(input),
-      getDealerProposalOptions(),
-    ]);
-    return <DealerProposalsOverrideTable data={data} options={options} />;
+    const data = await listDealerProposals(input);
+    return <DealerProposalsOverrideTable data={data} />;
   }
   const data = await listDealerProposals(input);
   return (
     <DealerProposalsResultTable
       data={data}
-      dealerBasePath="/quan-tri/dai-ly"
+      dealerBasePath="/quan-tri/diem-check-in"
       emptyMessage={
         pending
-          ? 'Không có đề xuất đại lý mới nào chờ duyệt.'
-          : 'Chưa có đề xuất đại lý mới nào được xử lý.'
+          ? 'Không có đề xuất điểm mới nào chờ duyệt.'
+          : 'Chưa có đề xuất điểm mới nào được xử lý.'
       }
     />
   );

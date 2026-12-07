@@ -123,8 +123,7 @@ export default async function HubPage() {
               <span className="tech-live-dot-gold flex-none" aria-hidden />
             </span>
             <span className="relative z-10 mt-1 text-sm text-primary-foreground/85">
-              Lượt ghé thăm, kỷ luật check-in, độ phủ đại lý, tiến độ tuyến và xếp hạng trong phạm
-              vi của bạn.
+              Lượt ghé thăm, kỷ luật check-in, điểm được ghé và xếp hạng trong phạm vi của bạn.
             </span>
             <span className="relative z-10 mt-auto flex items-center justify-between border-t border-primary-foreground/20 pt-3.5 text-sm font-bold">
               <span>Xem số liệu trực quan</span>

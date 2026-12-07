@@ -4,10 +4,14 @@ import { FEATURES } from './features';
 
 export const approvalKind = z.enum(['ROUTE_PLAN', 'SALES_TARGET']);
 
-/** Loại phiếu đang dùng; Chỉ tiêu tạm hold từ 19/11/2026 (features.ts) nên ẩn khỏi Cần duyệt. */
-export const ACTIVE_APPROVAL_KINDS: readonly z.infer<typeof approvalKind>[] = FEATURES.salesTargets
-  ? ['ROUTE_PLAN', 'SALES_TARGET']
-  : ['ROUTE_PLAN'];
+/**
+ * Loại phiếu đang dùng; Chỉ tiêu tạm hold từ 19/11/2026, Tuyến bỏ từ 07/12/2026 (A11) theo features.ts nên ẩn
+ * khỏi Cần duyệt.
+ */
+export const ACTIVE_APPROVAL_KINDS: readonly z.infer<typeof approvalKind>[] = [
+  ...(FEATURES.routePlans ? (['ROUTE_PLAN'] as const) : []),
+  ...(FEATURES.salesTargets ? (['SALES_TARGET'] as const) : []),
+];
 export type ApprovalKind = z.infer<typeof approvalKind>;
 
 export const APPROVAL_KIND_LABEL: Record<ApprovalKind, string> = {

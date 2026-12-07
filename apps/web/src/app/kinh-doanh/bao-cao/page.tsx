@@ -47,8 +47,8 @@ export default async function ReportPage({ searchParams }: PageProps) {
         <PageHeader.Heading>
           <PageHeader.Title>Báo cáo Kinh doanh</PageHeader.Title>
           <PageHeader.Description>
-            Lượt ghé thăm, đại lý được ghé, độ phủ, km và chỉ tiêu theo nhân viên, đơn vị hoặc đại
-            lý trong phạm vi bạn được xem. Thực bán có khi nối FAST.
+            Lượt ghé thăm, điểm được ghé, km và chỉ tiêu theo nhân viên, đơn vị hoặc điểm check-in
+            trong phạm vi bạn được xem. Thực bán có khi nối FAST.
           </PageHeader.Description>
         </PageHeader.Heading>
         <PageHeader.Actions>
@@ -97,10 +97,10 @@ async function ReportResults({ input }: { input: ReportInput }) {
     <>
       {input.regionId || input.provinceName ? (
         <p className="mt-1 text-sm text-text-muted">
-          Đang lọc theo tỉnh của đại lý: chỉ tính lượt ghé đại lý; chỉ tiêu giao theo đơn vị và nhân
-          viên nên không so khi lọc Vùng, Tỉnh.
+          Đang lọc theo tỉnh của điểm check-in: chỉ tính lượt ghé tại điểm; chỉ tiêu giao theo đơn
+          vị và nhân viên nên không so khi lọc Vùng, Tỉnh.
         </p>
-      ) : result.group !== 'dai-ly' ? (
+      ) : result.group !== 'diem' ? (
         <p className="mt-1 text-sm text-text-muted">
           {result.targetMonths
             ? `Chỉ tiêu cộng các tháng: ${result.targetMonths.map(formatMonthLabel).join(', ')}.`

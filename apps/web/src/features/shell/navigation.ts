@@ -8,16 +8,15 @@ import {
   LifeBuoy,
   Map as MapIcon,
   MapPin,
+  MapPinned,
   Network,
   Plug,
   Route,
   ScrollText,
   ShieldCheck,
   SlidersHorizontal,
-  Store,
   Target,
   UserCog,
-  Users,
   type LucideIcon,
 } from 'lucide-react';
 import type { DepartmentSlug } from '@seedgw/contracts/departments';
@@ -27,13 +26,12 @@ export type NavTab = { label: string; href: string };
 export type NavItem = { label: string; href: string; icon: LucideIcon; tabs?: NavTab[] };
 export type NavGroup = { label?: string; items: NavItem[] };
 
-// 30/11/2026: gộp 5 mục Danh mục về một mục Đại lý có tab, menu gọn hơn. Đường dẫn và quyền từng trang giữ nguyên.
+// 30/11/2026: gộp danh mục đại lý về một mục có tab. A11 (07/12/2026): đổi thành Điểm check-in, bỏ tab Số điện thoại sai.
 export const DEALER_ADMIN_TABS: NavTab[] = [
-  { label: 'Danh sách', href: '/quan-tri/dai-ly' },
-  { label: 'Đại lý mới', href: '/quan-tri/dai-ly/dai-ly-moi' },
-  { label: 'Duyệt toạ độ', href: '/quan-tri/dai-ly/duyet-toa-do' },
-  { label: 'Đại lý trùng', href: '/quan-tri/dai-ly/trung' },
-  { label: 'Số điện thoại sai', href: '/quan-tri/dai-ly/so-dien-thoai' },
+  { label: 'Danh sách', href: '/quan-tri/diem-check-in' },
+  { label: 'Điểm mới', href: '/quan-tri/diem-check-in/diem-moi' },
+  { label: 'Duyệt toạ độ', href: '/quan-tri/diem-check-in/duyet-toa-do' },
+  { label: 'Điểm trùng', href: '/quan-tri/diem-check-in/trung' },
 ];
 
 export const DEPARTMENT_NAV: Record<DepartmentSlug, NavGroup[]> = {
@@ -43,18 +41,12 @@ export const DEPARTMENT_NAV: Record<DepartmentSlug, NavGroup[]> = {
       items: [{ label: 'Cần duyệt', href: '/kinh-doanh/can-duyet', icon: ClipboardCheck }],
     },
     {
-      label: 'Đối tác',
-      items: [
-        { label: 'Chỉ tiêu', href: '/kinh-doanh/chi-tieu', icon: Target },
-        { label: 'Đại lý', href: '/kinh-doanh/dai-ly', icon: Store },
-        { label: 'Khách hàng', href: '/kinh-doanh/khach-hang', icon: Users },
-      ],
-    },
-    {
       label: 'Thị trường',
       items: [
+        // A11: Tuyến đã bỏ, mục ẩn theo HIDDEN_PATHS như Chỉ tiêu; giữ để bật lại không phải sửa menu.
         { label: 'Tuyến viếng thăm', href: '/kinh-doanh/tuyen-vieng-tham', icon: Route },
         { label: 'Check-in', href: '/kinh-doanh/check-in', icon: MapPin },
+        { label: 'Chỉ tiêu', href: '/kinh-doanh/chi-tieu', icon: Target },
       ],
     },
     {
@@ -78,7 +70,14 @@ export const DEPARTMENT_NAV: Record<DepartmentSlug, NavGroup[]> = {
     },
     {
       label: 'Danh mục',
-      items: [{ label: 'Đại lý', href: '/quan-tri/dai-ly', icon: Store, tabs: DEALER_ADMIN_TABS }],
+      items: [
+        {
+          label: 'Điểm check-in',
+          href: '/quan-tri/diem-check-in',
+          icon: MapPinned,
+          tabs: DEALER_ADMIN_TABS,
+        },
+      ],
     },
     {
       label: 'Quy định',

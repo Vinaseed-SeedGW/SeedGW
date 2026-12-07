@@ -75,8 +75,9 @@ export function notificationWebHref(
       case 'today':
       case 'nearby':
         return '/kinh-doanh/check-in';
+      // A11: đề xuất điểm mới theo dõi ở Cần duyệt (người duyệt) hoặc trên app (người đề xuất).
       case 'dealer-proposals':
-        return '/kinh-doanh/dai-ly/de-xuat';
+        return '/kinh-doanh/can-duyet?tab=dai-ly-moi';
     }
   })();
   return canAccessPath(permissions, href.split('?')[0] ?? href) ? href : null;

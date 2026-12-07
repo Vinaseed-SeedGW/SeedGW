@@ -3,41 +3,39 @@
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import {
+  DUPLICATE_TAB_LABEL,
   mergeBlockReason,
   type DuplicateGroup,
   type DuplicateMember,
   type DuplicateTab,
   type ListDuplicatesResult,
 } from '@seedgw/contracts/dealer-cleanup';
-import { DEALER_LEVEL_LABEL, type DealerLevel } from '@seedgw/contracts/dealers';
+import { DEALER_COORD_SOURCE_LABEL } from '@seedgw/contracts/dealers';
 import { formatNumber } from '@seedgw/contracts/format';
 import { ConfirmDialog } from '@seedgw/ui/confirm-dialog';
-import {
-  clearSharedPhoneAction,
-  dismissDuplicateAction,
-  mergeDealersAction,
-} from '@/server/actions/dealer-cleanup';
+import { dismissDuplicateAction, mergeDealersAction } from '@/server/actions/dealer-cleanup';
 
 const PRIMARY =
   'inline-flex h-9 items-center rounded-md bg-brand px-3 font-bold text-primary-foreground hover:bg-brand-hover disabled:opacity-50';
 const SECONDARY =
   'inline-flex h-9 items-center rounded-md border border-border bg-surface px-3 font-bold hover:bg-brand-soft';
 
-type Dialog = 'merge' | 'dismiss' | 'clear' | null;
+type Dialog = 'merge' | 'dismiss' | null;
 
-function memberLabel(member: DuplicateMember) {
-  return `${member.code ?? member.legacyCode ?? 'Chưa có mã'} ${member.name}`;
-}
-
-/** Ưu tiên giữ đại lý có mã FAST, rồi đại lý có nhiều check-in nhất. */
+/** Ưu tiên giữ điểm có mã FAST, rồi điểm có nhiều check-in nhất. */
 function defaultKept(members: readonly DuplicateMember[]): string {
   const sorted = [...members].sort(
-    (a, b) => Number(Boolean(b.code)) - Number(Boolean(a.code)) || b.checkInCount - a.checkInCount,
+    (a, b) => Number(b.hasFastCode) - Number(a.hasFastCode) || b.checkInCount - a.checkInCount,
   );
   return sorted[0]?.id ?? '';
 }
 
-function GroupCard({ group }: { group: DuplicateGroup }) {
+function locationText(member: DuplicateMember): string {
+  if (!member.hasLocation) return 'Chưa có toạ độ';
+  return member.coordSource ? DEALER_COORD_SOURCE_LABEL[member.coordSource] : 'Có toạ độ';
+}
+
+function GroupCard({ group, title }: { group: DuplicateGroup; title: string }) {
   const [keptId, setKeptId] = useState(() => defaultKept(group.members));
   const [mergedIds, setMergedIds] = useState<string[]>(() =>
     group.members.length <= 4
@@ -50,7 +48,6 @@ function GroupCard({ group }: { group: DuplicateGroup }) {
     (member) => mergedIds.includes(member.id) && member.id !== keptId,
   );
   const blocked = kept && merged.length > 0 ? mergeBlockReason(kept, merged) : null;
-  const valueLabel = group.kind === 'PHONE' ? `Số ${group.value}` : `Mã số thuế ${group.value}`;
 
   function toggle(id: string) {
     setMergedIds((current) =>
@@ -59,16 +56,10 @@ function GroupCard({ group }: { group: DuplicateGroup }) {
   }
 
   return (
-    <section
-      aria-label={valueLabel}
-      className="min-w-0 rounded-md border border-border bg-surface p-4"
-    >
+    <section aria-label={title} className="min-w-0 rounded-md border border-border bg-surface p-4">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="text-lg font-bold text-brand">{valueLabel}</h2>
-        <span className="text-sm text-text-muted">{group.members.length} đại lý</span>
-        {group.sameName ? (
-          <span className="rounded-sm bg-warning-soft px-1.5 text-sm">Trùng cả tên</span>
-        ) : null}
+        <h2 className="text-lg font-bold text-brand">{title}</h2>
+        <span className="text-sm text-text-muted">{group.members.length} điểm</span>
       </div>
       <div className="mt-2 overflow-x-auto">
         <table className="table-stack w-full border-collapse text-left text-sm xl:min-w-180">
@@ -81,13 +72,10 @@ function GroupCard({ group }: { group: DuplicateGroup }) {
                 Gộp vào
               </th>
               <th scope="col" className="py-1.5 pr-2 font-bold">
-                Đại lý
+                Điểm
               </th>
               <th scope="col" className="py-1.5 pr-2 font-bold">
                 Địa chỉ
-              </th>
-              <th scope="col" className="py-1.5 pr-2 font-bold">
-                Phụ trách
               </th>
               <th scope="col" className="py-1.5 font-bold">
                 Check-in
@@ -104,7 +92,7 @@ function GroupCard({ group }: { group: DuplicateGroup }) {
                     className="size-4 accent-brand"
                     checked={member.id === keptId}
                     onChange={() => setKeptId(member.id)}
-                    aria-label={`Giữ lại ${memberLabel(member)}`}
+                    aria-label={`Giữ lại ${member.name}`}
                   />
                 </td>
                 <td className="py-1.5 pr-2" data-label="Gộp vào">
@@ -114,37 +102,24 @@ function GroupCard({ group }: { group: DuplicateGroup }) {
                     disabled={member.id === keptId}
                     checked={member.id !== keptId && mergedIds.includes(member.id)}
                     onChange={() => toggle(member.id)}
-                    aria-label={`Gộp ${memberLabel(member)} vào đại lý giữ lại`}
+                    aria-label={`Gộp ${member.name} vào điểm giữ lại`}
                   />
                 </td>
-                <td className="py-1.5 pr-2" data-label="Đại lý">
+                <td className="py-1.5 pr-2" data-label="Điểm">
                   <a
-                    href={`/quan-tri/dai-ly/${member.id}`}
+                    href={`/quan-tri/diem-check-in/${member.id}`}
                     target="_blank"
                     rel="noreferrer"
                     className="font-bold text-brand hover:underline"
                   >
                     {member.name}
                   </a>
-                  <span className="block text-text-muted">
-                    {member.code ? `FAST ${member.code}` : 'Chưa có mã FAST'}
-                    {member.legacyCode ? `, mã cũ ${member.legacyCode}` : ''},{' '}
-                    {DEALER_LEVEL_LABEL[member.level as DealerLevel] ?? `Cấp ${member.level}`}
-                  </span>
-                  {member.ownerName ? (
-                    <span className="block text-text-muted">Chủ: {member.ownerName}</span>
-                  ) : null}
                 </td>
                 <td className="py-1.5 pr-2" data-label="Địa chỉ">
                   {member.address}
                   <span className="block text-text-muted">
-                    {member.provinceName ?? 'Chưa có tỉnh'}
-                    {member.hasLocation ? ', có toạ độ' : ''}
+                    {member.provinceName ?? 'Chưa có tỉnh'}, {locationText(member)}
                   </span>
-                </td>
-                <td className="py-1.5 pr-2" data-label="Phụ trách">
-                  {member.assignedUserName ?? 'Chưa gán'}
-                  <span className="block text-text-muted">{member.orgUnitName ?? ''}</span>
                 </td>
                 <td className="py-1.5" data-label="Check-in">
                   {formatNumber(member.checkInCount)}
@@ -166,24 +141,19 @@ function GroupCard({ group }: { group: DuplicateGroup }) {
           disabled={!kept || merged.length === 0 || blocked !== null}
           onClick={() => setDialog('merge')}
         >
-          Gộp {merged.length > 0 ? `${merged.length} đại lý` : ''} vào bản giữ lại
+          Gộp {merged.length > 0 ? `${merged.length} điểm` : ''} vào bản giữ lại
         </button>
         <button type="button" className={SECONDARY} onClick={() => setDialog('dismiss')}>
           Không phải trùng
         </button>
-        {group.kind === 'PHONE' ? (
-          <button type="button" className={SECONDARY} onClick={() => setDialog('clear')}>
-            Số giả, bỏ số này
-          </button>
-        ) : null}
       </div>
 
       {dialog === 'merge' && kept ? (
         <ConfirmDialog
-          title="Gộp đại lý trùng"
+          title="Gộp điểm trùng"
           confirmLabel="Gộp"
           tone="primary"
-          successMessage={`Đã gộp ${merged.length} đại lý vào ${kept.name}`}
+          successMessage={`Đã gộp ${merged.length} điểm vào ${kept.name}`}
           onClose={() => setDialog(null)}
           onConfirm={async () => {
             const result = await mergeDealersAction({
@@ -194,23 +164,22 @@ function GroupCard({ group }: { group: DuplicateGroup }) {
           }}
         >
           <p>
-            Giữ lại <b>{memberLabel(kept)}</b>. Gộp vào:
+            Giữ lại <b>{kept.name}</b>. Gộp vào:
           </p>
           <ul className="mt-1 grid gap-0.5">
             {merged.map((member) => (
-              <li key={member.id}>{memberLabel(member)}</li>
+              <li key={member.id}>{member.name}</li>
             ))}
           </ul>
           <p className="mt-2 text-sm text-text-muted">
-            Check-in, điểm trong tuyến, đề xuất toạ độ và đại lý con chuyển sang bản giữ lại; ô
-            trống của bản giữ lại lấy từ bản gộp. Bản gộp chuyển Ngừng hoạt động, không xoá, có lịch
-            sử gộp.
+            Check-in và đề xuất toạ độ chuyển sang bản giữ lại; bản giữ lại chưa có toạ độ thì lấy
+            từ bản gộp. Bản gộp chuyển Ngừng hoạt động, không xoá, có lịch sử gộp.
           </p>
         </ConfirmDialog>
       ) : null}
       {dialog === 'dismiss' ? (
         <ConfirmDialog
-          title="Không phải đại lý trùng"
+          title="Không phải điểm trùng"
           confirmLabel="Xác nhận"
           tone="primary"
           successMessage="Đã ẩn nhóm khỏi danh sách trùng"
@@ -221,26 +190,8 @@ function GroupCard({ group }: { group: DuplicateGroup }) {
           }}
         >
           <p>
-            Các đại lý dùng chung {valueLabel.toLowerCase()} nhưng là các đại lý khác nhau. Nhóm này
-            sẽ không hiện lại trong danh sách trùng.
-          </p>
-        </ConfirmDialog>
-      ) : null}
-      {dialog === 'clear' ? (
-        <ConfirmDialog
-          title="Bỏ số giả"
-          confirmLabel="Bỏ số"
-          tone="danger"
-          successMessage={`Đã bỏ số ${group.value}`}
-          onClose={() => setDialog(null)}
-          onConfirm={async () => {
-            const result = await clearSharedPhoneAction({ phone: group.value });
-            return result.ok ? { ok: true } : result;
-          }}
-        >
-          <p>
-            Bỏ số {group.value} khỏi {group.members.length} đại lý trong phạm vi của bạn, để trống
-            điện thoại chờ người phụ trách cập nhật số thật. Mỗi đại lý đều ghi nhật ký.
+            Các điểm trong nhóm là các nơi khác nhau. Nhóm này sẽ không hiện lại trong danh sách
+            trùng.
           </p>
         </ConfirmDialog>
       ) : null}
@@ -259,19 +210,17 @@ export function DuplicateGroups({ data, tab }: { data: ListDuplicatesResult; tab
     router.push(`${pathname}?${next.toString()}`);
   };
   if (data.items.length === 0) {
-    return (
-      <p className="mt-4 text-text-muted">
-        {tab === 'ma-so-thue'
-          ? 'Không còn đại lý trùng mã số thuế trong phạm vi.'
-          : 'Không còn nhóm đại lý trùng số điện thoại trong nhóm này.'}
-      </p>
-    );
+    return <p className="mt-4 text-text-muted">Không còn nhóm điểm nghi trùng trong nhóm này.</p>;
   }
   return (
     <>
       <div className="mt-4 grid gap-4">
         {data.items.map((group) => (
-          <GroupCard key={`${group.kind}-${group.value}`} group={group} />
+          <GroupCard
+            key={`${group.kind}-${group.value}`}
+            group={group}
+            title={group.members[0]?.name ?? DUPLICATE_TAB_LABEL[tab]}
+          />
         ))}
       </div>
       <nav aria-label="Phân trang" className="mt-4 flex flex-wrap items-center gap-2">

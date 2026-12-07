@@ -168,7 +168,7 @@ function Entry({
         <View style={styles.flex}>
           <Text style={styles.place}>
             {entry.placeName || 'Chưa đặt tên'}
-            {entry.placeKind === 'DEALER' ? '' : `, ${CHECK_IN_PLACE_KIND_LABEL[entry.placeKind]}`}
+            {entry.placeKind === 'OTHER' ? `, ${CHECK_IN_PLACE_KIND_LABEL.OTHER}` : ''}
           </Text>
           {entry.address ? <Text style={styles.muted}>{entry.address}</Text> : null}
           <Text style={styles.muted}>

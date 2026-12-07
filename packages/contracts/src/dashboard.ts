@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import type { CheckInFlag, CheckInPlaceKind } from './check-ins';
-import type { DealerLevel } from './dealers';
 import { isoDateToDisplay, parseDisplayDate, vietnamToday } from './format';
 import type { ProvinceName } from './provinces';
 import { provinceFromSlug } from './regions';
@@ -44,13 +43,13 @@ export const DASHBOARD_PERIOD_LABEL: Record<DashboardPeriod, string> = {
 // Kỳ tuỳ chọn dài nhất, để biểu đồ theo ngày và truy vấn không quá nặng khi chưa có bảng tổng hợp (K1).
 export const MAX_DASHBOARD_DAYS = 366;
 
-/** Xếp hạng nhân viên (K4c, IA §3.2): theo lượt ghé thăm, độ phủ đại lý phụ trách hoặc km. */
+/** Xếp hạng nhân viên (K4c, IA §3.2): theo lượt ghé thăm, số điểm được ghé hoặc km. */
 export const DASHBOARD_RANKINGS = ['luot', 'do-phu', 'km'] as const;
 export type DashboardRanking = (typeof DASHBOARD_RANKINGS)[number];
 
 export const DASHBOARD_RANKING_LABEL: Record<DashboardRanking, string> = {
   luot: 'Lượt ghé thăm',
-  'do-phu': 'Độ phủ đại lý phụ trách',
+  'do-phu': 'Điểm được ghé',
   km: 'Km',
 };
 
@@ -60,11 +59,10 @@ export type DashboardInput = {
   to: string;
   orgUnitId: string | null;
   employeeCode: string | null;
-  level: DealerLevel | null;
   // Kỳ Vụ (K4): vụ đang chọn trong Lịch vụ và năm bắt đầu của niên vụ.
   seasonId: string | null;
   seasonYear: number | null;
-  // K7: vùng canh tác và tỉnh, lọc theo tỉnh của đại lý.
+  // K7: vùng canh tác và tỉnh, lọc theo tỉnh của điểm check-in.
   regionId: string | null;
   provinceName: ProvinceName | null;
   rankBy: DashboardRanking;
@@ -211,11 +209,6 @@ export function dashboardUrlParams(
       'den-ngay': dateParam,
       'don-vi': z.uuid().optional().catch(undefined),
       'nhan-vien': z.string().trim().max(50).optional().catch(undefined),
-      cap: z.coerce
-        .number()
-        .pipe(z.union([z.literal(1), z.literal(2), z.literal(3)]))
-        .optional()
-        .catch(undefined),
       vu: z.uuid().optional().catch(undefined),
       'nien-vu': z.coerce.number().int().min(2000).max(2100).optional().catch(undefined),
       'sap-xep': z.enum(DASHBOARD_RANKINGS).catch('luot'),
@@ -272,7 +265,6 @@ export function dashboardUrlParams(
         seasonYear,
         orgUnitId: url['don-vi'] ?? null,
         employeeCode: url['nhan-vien'] || null,
-        level: url.cap ?? null,
         regionId,
         provinceName,
         rankBy: url['sap-xep'],
@@ -336,8 +328,6 @@ export const CHART_BUCKET_TITLE: Record<ChartBucket, string> = {
   month: 'Lượt ghé thăm theo tháng',
 };
 
-export type Coverage = { active: number; covered: number };
-
 /** Nguồn của số km: toàn bộ theo đường đi, toàn bộ theo GPS, hay có lượt chưa tính xong dùng km GPS. */
 export type KmSource = { roadVisits: number; gpsVisits: number };
 
@@ -347,7 +337,7 @@ export function kmSourceNote(source: KmSource): string {
   return `Theo đường đi; ${source.gpsVisits} lượt chưa tính xong dùng km GPS`;
 }
 
-/** Lượt ghé thăm và số đại lý được ghé của một kỳ, để so sánh (K4). */
+/** Lượt ghé thăm và số điểm được ghé của một kỳ, để so sánh (K4). */
 export type PeriodFigures = { from: string; to: string; visits: number; covered: number };
 
 /** % thay đổi so với kỳ so sánh; null khi kỳ so sánh bằng 0. */
@@ -376,21 +366,19 @@ export function ratioPercent(part: number, whole: number): number | null {
 
 export type DashboardResult = {
   updatedAt: string;
-  // K4 (23/11/2026): so kỳ trước và cùng kỳ năm trước, chỉ tiêu, tuyến, đại lý mới.
+  // K4 (23/11/2026): so kỳ trước và cùng kỳ năm trước, chỉ tiêu, điểm mới.
   compare: { previous: PeriodFigures; lastYear: PeriodFigures };
   // Cộng chỉ tiêu các tháng trong kỳ; null khi kỳ không tính theo tháng hoặc chưa có chỉ tiêu.
   target: {
     visitCountTarget: number;
     dealerCoverageTarget: number;
     fieldDaysTarget: number;
-    routeCompletionTarget: number;
     source: TargetSource;
     months: string[];
   } | null;
-  // Điểm trong tuyến đã duyệt tới hôm nay và số điểm đã check-in đúng ngày.
-  routes: { planned: number; visited: number };
-  // Đại lý mới duyệt từ đề xuất (app và web) trong kỳ.
+  // Điểm check-in mới duyệt từ đề xuất (app và web) trong kỳ, trên số đề xuất trong kỳ.
   newDealers: number;
+  proposedDealers: number;
   // Kỷ luật đi thị trường tập trung check-in (30/11/2026).
   discipline: {
     staffDays: number;
@@ -399,8 +387,6 @@ export type DashboardResult = {
     avgDaysPerStaff: number | null;
     visitsPerFieldDay: number | null;
     staffEarlyToday: number;
-    routesTotal: number;
-    routesOnTime: number;
   };
   // Chất lượng và độ tin cậy lượt check-in (30/11/2026).
   quality: {
@@ -408,16 +394,10 @@ export type DashboardResult = {
     withNoteVisits: number;
     byFlag: { flag: CheckInFlag; count: number }[];
   };
-  // Chăm sóc đại lý trọng điểm và mở rộng địa bàn (30/11/2026).
-  growth: {
-    level1Healthy: number;
-    level1Active: number;
-    proposedDealers: number;
-    newCustomers: number;
-  };
   kpi: {
     visits: number;
-    coverage: Coverage;
+    // A11: độ phủ là số điểm check-in khác nhau được ghé trong kỳ, không còn mẫu số đại lý đang hoạt động.
+    coverage: number;
     staffCheckedInToday: number;
     staffTotal: number;
     // V1b: km theo đường đi khi máy chủ đã tính, lượt chưa tính lấy km theo GPS.
@@ -432,24 +412,11 @@ export type DashboardResult = {
     kmPerVisit: number | null;
     flagged: number;
   };
-  dealers: {
-    overdueByLevel: Record<DealerLevel, number>;
-    overdueDays: Record<DealerLevel, number>;
-    neverVisited: number;
-    missingLocation: number;
-    unassigned: number;
-    overdueList: {
-      id: string;
-      name: string;
-      level: DealerLevel;
-      assignedUserName: string | null;
-      lastVisitedAt: string;
-      days: number;
-    }[];
-    coverageByLevel: (Coverage & { level: DealerLevel })[];
-    coverageByUnit: (Coverage & { unitName: string })[];
-    // IA §3.2: độ phủ theo vùng, tính theo tỉnh của đại lý; đại lý chưa có tỉnh hoặc tỉnh chưa gắn vùng gom một dòng.
-    coverageByRegion: (Coverage & { regionName: string })[];
+  // Điểm được ghé theo vùng (tỉnh của điểm) và theo đơn vị của người check-in. Điểm chưa có tỉnh hoặc tỉnh chưa gắn
+  // vùng gom một dòng.
+  points: {
+    byRegion: { regionName: string; covered: number; visits: number }[];
+    byUnit: { unitName: string; covered: number; visits: number }[];
   };
   // Chỉ có khi người xem quản lý từ hai người trở lên (Quản trị đơn vị, Quản trị hệ thống).
   staff: {
@@ -459,9 +426,6 @@ export type DashboardResult = {
       orgUnitName: string | null;
       visits: number;
       coveredDealers: number;
-      assignedDealers: number;
-      // Đại lý được giao cho nhân viên đã được ghé trong kỳ, để tính độ phủ đại lý phụ trách.
-      assignedVisited: number;
       km: number;
     }[];
     notCheckedInToday: { code: string; name: string; orgUnitName: string | null }[];

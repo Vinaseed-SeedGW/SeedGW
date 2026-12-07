@@ -12,12 +12,8 @@ const SCOPED_MODELS: Record<string, ScopeFields> = {
   DailyVisitStat: { ownerField: 'userId', orgUnitField: 'orgUnitId' },
   TrackPoint: { ownerField: 'userId', orgUnitField: 'user.orgUnitId' },
   TrackSession: { ownerField: 'userId', orgUnitField: 'user.orgUnitId' },
-  // Nhan vien thay dai ly duoc giao; don vi thay dai ly cua don vi minh va dai ly chua co don vi.
-  Dealer: {
-    ownerField: 'assignedUserId',
-    orgUnitField: 'orgUnitId',
-    includeUnassignedOrgUnit: true,
-  },
+  // A11 (07/12/2026): Dealer (Điểm check-in) không còn chia theo người, đơn vị phụ trách. Danh sách chỉ mở cho quyền
+  // admin.dealer.read; app chỉ lấy điểm gần (mobile-dealers.ts). Mọi chỗ đọc dealers phải tự kiểm quyền.
   // S1: khach hang theo nguoi phu trach va don vi, nhu dai ly.
   Customer: { ownerField: 'assignedUserId', orgUnitField: 'orgUnitId' },
   // Theo don vi phu trach dai ly luc de xuat, nhan vien chi thay de xuat cua minh.

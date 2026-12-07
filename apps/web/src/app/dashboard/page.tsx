@@ -1,14 +1,11 @@
 import {
   Activity,
-  Award,
   BarChart3,
   CheckCircle2,
-  Clock,
   FileChartColumn,
   LifeBuoy,
   MapPin,
   Navigation,
-  Route,
   ShieldCheck,
   Store,
   Users,
@@ -29,15 +26,12 @@ import {
   dashboardUrlParams,
   kmSourceNote,
   ratioPercent,
-  type Coverage,
   type DashboardInput,
   type DashboardResult,
   type PeriodFigures,
   type SeasonRange,
 } from '@seedgw/contracts/dashboard';
-import { DEALER_LEVEL_LABEL } from '@seedgw/contracts/dealers';
 import {
-  formatDate,
   formatDateTime,
   formatNumber,
   isoDateToDisplay,
@@ -116,8 +110,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                 </span>
                 <h1 className="mt-2 text-2xl font-bold text-brand">Dashboard</h1>
                 <p className="mt-1 text-sm text-text-muted">
-                  Số liệu check-in, kỷ luật thị trường, đại lý và chỉ tiêu trong phạm vi bạn được
-                  xem.
+                  Số liệu check-in, kỷ luật thị trường, điểm check-in và chỉ tiêu trong phạm vi bạn
+                  được xem.
                 </p>
               </div>
               <Link
@@ -178,15 +172,6 @@ function formatDecimal(value: number | null): string {
   return String(value).replace('.', ',');
 }
 
-function percent(value: Coverage): string {
-  if (value.active === 0 || value.covered === 0) return '0%';
-  const ratio = (value.covered / value.active) * 100;
-  // Độ phủ rất nhỏ (ví dụ 5 trên 15.753 đại lý) giữ 2 số lẻ để không hiện thành 0%.
-  const rounded = ratio < 1 ? Math.round(ratio * 100) / 100 : Math.round(ratio * 10) / 10;
-  // formatNumber làm tròn số nguyên, phần trăm cần giữ số lẻ nên tự đổi dấu thập phân.
-  return `${String(rounded).replace('.', ',')}%`;
-}
-
 /** Link sang danh sách đã lọc tương ứng với khối số (IA §3.1). */
 function checkInHref(input: DashboardInput, extra: Record<string, string> = {}): string {
   const params = new URLSearchParams({
@@ -196,16 +181,6 @@ function checkInHref(input: DashboardInput, extra: Record<string, string> = {}):
     ...extra,
   });
   return `/kinh-doanh/check-in?${params.toString()}`;
-}
-
-function dealerHref(input: DashboardInput, extra: Record<string, string>): string {
-  const params = new URLSearchParams({
-    'trang-thai': 'dang-hoat-dong',
-    ...(input.orgUnitId ? { 'don-vi': input.orgUnitId } : {}),
-    ...(input.level ? { cap: String(input.level) } : {}),
-    ...extra,
-  });
-  return `/kinh-doanh/dai-ly?${params.toString()}`;
 }
 
 type ExecutiveAccess = { executive: boolean; openSupport: boolean };
@@ -255,29 +230,17 @@ async function DashboardBody({
             }
           />
           <Kpi
-            href={dealerHref(input, {})}
+            href={checkInHref(input)}
             icon={Store}
-            label="Độ phủ đại lý"
-            value={percent(data.kpi.coverage)}
-            progress={ratioPercent(data.kpi.coverage.covered, data.kpi.coverage.active)}
-            note={`${formatNumber(data.kpi.coverage.covered)} trên ${formatNumber(data.kpi.coverage.active)} đại lý`}
+            label="Điểm được ghé"
+            value={formatNumber(data.kpi.coverage)}
+            note={targetNote(data.kpi.coverage, data.target?.dealerCoverageTarget, 'điểm')}
             extra={
-              <>
-                {data.target ? (
-                  <span className="text-sm text-text-muted">
-                    {targetNote(
-                      data.kpi.coverage.covered,
-                      data.target.dealerCoverageTarget,
-                      'đại lý được ghé',
-                    )}
-                  </span>
-                ) : null}
-                <CompareLines
-                  data={data}
-                  pick={(figures) => figures.covered}
-                  current={data.kpi.coverage.covered}
-                />
-              </>
+              <CompareLines
+                data={data}
+                pick={(figures) => figures.covered}
+                current={data.kpi.coverage}
+              />
             }
           />
           <Kpi
@@ -296,40 +259,11 @@ async function DashboardBody({
             note={kmSourceNote(data.kpi.kmSource)}
           />
           <Kpi
-            href={`/kinh-doanh/tuyen-vieng-tham?tab=pham-vi`}
-            icon={Route}
-            label="Tỉ lệ hoàn thành tuyến"
-            value={
-              data.routes.planned > 0
-                ? `${Math.round((data.routes.visited / data.routes.planned) * 100)}%`
-                : 'Chưa có'
-            }
-            progress={ratioPercent(data.routes.visited, data.routes.planned)}
-            note={
-              data.routes.planned > 0
-                ? `${formatNumber(data.routes.visited)} trên ${formatNumber(data.routes.planned)} điểm trong tuyến đã duyệt`
-                : 'Không có tuyến đã duyệt trong kỳ'
-            }
-            extra={
-              data.target && data.target.routeCompletionTarget > 0 ? (
-                <span className="text-sm text-text-muted">
-                  Chỉ tiêu {formatNumber(data.target.routeCompletionTarget)}%
-                  {data.routes.planned > 0
-                    ? Math.round((data.routes.visited / data.routes.planned) * 100) >=
-                      data.target.routeCompletionTarget
-                      ? ', đạt chỉ tiêu'
-                      : ', chưa đạt'
-                    : ''}
-                </span>
-              ) : null
-            }
-          />
-          <Kpi
-            href={dealerHref(input, {})}
+            href={null}
             icon={BarChart3}
-            label="Đại lý mới"
+            label="Điểm mới"
             value={formatNumber(data.newDealers)}
-            note={`Được duyệt trên ${formatNumber(data.growth.proposedDealers)} đề xuất trong kỳ`}
+            note={`Được duyệt trên ${formatNumber(data.proposedDealers)} đề xuất trong kỳ`}
           />
           {extras ? (
             <Kpi
@@ -367,21 +301,13 @@ async function DashboardBody({
           </Panel>
           <Panel title="Theo loại điểm và chất lượng">
             <dl className="grid gap-2">
-              {(['DEALER', 'CUSTOMER', 'OTHER'] as const).map((kind) => (
+              {(['DEALER', 'OTHER'] as const).map((kind) => (
                 <Row key={kind} label={CHECK_IN_PLACE_KIND_LABEL[kind]}>
-                  <Link
-                    href={checkInHref(input, { 'loai-diem': kind })}
-                    className="font-bold text-brand"
-                  >
+                  <span className="font-bold tabular-nums">
                     {formatNumber(data.market.byKind[kind])}
-                  </Link>
+                  </span>
                 </Row>
               ))}
-              <Row label="Khách hàng mới trong kỳ">
-                <Link href="/kinh-doanh/khach-hang" className="font-bold text-brand">
-                  {formatNumber(data.growth.newCustomers)}
-                </Link>
-              </Row>
               <Row label="Km bình quân mỗi lượt">
                 {data.market.kmPerVisit === null ? 'Chưa có' : formatKm(data.market.kmPerVisit)}
               </Row>
@@ -415,7 +341,7 @@ async function DashboardBody({
         </div>
       </section>
 
-      <DealerSection input={input} data={data} />
+      <PointSection data={data} />
       {data.staff ? <StaffSection data={data.staff} input={input} /> : null}
     </div>
   );
@@ -433,15 +359,6 @@ function unitReportHref(input: DashboardInput): string {
   return `/kinh-doanh/bao-cao?${params.toString()}`;
 }
 
-function coverageRatio(row: Coverage): number {
-  return row.active > 0 ? row.covered / row.active : 0;
-}
-
-/** Độ phủ thấp lên trước; bằng nhau thì nơi nhiều đại lý hơn lên trước vì bỏ sót nhiều hơn. */
-function byLowCoverage(a: Coverage, b: Coverage): number {
-  return coverageRatio(a) - coverageRatio(b) || b.active - a.active;
-}
-
 /**
  * Khối điều hành (K6, IA §3.3) cho Quản trị hệ thống và Lãnh đạo đơn vị: Cần chú ý là chỗ có thể hành động,
  * So sánh các đơn vị xếp theo lượt ghé thăm. Thực bán, công nợ, lỗi đồng bộ FAST thêm khi nối FAST.
@@ -457,22 +374,17 @@ function ExecutiveSection({
   extras: ExecutiveExtras;
   access: ExecutiveAccess;
 }) {
-  const units = extras.units.map((unit) => ({
-    ...unit,
-    coverage: { covered: unit.dealersVisited, active: unit.activeDealers },
-  }));
-  const lowUnits = units
-    .filter((unit) => unit.activeDealers > 0)
-    .sort((a, b) => byLowCoverage(a.coverage, b.coverage))
+  const units = extras.units;
+  // Đơn vị ít điểm được ghé nhất, bằng nhau thì ít lượt hơn lên trước.
+  const lowUnits = [...units]
+    .sort((a, b) => a.dealersVisited - b.dealersVisited || a.visits - b.visits)
     .slice(0, LOW_COVERAGE_ROWS);
-  const lowRegions = data.dealers.coverageByRegion
+  const lowRegions = data.points.byRegion
     .filter((row) => row.regionName !== 'Chưa có vùng')
-    .sort(byLowCoverage)
+    .sort((a, b) => a.covered - b.covered || a.visits - b.visits)
     .slice(0, LOW_COVERAGE_ROWS);
   const ranked = [...units].sort((a, b) => b.visits - a.visits);
-  const { dealers, kpi } = data;
-  const overdueDealers =
-    dealers.overdueByLevel[1] + dealers.overdueByLevel[2] + dealers.overdueByLevel[3];
+  const { kpi } = data;
   const notCheckedIn = Math.max(kpi.staffTotal - kpi.staffCheckedInToday, 0);
   const reportHref = unitReportHref(input);
 
@@ -485,24 +397,19 @@ function ExecutiveSection({
         <Panel title="Cần chú ý">
           <ul className="grid gap-3">
             {units.length > 1 ? (
-              <Attention href={reportHref} title="Đơn vị độ phủ thấp nhất">
-                {lowUnits.length === 0
-                  ? 'Chưa có đơn vị nào có đại lý đang hoạt động.'
-                  : lowUnits.map((unit) => `${unit.name} ${percent(unit.coverage)}`).join('; ')}
+              <Attention href={reportHref} title="Đơn vị ít điểm được ghé nhất">
+                {lowUnits
+                  .map((unit) => `${unit.name} ${formatNumber(unit.dealersVisited)} điểm`)
+                  .join('; ')}
               </Attention>
             ) : null}
             {lowRegions.length > 1 ? (
-              <Attention href="#dai-ly" title="Vùng độ phủ thấp nhất">
-                {lowRegions.map((row) => `${row.regionName} ${percent(row)}`).join('; ')}
+              <Attention href="#diem-check-in" title="Vùng ít điểm được ghé nhất">
+                {lowRegions
+                  .map((row) => `${row.regionName} ${formatNumber(row.covered)} điểm`)
+                  .join('; ')}
               </Attention>
             ) : null}
-            <Attention
-              href={dealerHref(input, { 'ghe-tham': 'qua-moc' })}
-              title={`${formatNumber(overdueDealers)} đại lý quá mốc chưa ghé lại`}
-            >
-              Thêm {formatNumber(dealers.neverVisited)} đại lý chưa ghé lần nào,{' '}
-              {formatNumber(dealers.unassigned)} đại lý chưa gán nhân viên.
-            </Attention>
             <Attention
               href={data.staff ? '#nhan-vien' : null}
               title={`${formatNumber(notCheckedIn)} nhân viên chưa check-in hôm nay`}
@@ -525,19 +432,11 @@ function ExecutiveSection({
           ) : (
             <div className="max-h-96 overflow-y-auto">
               <Table
-                head={[
-                  'Đơn vị',
-                  'Lượt ghé thăm',
-                  'Đại lý được ghé',
-                  'Độ phủ',
-                  'Km',
-                  '% chỉ tiêu lượt',
-                ]}
+                head={['Đơn vị', 'Lượt ghé thăm', 'Điểm được ghé', 'Km', '% chỉ tiêu lượt']}
                 rows={ranked.map((unit) => [
                   unit.name,
                   formatNumber(unit.visits),
                   formatNumber(unit.dealersVisited),
-                  percent(unit.coverage),
                   formatKm(unit.km),
                   unit.target
                     ? formatRate(targetPercent(unit.visits, unit.target.visitCountTarget))
@@ -579,17 +478,15 @@ function Attention({
 }
 
 function DisciplineSection({ input, data }: { input: DashboardInput; data: DashboardResult }) {
-  const { discipline, quality, growth } = data;
+  const { discipline, quality } = data;
   const validRate = ratioPercent(quality.validVisits, data.kpi.visits);
-  const onTimeRate = ratioPercent(discipline.routesOnTime, discipline.routesTotal);
-  const level1Rate = ratioPercent(growth.level1Healthy, growth.level1Active);
 
   return (
     <section aria-labelledby="ky-luat-check-in" className="grid grid-cols-[minmax(0,1fr)] gap-3">
       <h2 id="ky-luat-check-in" className="text-lg font-bold text-brand">
         Kỷ luật và chất lượng check-in
       </h2>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Kpi
           href={checkInHref(input)}
           icon={Activity}
@@ -629,129 +526,49 @@ function DisciplineSection({ input, data }: { input: DashboardInput; data: Dashb
               : 'Chưa có lượt check-in trong kỳ'
           }
         />
-        <Kpi
-          href="/kinh-doanh/tuyen-vieng-tham?tab=pham-vi"
-          icon={Clock}
-          label="Nộp tuyến đúng hạn"
-          value={formatRate(onTimeRate)}
-          progress={onTimeRate}
-          note={
-            discipline.routesTotal > 0
-              ? `${formatNumber(discipline.routesOnTime)} trên ${formatNumber(discipline.routesTotal)} tuyến đã duyệt`
-              : 'Chưa có tuyến đã duyệt trong kỳ'
-          }
-        />
-        <Kpi
-          href={dealerHref({ ...input, level: 1 }, {})}
-          icon={Award}
-          label="Đại lý Cấp 1 đúng chu kỳ"
-          value={formatRate(level1Rate)}
-          progress={level1Rate}
-          note={`${formatNumber(growth.level1Healthy)} trên ${formatNumber(growth.level1Active)} đại lý cấp 1 chưa quá mốc`}
-        />
       </div>
     </section>
   );
 }
 
-function DealerSection({ input, data }: { input: DashboardInput; data: DashboardResult }) {
-  const { dealers } = data;
-  const overdueTotal =
-    dealers.overdueByLevel[1] + dealers.overdueByLevel[2] + dealers.overdueByLevel[3];
+function PointSection({ data }: { data: DashboardResult }) {
+  const { points } = data;
   return (
-    <section aria-labelledby="dai-ly" className="grid grid-cols-[minmax(0,1fr)] gap-3">
-      <h2 id="dai-ly" className="text-lg font-bold text-brand">
-        Đại lý
+    <section aria-labelledby="diem-check-in" className="grid grid-cols-[minmax(0,1fr)] gap-3">
+      <h2 id="diem-check-in" className="text-lg font-bold text-brand">
+        Điểm check-in
       </h2>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Kpi
-          href={dealerHref(input, { 'ghe-tham': 'qua-moc' })}
-          label="Quá mốc chưa ghé lại"
-          value={formatNumber(overdueTotal)}
-          note={([1, 2, 3] as const)
-            .map(
-              (level) =>
-                `${DEALER_LEVEL_LABEL[level]} ${formatNumber(dealers.overdueByLevel[level])}`,
-            )
-            .join(', ')}
-        />
-        <Kpi
-          href={dealerHref(input, { 'ghe-tham': 'chua-ghe' })}
-          label="Chưa ghé lần nào"
-          value={formatNumber(dealers.neverVisited)}
-        />
-        <Kpi
-          href={dealerHref(input, { 'toa-do': 'chua-co' })}
-          label="Chưa có toạ độ"
-          value={formatNumber(dealers.missingLocation)}
-        />
-        <Kpi
-          href={dealerHref(input, { 'nhan-vien': 'chua-gan' })}
-          label="Chưa gán nhân viên"
-          value={formatNumber(dealers.unassigned)}
-        />
-      </div>
       <p className="text-sm text-text-muted">
-        Mốc quá hạn theo Tham số:{' '}
-        {([1, 2, 3] as const)
-          .map((level) => `${DEALER_LEVEL_LABEL[level]} ${dealers.overdueDays[level]} ngày`)
-          .join(', ')}
-        . Đại lý chưa ghé lần nào tính riêng.
+        Tính theo lượt check-in trong kỳ: số điểm khác nhau được ghé và số lượt ghé.
       </p>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
-        <Panel title="Quá mốc lâu nhất">
-          {dealers.overdueList.length === 0 ? (
-            <p className="text-text-muted">Chưa có đại lý nào quá mốc chưa ghé lại.</p>
+        <Panel title="Theo vùng">
+          {points.byRegion.length === 0 ? (
+            <p className="text-text-muted">Chưa có lượt ghé điểm check-in nào trong kỳ.</p>
           ) : (
             <Table
-              head={['Đại lý', 'Cấp', 'Phụ trách', 'Lần ghé gần nhất']}
-              rows={dealers.overdueList.map((row) => [
-                <Link key="name" href={`/kinh-doanh/dai-ly/${row.id}`} className="text-brand">
-                  {row.name}
-                </Link>,
-                DEALER_LEVEL_LABEL[row.level],
-                row.assignedUserName ?? 'Chưa gán',
-                `${formatDate(row.lastVisitedAt)}, ${row.days} ngày`,
+              head={['Vùng', 'Điểm được ghé', 'Lượt ghé']}
+              rows={points.byRegion.map((row) => [
+                row.regionName,
+                formatNumber(row.covered),
+                formatNumber(row.visits),
               ])}
             />
           )}
         </Panel>
-        <Panel title="Độ phủ theo cấp, vùng và đơn vị">
-          <Table
-            head={['Cấp', 'Được ghé', 'Đang hoạt động', 'Độ phủ']}
-            rows={dealers.coverageByLevel.map((row) => [
-              DEALER_LEVEL_LABEL[row.level],
-              formatNumber(row.covered),
-              formatNumber(row.active),
-              percent(row),
-            ])}
-          />
-          {dealers.coverageByRegion.length > 1 ? (
-            <div className="mt-4">
-              <Table
-                head={['Vùng', 'Được ghé', 'Đang hoạt động', 'Độ phủ']}
-                rows={dealers.coverageByRegion.map((row) => [
-                  row.regionName,
-                  formatNumber(row.covered),
-                  formatNumber(row.active),
-                  percent(row),
-                ])}
-              />
-            </div>
-          ) : null}
-          {dealers.coverageByUnit.length > 1 ? (
-            <div className="mt-4">
-              <Table
-                head={['Đơn vị', 'Được ghé', 'Đang hoạt động', 'Độ phủ']}
-                rows={dealers.coverageByUnit.map((row) => [
-                  row.unitName,
-                  formatNumber(row.covered),
-                  formatNumber(row.active),
-                  percent(row),
-                ])}
-              />
-            </div>
-          ) : null}
+        <Panel title="Theo đơn vị của người check-in">
+          {points.byUnit.length === 0 ? (
+            <p className="text-text-muted">Chưa có lượt ghé điểm check-in nào trong kỳ.</p>
+          ) : (
+            <Table
+              head={['Đơn vị', 'Điểm được ghé', 'Lượt ghé']}
+              rows={points.byUnit.map((row) => [
+                row.unitName,
+                formatNumber(row.covered),
+                formatNumber(row.visits),
+              ])}
+            />
+          )}
         </Panel>
       </div>
     </section>
@@ -777,7 +594,7 @@ function StaffSection({
             <p className="text-text-muted">Chưa có nhân viên nào check-in trong kỳ này.</p>
           ) : (
             <Table
-              head={['Nhân viên', 'Lượt', 'Đại lý được ghé', 'Độ phủ phụ trách', 'Km']}
+              head={['Nhân viên', 'Lượt', 'Điểm được ghé', 'Km']}
               rows={data.ranking.map((row) => [
                 <Link
                   key="name"
@@ -788,9 +605,6 @@ function StaffSection({
                 </Link>,
                 formatNumber(row.visits),
                 formatNumber(row.coveredDealers),
-                row.assignedDealers > 0
-                  ? `${percent({ covered: row.assignedVisited, active: row.assignedDealers })} (${formatNumber(row.assignedVisited)}/${formatNumber(row.assignedDealers)})`
-                  : 'Chưa giao',
                 formatKm(row.km),
               ])}
             />
@@ -993,12 +807,12 @@ function CompareLines({
   );
 }
 
-/** K7: lọc vùng, tỉnh tính theo tỉnh của đại lý. */
+/** K7: lọc vùng, tỉnh tính theo tỉnh của điểm check-in. */
 function AreaNote() {
   return (
     <p className="text-sm text-text-muted">
-      Đang lọc theo tỉnh của đại lý: chỉ tính lượt ghé đại lý (không tính Khách hàng, Điểm khác) và
-      nhân viên thuộc đơn vị phụ trách tỉnh đó.
+      Đang lọc theo tỉnh của điểm check-in: chỉ tính lượt ghé tại điểm check-in (không tính Điểm
+      khác) và nhân viên thuộc đơn vị phụ trách tỉnh đó.
     </p>
   );
 }
@@ -1017,20 +831,11 @@ function TargetSummary({ data, byArea }: { data: DashboardResult; byArea: boolea
         <>
           <span className="text-lg font-bold text-brand">
             {formatNumber(data.target.visitCountTarget)} lượt,{' '}
-            {formatNumber(data.target.dealerCoverageTarget)} đại lý
+            {formatNumber(data.target.dealerCoverageTarget)} điểm
           </span>
-          {data.target.fieldDaysTarget > 0 || data.target.routeCompletionTarget > 0 ? (
+          {data.target.fieldDaysTarget > 0 ? (
             <span className="text-sm font-bold text-text">
-              {[
-                data.target.fieldDaysTarget > 0
-                  ? `${formatNumber(data.target.fieldDaysTarget)} ngày đi thị trường`
-                  : null,
-                data.target.routeCompletionTarget > 0
-                  ? `${formatNumber(data.target.routeCompletionTarget)}% hoàn thành tuyến`
-                  : null,
-              ]
-                .filter(Boolean)
-                .join(', ')}
+              {formatNumber(data.target.fieldDaysTarget)} ngày đi thị trường
             </span>
           ) : null}
           <span className="text-sm text-text-muted">

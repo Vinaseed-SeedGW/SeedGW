@@ -85,7 +85,7 @@ function Main({ signedIn }: { signedIn: boolean }) {
   const [presetDealer, setPresetDealer] = useState<DealerChoice | null>(null);
   const [cameraIntent, setCameraIntent] = useState<CameraIntent>('check-in');
   const [consent, setConsent] = useState<ConsentState | 'checking'>('checking');
-  // Màn mở chồng lên tab (app tinh gọn 25/11): Đại lý gần tôi, Cần duyệt (A10b), Hỗ trợ.
+  // Màn mở chồng lên tab (app tinh gọn 25/11): Điểm gần tôi, Cần duyệt (A10b), Hỗ trợ.
   const [overlay, setOverlay] = useState<'nearby' | 'approvals' | 'support' | 'consents' | null>(
     null,
   );
@@ -130,7 +130,7 @@ function Main({ signedIn }: { signedIn: boolean }) {
     } else if (target.screen === 'approvals') setOverlay('approvals');
     else if (target.screen === 'nearby') setOverlay('nearby');
     else {
-      // Tuyến được duyệt, đại lý mới được duyệt, nhắc check-in: về tab Hôm nay, tải lại tuyến.
+      // Điểm mới được duyệt và các thông báo khác: về tab Hôm nay, tải lại số liệu.
       setRefreshKey((value) => value + 1);
       setOverlay(null);
       setTab('today');

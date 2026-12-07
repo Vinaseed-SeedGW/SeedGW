@@ -17,15 +17,14 @@ export async function GET(request: NextRequest) {
     app: {
       code: 'seedgw',
       name: APP_NAME,
-      description: 'Quản trị thị trường, check-in, tuyến viếng thăm và danh mục đại lý Vinaseed.',
+      description: 'Quản trị thị trường, check-in và điểm check-in của Vinaseed.',
       version: process.env.APP_VERSION ?? 'dev',
       baseUrl,
       entryPaths: {
         hub: '/hub',
         dashboard: '/dashboard',
         checkIn: '/kinh-doanh/check-in',
-        dealers: '/kinh-doanh/dai-ly',
-        customers: '/kinh-doanh/khach-hang',
+        checkInPoints: '/quan-tri/diem-check-in',
         support: '/quan-tri/ho-tro',
       },
     },

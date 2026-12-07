@@ -162,10 +162,6 @@ export async function readExternalHubDashboard(query: HubDashboardQuery) {
     ...checkInScope,
     capturedAt: { gte: fromDate, lt: toDate },
   };
-  const dealerScope: Prisma.DealerWhereInput = {
-    status: 'ACTIVE',
-    ...(unitIds ? { orgUnitId: { in: unitIds } } : {}),
-  };
 
   const [
     visits,
@@ -191,10 +187,12 @@ export async function readExternalHubDashboard(query: HubDashboardQuery) {
       where: { AND: [inPeriod, { roadDistanceKm: null }] },
       _sum: { gpsDistanceKm: true },
     }),
-    scoped.dealer.count({ where: dealerScope }),
-    scoped.dealer.count({
-      where: { ...dealerScope, checkIns: { some: { capturedAt: { gte: fromDate, lt: toDate } } } },
-    }),
+    // A11: điểm check-in không thuộc đơn vị nào; mẫu số là toàn bộ điểm đang hoạt động, số được ghé đếm từ
+    // lượt check-in trong phạm vi.
+    db.dealer.count({ where: { status: 'ACTIVE' } }),
+    scoped.checkIn
+      .groupBy({ by: ['dealerId'], where: { ...inPeriod, dealerId: { not: null } } })
+      .then((rows) => rows.length),
     scoped.checkIn.groupBy({ by: ['userId'], where: { ...checkInScope, capturedAt: todayRange } }),
     scoped.user.count({
       where: {

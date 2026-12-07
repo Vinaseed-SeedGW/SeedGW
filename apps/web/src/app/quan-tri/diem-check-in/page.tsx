@@ -2,33 +2,29 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { DealerAdminTabs } from '@/features/dealers/components/dealer-admin-tabs';
 import { DealerListPage } from '@/features/dealers/components/dealer-pages';
-import { RematchAssigneesButton } from '@/features/dealers/components/rematch-assignees-button';
 import { can } from '@/server/auth/can';
 import { requireUser } from '@/server/auth/current-user';
 
-export const metadata: Metadata = { title: 'Đại lý' };
+export const metadata: Metadata = { title: 'Điểm check-in' };
 
 type PageProps = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 export default async function QuanTriDealersPage({ searchParams }: PageProps) {
   const user = await requireUser();
-  const canManage = can(user, 'admin.dealer.manage');
-  // 26/11/2026: Quản trị đơn vị, Quản trị hệ thống thêm đại lý trên web, tạo luôn.
   const canAdd = can(user, 'admin.dealer-proposal.approve');
+  const canImport = can(user, 'admin.dealer.manage');
   return (
     <DealerListPage
-      entry="admin.dealer.read"
-      basePath="/quan-tri/dai-ly"
+      basePath="/quan-tri/diem-check-in"
       searchParams={searchParams}
-      description="Danh mục đại lý. Nhập từ hệ thống cũ, gán nhân viên và đơn vị phụ trách hàng loạt."
-      tabs={<DealerAdminTabs current="/quan-tri/dai-ly" />}
+      description="Các điểm nhân viên check-in. Mỗi điểm chỉ gồm tên, địa chỉ, toạ độ; không chia theo người hay đơn vị phụ trách. Nhân viên chỉ thấy điểm gần mình trên app."
+      tabs={<DealerAdminTabs current="/quan-tri/diem-check-in" />}
       actions={
-        canManage || canAdd ? (
+        canAdd || canImport ? (
           <div className="flex flex-wrap items-center gap-2">
-            {canManage ? <RematchAssigneesButton /> : null}
-            {canManage ? (
+            {canImport ? (
               <Link
-                href="/quan-tri/dai-ly/nhap-excel"
+                href="/quan-tri/diem-check-in/nhap-excel"
                 className="inline-flex h-9.5 items-center rounded-md border border-brand bg-surface px-4 font-bold text-brand hover:bg-brand-soft"
               >
                 Nhập Excel
@@ -36,10 +32,10 @@ export default async function QuanTriDealersPage({ searchParams }: PageProps) {
             ) : null}
             {canAdd ? (
               <Link
-                href="/quan-tri/dai-ly/tao-moi"
+                href="/quan-tri/diem-check-in/tao-moi"
                 className="inline-flex h-9.5 items-center rounded-md bg-brand px-4 font-bold text-primary-foreground hover:bg-brand-hover"
               >
-                Thêm đại lý
+                Thêm điểm
               </Link>
             ) : null}
           </div>

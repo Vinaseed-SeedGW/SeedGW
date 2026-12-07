@@ -64,8 +64,9 @@ export const checkInPlaceKind = z.enum(['DEALER', 'CUSTOMER', 'OTHER']);
 export type CheckInPlaceKind = z.infer<typeof checkInPlaceKind>;
 
 export const CHECK_IN_PLACE_KIND_LABEL: Record<CheckInPlaceKind, string> = {
-  DEALER: 'Đại lý',
-  CUSTOMER: 'Khách hàng',
+  // A11 (07/12/2026): khách hàng đã gộp vào điểm check-in, nhãn cũ giữ cho lượt check-in trước đó.
+  DEALER: 'Điểm check-in',
+  CUSTOMER: 'Điểm check-in',
   OTHER: 'Điểm khác',
 };
 
@@ -85,8 +86,8 @@ export const CHECK_IN_FLAG_LABEL: Record<CheckInFlag, string> = {
   MOCKED_LOCATION: 'Vị trí từ ứng dụng giả lập',
   POOR_ACCURACY: 'Sai số GPS lớn',
   CLOCK_SKEW: 'Giờ trên máy lệch giờ máy chủ',
-  FAR_FROM_DEALER: 'Xa đại lý',
-  STREET_MISMATCH: 'Khác phố với địa chỉ đại lý',
+  FAR_FROM_DEALER: 'Xa điểm check-in',
+  STREET_MISMATCH: 'Khác phố với địa chỉ điểm',
   IMPOSSIBLE_SPEED: 'Di chuyển nhanh bất thường từ lượt trước',
   ROOTED_DEVICE: 'Máy đã root hoặc jailbreak',
 };
@@ -124,7 +125,7 @@ export const createCheckInInput = z
   })
   .refine((value) => value.placeKind === 'DEALER' || value.note.length > 0, {
     path: ['note'],
-    message: 'Nhập ghi chú khi không check-in tại đại lý',
+    message: 'Nhập ghi chú khi không check-in tại điểm có sẵn',
   })
   .transform((value) => ({
     ...value,

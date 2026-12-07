@@ -244,7 +244,7 @@ function valuesText(values: {
 }): string {
   const parts = [
     `${formatNumber(values.visitCountTarget)} lượt ghé thăm`,
-    `${formatNumber(values.dealerCoverageTarget)} đại lý`,
+    `${formatNumber(values.dealerCoverageTarget)} điểm`,
   ];
   if (values.fieldDaysTarget > 0) parts.push(`${formatNumber(values.fieldDaysTarget)} ngày`);
   if (values.routeCompletionTarget > 0) {
@@ -459,7 +459,7 @@ export async function importAssignments(
     const fieldDays = fieldDaysText.trim() ? toCount(fieldDaysText, 31) : 0;
     const routePct = routePctText.trim() ? toCount(routePctText, 100) : 0;
     if (visits === null || dealers === null) {
-      fail('Lượt ghé thăm và số đại lý được ghé là số nguyên từ 0 trở lên');
+      fail('Lượt ghé thăm và số điểm được ghé là số nguyên từ 0 trở lên');
       continue;
     }
     if (fieldDays === null || routePct === null) {

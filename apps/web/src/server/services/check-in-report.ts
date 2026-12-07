@@ -121,8 +121,7 @@ const COLUMNS = [
   { header: 'Ngày', width: 13 },
   { header: 'Thời gian checkin', width: 12 },
   { header: 'Địa chỉ', width: 46 },
-  { header: 'Khách hàng', width: 24 },
-  { header: 'Tên đại lý', width: 24 },
+  { header: 'Tên điểm', width: 24 },
   { header: 'Ghi chú', width: 36 },
   { header: 'Khoảng cách (km)', width: 13 },
   { header: 'Khoảng cách theo GPS (km)', width: 15 },
@@ -142,7 +141,7 @@ function noteText(row: CheckInRow): string {
   if (row.isDistanceEstimated) parts.push('Km GPS ước tính do thiếu vết GPS');
   for (const flag of row.flags) parts.push(CHECK_IN_FLAG_LABEL[flag]);
   if (row.flags.includes('FAR_FROM_DEALER') && row.dealerDistanceM !== null) {
-    parts.push(`Cách đại lý ${Math.round(row.dealerDistanceM)} m`);
+    parts.push(`Cách điểm ${Math.round(row.dealerDistanceM)} m`);
   }
   if (row.farReason) parts.push(`Lý do: ${row.farReason}`);
   return parts.filter(Boolean).join('. ');
@@ -159,12 +158,12 @@ export async function buildCheckInWorkbook(
   });
   sheet.columns = COLUMNS.map((column) => ({ width: column.width, style: { font: FONT } }));
 
-  sheet.mergeCells('A3:L3');
+  sheet.mergeCells('A3:K3');
   const title = sheet.getCell('A3');
   title.value = 'BÁO CÁO CỰ LY DI CHUYỂN';
   title.font = { ...FONT, bold: true };
   title.alignment = { horizontal: 'center' };
-  sheet.mergeCells('A4:L4');
+  sheet.mergeCells('A4:K4');
   const [fy, fm, fd] = period.from.split('-');
   const [ty, tm, td] = period.to.split('-');
   sheet.getCell('A4').value = `Từ ngày ${fd}/${fm}/${fy} đến ngày ${td}/${tm}/${ty}`;
@@ -188,42 +187,42 @@ export async function buildCheckInWorkbook(
       excelDate(row.capturedAt),
       vnTime(row.capturedAt),
       row.address ?? `Chưa có địa chỉ (toạ độ ${row.lat.toFixed(5)}, ${row.lng.toFixed(5)})`,
-      row.placeKind === 'CUSTOMER' ? row.placeName : '',
-      row.placeKind === 'DEALER' ? row.placeName : '',
+      // A11: lượt cũ ghi Khách hàng nay là điểm check-in.
+      row.placeKind === 'OTHER' ? '' : row.placeName,
       noteText(row),
       row.roadDistanceKm ?? null,
       row.gpsDistanceKm ?? null,
     ]);
     added.eachCell({ includeEmpty: true }, (cell, column) => {
       cell.border = BORDER;
-      cell.alignment = { vertical: 'middle', wrapText: column >= 7 && column <= 10 };
+      cell.alignment = { vertical: 'middle', wrapText: column >= 7 && column <= 9 };
       if (column === 5) cell.numFmt = 'd/mm/yyyy;@';
-      if (column >= 11) cell.numFmt = KM_FORMAT;
+      if (column >= 10) cell.numFmt = KM_FORMAT;
       if (column <= 6) cell.alignment = { ...cell.alignment, horizontal: 'center' };
     });
   });
 
   const totalRow = sheet.addRow([]);
   const totalIndex = totalRow.number;
-  sheet.mergeCells(`A${totalIndex}:J${totalIndex}`);
+  sheet.mergeCells(`A${totalIndex}:I${totalIndex}`);
   totalRow.getCell(1).value = 'Tổng';
   totalRow.getCell(1).font = { ...FONT, bold: true };
   totalRow.getCell(1).alignment = { horizontal: 'center' };
   const sum = (pick: (row: CheckInRow) => number | null) =>
     Math.round(rows.reduce((total, row) => total + (pick(row) ?? 0), 0) * 1000) / 1000;
-  totalRow.getCell(11).value = sum((row) => row.roadDistanceKm);
-  totalRow.getCell(12).value = sum((row) => row.gpsDistanceKm);
-  for (let column = 1; column <= 12; column += 1) {
+  totalRow.getCell(10).value = sum((row) => row.roadDistanceKm);
+  totalRow.getCell(11).value = sum((row) => row.gpsDistanceKm);
+  for (let column = 1; column <= 11; column += 1) {
     const cell = totalRow.getCell(column);
     cell.border = BORDER;
-    if (column >= 11) cell.numFmt = KM_FORMAT;
+    if (column >= 10) cell.numFmt = KM_FORMAT;
   }
 
   sheet.addRow([]);
   const note = sheet.addRow([
     'Khoảng cách (km) tính theo đường đi thực tế giữa hai lượt check-in liền nhau; chặng mất vết GPS được nối bằng đường ngắn nhất và ghi ước tính ở cột Ghi chú. Ô trống là máy chủ chưa tính xong. Khoảng cách theo GPS đã bỏ điểm sai số lớn và gộp chỗ đứng yên.',
   ]);
-  sheet.mergeCells(`A${note.number}:L${note.number}`);
+  sheet.mergeCells(`A${note.number}:K${note.number}`);
 
   const buffer = await workbook.xlsx.writeBuffer();
   return Buffer.from(buffer).toString('base64');

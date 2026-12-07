@@ -24,7 +24,7 @@ function toNumber(value: unknown): number | null {
 }
 
 /**
- * Mở bản đồ ở toạ độ hiện có; chưa có thì ở lần check-in gần nhất tại đại lý; chưa có nữa thì ở trung tâm
+ * Mở bản đồ ở toạ độ hiện có; chưa có thì ở lần check-in gần nhất tại điểm; chưa có nữa thì ở trung tâm
  * tỉnh của đại lý; chưa có tỉnh thì ở Hà Nội (duyệt 18/11/2026).
  */
 function startView(
@@ -42,8 +42,8 @@ function startView(
     };
   }
   const center = province ? PROVINCE_MAP_CENTER[province as ProvinceName] : undefined;
-  if (center) return { center, zoom: 12, source: 'trung tâm tỉnh của đại lý' };
-  return { center: HANOI, zoom: 11, source: 'Hà Nội vì đại lý chưa có tỉnh' };
+  if (center) return { center, zoom: 12, source: 'trung tâm tỉnh của điểm' };
+  return { center: HANOI, zoom: 11, source: 'Hà Nội vì điểm chưa có tỉnh' };
 }
 
 /** Điểm mở bản đồ: đại lý đang sửa, hoặc đại lý mới (chưa có gì) ở form Thêm đại lý. */

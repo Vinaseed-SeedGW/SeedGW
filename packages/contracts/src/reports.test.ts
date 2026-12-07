@@ -15,13 +15,11 @@ describe('reportUrlParams', () => {
   });
 
   it('đọc nhóm, trang, kỳ quý; giá trị sai về mặc định', () => {
-    expect(reportUrlParams(now).parse({ theo: 'dai-ly', trang: '3', ky: 'quy-nay' })).toMatchObject(
-      {
-        group: 'dai-ly',
-        page: 3,
-        from: '2026-10-01',
-      },
-    );
+    expect(reportUrlParams(now).parse({ theo: 'diem', trang: '3', ky: 'quy-nay' })).toMatchObject({
+      group: 'diem',
+      page: 3,
+      from: '2026-10-01',
+    });
     expect(reportUrlParams(now).parse({ theo: 'x', trang: '-1' })).toMatchObject({
       group: 'nhan-vien',
       page: 1,

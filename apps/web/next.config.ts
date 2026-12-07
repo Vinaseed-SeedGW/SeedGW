@@ -33,6 +33,21 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: '/:path*', headers: SECURITY_HEADERS }];
   },
+  // A11 (07/12/2026): Đại lý đổi thành Điểm check-in. Link cũ trong thông báo đã lưu vẫn mở được.
+  async redirects() {
+    return [
+      {
+        source: '/quan-tri/dai-ly/dai-ly-moi',
+        destination: '/quan-tri/diem-check-in/diem-moi',
+        permanent: false,
+      },
+      {
+        source: '/quan-tri/dai-ly/:path*',
+        destination: '/quan-tri/diem-check-in/:path*',
+        permanent: false,
+      },
+    ];
+  },
   // Bản build cho Docker chỉ gồm các file thật sự cần chạy (deploy/docker/Dockerfile).
   output: 'standalone',
   outputFileTracingRoot: path.resolve(process.cwd(), '../..'),

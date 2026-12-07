@@ -13,7 +13,7 @@ import { FilterTabs } from '@/features/shell/components/page-tabs';
 import { requirePermission } from '@/server/auth/can';
 import { getDuplicateGroups } from '@/server/queries/dealer-cleanup';
 
-export const metadata: Metadata = { title: 'Đại lý trùng' };
+export const metadata: Metadata = { title: 'Điểm trùng' };
 
 type PageProps = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -22,10 +22,10 @@ export default async function DuplicateDealersPage({ searchParams }: PageProps) 
   const input = duplicatesUrlParams.parse(await searchParams);
   return (
     <>
-      <DealerAdminHeader current="/quan-tri/dai-ly/trung">
-        Các đại lý đang hoạt động cùng số điện thoại hoặc mã số thuế. Xem từng nhóm, chọn bản giữ
-        lại rồi gộp; nhóm là các đại lý khác nhau thì bấm Không phải trùng. Hai đại lý cùng có mã
-        FAST cần gộp trên FAST trước. Chỉ thấy đại lý trong phạm vi của bạn.
+      <DealerAdminHeader current="/quan-tri/diem-check-in/trung">
+        Các điểm đang hoạt động cùng tên và địa chỉ, hoặc có toạ độ đã xác nhận cách nhau dưới 100
+        m. Xem từng nhóm, chọn bản giữ lại rồi gộp; nhóm là các nơi khác nhau thì bấm Không phải
+        trùng. Toạ độ ước lượng từ địa chỉ không dùng để so gần nhau.
       </DealerAdminHeader>
       <Suspense key={JSON.stringify(input)} fallback={<DataTableSkeleton columns={5} rows={6} />}>
         <Results input={input} />
@@ -42,7 +42,7 @@ async function Results({ input }: { input: ListDuplicatesInput }) {
         {DUPLICATE_TABS.map((tab) => (
           <FilterTabs.Item
             key={tab}
-            href={`/quan-tri/dai-ly/trung?tab=${tab}`}
+            href={`/quan-tri/diem-check-in/trung?tab=${tab}`}
             active={tab === input.tab}
             count={data.counts[tab] ?? 0}
           >
@@ -53,11 +53,10 @@ async function Results({ input }: { input: ListDuplicatesInput }) {
       <form method="get" className="mt-3 flex flex-wrap items-end gap-2">
         <input type="hidden" name="tab" value={input.tab} />
         <label className="grid gap-1 text-sm">
-          Tìm theo số hoặc mã số thuế
+          Tìm theo tên, địa chỉ
           <input
             name="q"
             defaultValue={input.q ?? ''}
-            inputMode="numeric"
             className="h-9.5 rounded-md border border-input bg-surface px-2.5"
           />
         </label>

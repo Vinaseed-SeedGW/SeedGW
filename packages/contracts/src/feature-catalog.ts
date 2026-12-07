@@ -46,6 +46,11 @@ export const HIDDEN_SETTING_LABEL: Record<string, string> = {
   debtWarningPercent: 'Ngưỡng cảnh báo công nợ (%)',
   fastStockDebtSyncMinutes: 'Chu kỳ đồng bộ công nợ đại lý (phút)',
   fastInvoiceSyncMinutes: 'Chu kỳ đồng bộ hoá đơn bán và hàng trả lại (phút)',
+  routeWeeklyDeadlineHour: 'Hạn đăng ký tuyến tuần',
+  routeDailyDeadlineHour: 'Hạn đăng ký tuyến ngày',
+  dealerUnvisitedDaysLevel1: 'Đại lý cấp 1 lâu chưa ghé thăm sau (ngày)',
+  dealerUnvisitedDaysLevel2: 'Đại lý cấp 2 lâu chưa ghé thăm sau (ngày)',
+  dealerUnvisitedDaysLevel3: 'Đại lý cấp 3 lâu chưa ghé thăm sau (ngày)',
 };
 
 export const FEATURE_FLAG_LABEL: Record<FeatureFlagKey, string> = {
@@ -53,6 +58,8 @@ export const FEATURE_FLAG_LABEL: Record<FeatureFlagKey, string> = {
   debt: 'Công nợ và hạn mức đại lý từ FAST',
   sales: 'Doanh số Thực bán từ hoá đơn FAST',
   seasons: 'Lịch vụ',
+  customers: 'Khách hàng nông dân, hợp tác xã (đã gộp vào Điểm check-in)',
+  routePlans: 'Tuyến viếng thăm',
 };
 
 function flagStatus(key: FeatureFlagKey): FeatureStatus {
@@ -168,7 +175,7 @@ export function getSystemFeatures(): readonly SystemFeatureItem[] {
       platform: 'BOTH',
       summary:
         'Quản lý hơn 15.800 đại lý theo 34 tỉnh mới và 3.321 xã, phường; thêm đại lý trên web và app, duyệt đề xuất, duyệt toạ độ, gộp trùng và sửa số điện thoại sai.',
-      href: '/quan-tri/dai-ly',
+      href: '/quan-tri/diem-check-in',
       note: 'Đã nghiệm thu M10c đủ 5 vai trò trên CDSV2 ngày 30/11/2026.',
     },
     {

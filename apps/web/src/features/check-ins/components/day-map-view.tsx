@@ -160,9 +160,7 @@ export function DayMapView({ input, options, data, tiles }: Props) {
                   >
                     <span className="font-bold">
                       {checkIn.order}. {timeOf(checkIn.capturedAt)} {checkIn.placeName}
-                      {checkIn.placeKind === 'DEALER'
-                        ? ''
-                        : `, ${CHECK_IN_PLACE_KIND_LABEL[checkIn.placeKind]}`}
+                      {checkIn.placeKind === 'OTHER' ? `, ${CHECK_IN_PLACE_KIND_LABEL.OTHER}` : ''}
                     </span>
                     <span className="text-sm text-text-muted">{dayMapLegText(checkIn)}</span>
                     {checkIn.flags.length > 0 ? (

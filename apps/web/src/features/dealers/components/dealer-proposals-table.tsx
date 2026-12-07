@@ -4,11 +4,9 @@ import { useState, type ReactNode } from 'react';
 import { Image as ImageIcon, MapPin } from 'lucide-react';
 import {
   DEALER_PROPOSAL_STATUS_LABEL,
-  type DealerProposalOptions,
   type DealerProposalRow,
   type ListDealerProposalsResult,
 } from '@seedgw/contracts/dealer-proposals';
-import { DEALER_LEVEL_LABEL } from '@seedgw/contracts/dealers';
 import { formatDateTime, formatNumber } from '@seedgw/contracts/format';
 import { DataTable, type ColumnDef } from '@seedgw/ui/data-table';
 import { StatusBadge, type StatusTone } from '@seedgw/ui/status-badge';
@@ -56,14 +54,20 @@ function WebLocation({ row }: { row: DealerProposalRow }) {
         </a>
       ) : (
         <span className="block text-sm text-text-muted">
-          Chưa có toạ độ, lấy ở lần check-in đầu tiên tại đại lý
+          Chưa có toạ độ, lấy ở lần check-in đầu tiên tại điểm
         </span>
       )}
     </>
   );
 }
 
-function ResultCell({ row, dealerBasePath }: { row: DealerProposalRow; dealerBasePath: string }) {
+function ResultCell({
+  row,
+  dealerBasePath,
+}: {
+  row: DealerProposalRow;
+  dealerBasePath: string | null;
+}) {
   if (row.status === 'PENDING') {
     return (
       <>
@@ -83,10 +87,12 @@ function ResultCell({ row, dealerBasePath }: { row: DealerProposalRow; dealerBas
       <StatusBadge tone={PROPOSAL_STATUS_TONE[row.status]}>
         {DEALER_PROPOSAL_STATUS_LABEL[row.status]}
       </StatusBadge>
-      {row.dealer ? (
+      {row.dealer && dealerBasePath ? (
         <a href={`${dealerBasePath}/${row.dealer.id}`} className="mt-1 block text-sm text-brand">
           {row.dealer.name}
         </a>
+      ) : row.dealer ? (
+        <span className="mt-1 block text-sm">{row.dealer.name}</span>
       ) : null}
       <span className="block text-sm text-text-muted">
         {row.reviewedByName ?? ''}
@@ -100,20 +106,11 @@ function ResultCell({ row, dealerBasePath }: { row: DealerProposalRow; dealerBas
 const BASE_COLUMNS: ColumnDef<DealerProposalRow>[] = [
   {
     accessorKey: 'name',
-    header: 'Đại lý đề xuất',
-    meta: { label: 'Đại lý đề xuất', className: WRAP_COLUMN },
+    header: 'Điểm đề xuất',
+    meta: { label: 'Điểm đề xuất', className: WRAP_COLUMN },
     cell: ({ row }) => (
       <>
         <span className="font-bold">{row.original.name}</span>
-        <span className="block text-sm">
-          {row.original.phone}, {DEALER_LEVEL_LABEL[row.original.level]}
-        </span>
-        {row.original.ownerName ? (
-          <span className="block text-sm">Chủ đại lý: {row.original.ownerName}</span>
-        ) : null}
-        {row.original.taxCode ? (
-          <span className="block text-sm">Mã số thuế: {row.original.taxCode}</span>
-        ) : null}
         <span className="block text-sm text-text-muted">{row.original.address}</span>
       </>
     ),
@@ -177,7 +174,7 @@ const BASE_COLUMNS: ColumnDef<DealerProposalRow>[] = [
 ];
 
 // Kết quả đứng ngay sau tên để trên điện thoại không phải kéo ngang mới thấy.
-function resultColumns(dealerBasePath: string): ColumnDef<DealerProposalRow>[] {
+function resultColumns(dealerBasePath: string | null): ColumnDef<DealerProposalRow>[] {
   const [name, ...rest] = BASE_COLUMNS;
   return [
     ...(name ? [name] : []),
@@ -265,28 +262,19 @@ function TableFrame({ data, columns, emptyMessage, toolbar, children }: TableFra
   );
 }
 
-type ReviewTableProps = {
-  data: ListDealerProposalsResult;
-  options: DealerProposalOptions;
-  /** Đơn vị được chọn khi duyệt một dòng. */
-  unitsFor: (row: DealerProposalRow) => DealerProposalOptions['orgUnits'];
-};
+type ReviewTableProps = { data: ListDealerProposalsResult };
 
-function ReviewTable({ data, options, unitsFor }: ReviewTableProps) {
+function ReviewTable({ data }: ReviewTableProps) {
   const [review, setReview] = useState<Review | null>(null);
   const close = () => setReview(null);
   return (
     <TableFrame
       data={data}
       columns={reviewColumns(setReview)}
-      emptyMessage="Không có đề xuất đại lý mới nào chờ duyệt."
+      emptyMessage="Không có đề xuất điểm mới nào chờ duyệt."
     >
       {review?.kind === 'approve' ? (
-        <ApproveProposalSheet
-          row={review.row}
-          options={{ ...options, orgUnits: unitsFor(review.row) }}
-          onClose={close}
-        />
+        <ApproveProposalSheet row={review.row} onClose={close} />
       ) : null}
       {review?.kind === 'reject' ? <RejectProposalDialog row={review.row} onClose={close} /> : null}
       {review?.kind === 'duplicate' ? (
@@ -296,31 +284,20 @@ function ReviewTable({ data, options, unitsFor }: ReviewTableProps) {
   );
 }
 
-/** Quản lý, Lãnh đạo đơn vị duyệt ở Cần duyệt: đại lý thuộc đơn vị của người đề xuất. */
-export function DealerProposalsApproverTable({
-  data,
-  options,
-}: Omit<ReviewTableProps, 'unitsFor'>) {
-  return (
-    <ReviewTable
-      data={data}
-      options={options}
-      unitsFor={(row) => options.orgUnits.filter((unit) => unit.value === row.orgUnitId)}
-    />
-  );
+/** Quản lý, Lãnh đạo đơn vị duyệt ở Cần duyệt. */
+export function DealerProposalsApproverTable({ data }: ReviewTableProps) {
+  return <ReviewTable data={data} />;
 }
 
-/** Quản trị hệ thống duyệt thay ở Quản trị › Đại lý mới, chọn được đơn vị phụ trách. */
-export function DealerProposalsOverrideTable({
-  data,
-  options,
-}: Omit<ReviewTableProps, 'unitsFor'>) {
-  return <ReviewTable data={data} options={options} unitsFor={() => options.orgUnits} />;
+/** Quản trị hệ thống duyệt thay ở Quản trị, Điểm check-in, tab Điểm mới. */
+export function DealerProposalsOverrideTable({ data }: ReviewTableProps) {
+  return <ReviewTable data={data} />;
 }
 
 type ResultTableProps = {
   data: ListDealerProposalsResult;
-  dealerBasePath: string;
+  /** Trang điểm check-in để mở điểm đã tạo; null khi người xem không mở được danh sách điểm. */
+  dealerBasePath: string | null;
   emptyMessage: string;
   toolbar?: ReactNode;
 };
@@ -345,11 +322,11 @@ export function DealerProposalsResultTable({
 const STATUS_FILTER_OPTIONS = [
   { value: 'cho-duyet', label: 'Chờ duyệt' },
   { value: 'da-duyet', label: 'Đã duyệt' },
-  { value: 'trung', label: 'Trùng đại lý có sẵn' },
+  { value: 'trung', label: 'Trùng điểm có sẵn' },
   { value: 'tu-choi', label: 'Từ chối' },
 ];
 
-/** Trang Đại lý đề xuất ở Kinh doanh: tìm, lọc trạng thái và ngày chụp. */
+/** Đề xuất điểm mới theo phạm vi: tìm, lọc trạng thái và ngày chụp. */
 export function DealerProposalsInScopeTable({
   data,
   emptyMessage,
@@ -360,11 +337,11 @@ export function DealerProposalsInScopeTable({
   return (
     <DealerProposalsResultTable
       data={data}
-      dealerBasePath="/kinh-doanh/dai-ly"
+      dealerBasePath={null}
       emptyMessage={emptyMessage}
       toolbar={
         <DataTable.Toolbar>
-          <DataTable.Search placeholder="Tìm tên, số điện thoại, địa chỉ, nhân viên" />
+          <DataTable.Search placeholder="Tìm tên, địa chỉ, nhân viên" />
           <DataTable.Filters>
             <DataTable.SelectFilter
               param="trang-thai"

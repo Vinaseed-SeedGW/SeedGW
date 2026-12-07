@@ -3,7 +3,7 @@ import { MAX_PAGE_SIZE, pageResult } from './common';
 import { PROVINCES } from './provinces';
 import { provinceFromSlug, provinceSlug } from './regions';
 
-// Danh mục đại lý (A7). Mã đại lý là mã khách hàng trên FAST, mã hệ thống cũ giữ để tìm và nhập lại.
+// Danh mục đại lý (A7), từ A11 (07/12/2026) là Điểm check-in. Mã đại lý là mã khách hàng trên FAST.
 
 export const dealerLevel = z.union([z.literal(1), z.literal(2), z.literal(3)]);
 export type DealerLevel = z.infer<typeof dealerLevel>;
@@ -40,28 +40,6 @@ export function normalizeVnPhone(raw: string): string | null {
   return /^0\d{9}$/.test(digits) ? digits : null;
 }
 
-const optionalText = (max: number) =>
-  z
-    .string()
-    .trim()
-    .max(max)
-    .transform((value) => value || null)
-    .nullable();
-
-const phoneField = z
-  .string()
-  .trim()
-  .transform((value, ctx) => {
-    if (!value) return null;
-    const normalized = normalizeVnPhone(value);
-    if (!normalized) {
-      ctx.addIssue({ code: 'custom', message: 'Số điện thoại gồm 10 số, bắt đầu bằng 0' });
-      return z.NEVER;
-    }
-    return normalized;
-  })
-  .nullable();
-
 /** Toạ độ gõ tay trên form, nhận cả dấu phẩy thập phân. Ô trống là chưa có toạ độ. */
 export const coordinate = (limit: number, message: string) =>
   z
@@ -71,30 +49,41 @@ export const coordinate = (limit: number, message: string) =>
     )
     .pipe(z.number(message).min(-limit, message).max(limit, message).nullable());
 
+// ---------- A11 (07/12/2026): Điểm check-in ----------
+// Đại lý, khách hàng gộp thành Điểm check-in, chỉ hiện tên, địa chỉ, toạ độ; không chia theo người, đơn vị phụ trách.
+// Model vẫn là Dealer (bảng dealers). Số điện thoại, chủ, mã số thuế, cấp, người phụ trách giữ trong CSDL, không đọc ra.
+
+/** Nguồn toạ độ: từ check-in đã duyệt, ước lượng từ địa chỉ (Vietmap), hoặc Quản trị nhập tay. */
+export const dealerCoordSource = z.enum(['CHECK_IN', 'GEOCODED', 'MANUAL']);
+export type DealerCoordSource = z.infer<typeof dealerCoordSource>;
+
+export const DEALER_COORD_SOURCE_LABEL: Record<DealerCoordSource, string> = {
+  CHECK_IN: 'Từ check-in',
+  GEOCODED: 'Ước lượng từ địa chỉ',
+  MANUAL: 'Nhập tay',
+};
+
 // ---------- Danh sách ----------
 
 export const dealerSummary = z.object({
   id: z.uuid(),
-  code: z.string().nullable(),
-  legacyCode: z.string().nullable(),
   name: z.string(),
-  level: dealerLevel,
   status: dealerStatus,
-  phone: z.string().nullable(),
+  address: z.string(),
   provinceName: z.string().nullable(),
-  orgUnitId: z.uuid().nullable(),
-  orgUnitName: z.string().nullable(),
-  assignedUserId: z.uuid().nullable(),
-  assignedUserName: z.string().nullable(),
-  legacyAssigneeName: z.string().nullable(),
   hasLocation: z.boolean(),
+  coordSource: dealerCoordSource.nullable(),
   lastVisitedAt: z.iso.datetime().nullable(),
 });
 export type DealerSummary = z.infer<typeof dealerSummary>;
 
-// Lọc theo lần ghé (K0): quá mốc chưa ghé lại theo cấp (mốc ở Tham số), hoặc chưa ghé lần nào.
-export const dealerVisitFilter = z.enum(['OVERDUE', 'NEVER']);
+// Lọc theo lần ghé: chưa ghé lần nào.
+export const dealerVisitFilter = z.enum(['NEVER']);
 export type DealerVisitFilter = z.infer<typeof dealerVisitFilter>;
+
+/** Lọc theo toạ độ: chưa có, mới ước lượng từ địa chỉ, đã xác nhận (check-in hoặc nhập tay). */
+export const dealerLocationFilter = z.enum(['NONE', 'GEOCODED', 'CONFIRMED']);
+export type DealerLocationFilter = z.infer<typeof dealerLocationFilter>;
 
 /** Mốc ngày cho từng cấp: đại lý đã ghé, lần gần nhất trước mốc này là quá mốc chưa ghé lại. */
 export type VisitCutoffs = Record<DealerLevel, Date>;
@@ -107,31 +96,19 @@ export function visitCutoffs(
   return { 1: before(days.level1), 2: before(days.level2), 3: before(days.level3) };
 }
 
-export const DEALER_ASSIGNEE_UNASSIGNED = 'chua-gan';
-
-export const dealerSort = z.enum(['name', '-name', 'code', '-code', '-updatedAt']);
+export const dealerSort = z.enum(['name', '-name', '-lastVisitedAt', '-updatedAt']);
 const DEFAULT_DEALER_SORT = 'name';
 
 /** K7b: lọc tỉnh trên danh sách, gồm cả "chưa có tỉnh" để bổ sung tỉnh còn thiếu. */
 export const DEALER_PROVINCE_NONE = 'NONE';
 export const DEALER_PROVINCE_NONE_SLUG = 'chua-co';
 
-/** Lọc đại lý chưa có đơn vị phụ trách (mọi đơn vị đều xem được để nhận quản lý). */
-export const DEALER_ORG_UNIT_NONE = 'NONE';
-export const DEALER_ORG_UNIT_NONE_SLUG = 'chua-co';
-
 export const listDealersInput = z.object({
   q: z.string().trim().max(100).optional(),
-  level: dealerLevel.optional(),
   status: dealerStatus.optional(),
-  orgUnitId: z.union([z.uuid(), z.literal(DEALER_ORG_UNIT_NONE)]).optional(),
   regionId: z.uuid().optional(),
   province: z.union([z.enum(PROVINCES), z.literal(DEALER_PROVINCE_NONE)]).optional(),
-  // Đại lý có tỉnh không nằm trong Tỉnh phụ trách của đơn vị đang quản lý nó (đơn vị chưa khai báo thì
-  // lấy của đơn vị cha gần nhất). Chỉ để soát, không chặn.
-  outsideArea: z.boolean().default(false),
-  unassignedOnly: z.boolean().default(false),
-  missingLocationOnly: z.boolean().default(false),
+  location: dealerLocationFilter.optional(),
   visit: dealerVisitFilter.optional(),
   sort: dealerSort.default(DEFAULT_DEALER_SORT),
   page: z.number().int().positive().default(1),
@@ -147,15 +124,16 @@ export type ListDealersResult = z.infer<typeof listDealersResult>;
 
 const DEALER_PAGE_SIZE = 20;
 
+const LOCATION_SLUG = {
+  'chua-co': 'NONE',
+  'uoc-luong': 'GEOCODED',
+  'da-xac-nhan': 'CONFIRMED',
+} as const;
+
 export const dealersUrlParams = z
   .object({
     q: z.string().trim().max(100).optional().catch(undefined),
-    cap: z.coerce.number().pipe(dealerLevel).optional().catch(undefined),
     'trang-thai': z.enum(['dang-hoat-dong', 'ngung-hoat-dong']).optional().catch(undefined),
-    'don-vi': z
-      .union([z.literal(DEALER_ORG_UNIT_NONE_SLUG).transform(() => DEALER_ORG_UNIT_NONE), z.uuid()])
-      .optional()
-      .catch(undefined),
     vung: z.uuid().optional().catch(undefined),
     tinh: z
       .string()
@@ -166,34 +144,23 @@ export const dealersUrlParams = z
       )
       .optional()
       .catch(undefined),
-    'dia-ban': z.enum(['ngoai']).optional().catch(undefined),
-    'nhan-vien': z.enum([DEALER_ASSIGNEE_UNASSIGNED]).optional().catch(undefined),
-    'toa-do': z.enum(['chua-co']).optional().catch(undefined),
-    'ghe-tham': z.enum(['qua-moc', 'chua-ghe']).optional().catch(undefined),
+    'toa-do': z.enum(['chua-co', 'uoc-luong', 'da-xac-nhan']).optional().catch(undefined),
+    'ghe-tham': z.enum(['chua-ghe']).optional().catch(undefined),
     'sap-xep': dealerSort.catch(DEFAULT_DEALER_SORT),
     trang: z.coerce.number().int().positive().max(1_000_000).catch(1),
   })
   .transform((url): ListDealersInput => ({
     q: url.q || undefined,
-    level: url.cap,
     status:
       url['trang-thai'] === 'dang-hoat-dong'
         ? 'ACTIVE'
         : url['trang-thai'] === 'ngung-hoat-dong'
           ? 'INACTIVE'
           : undefined,
-    orgUnitId: url['don-vi'],
     regionId: url.vung,
     province: url.tinh,
-    outsideArea: url['dia-ban'] === 'ngoai',
-    unassignedOnly: url['nhan-vien'] === DEALER_ASSIGNEE_UNASSIGNED,
-    missingLocationOnly: url['toa-do'] === 'chua-co',
-    visit:
-      url['ghe-tham'] === 'qua-moc'
-        ? 'OVERDUE'
-        : url['ghe-tham'] === 'chua-ghe'
-          ? 'NEVER'
-          : undefined,
+    location: url['toa-do'] ? LOCATION_SLUG[url['toa-do']] : undefined,
+    visit: url['ghe-tham'] === 'chua-ghe' ? 'NEVER' : undefined,
     sort: url['sap-xep'],
     page: url.trang,
     pageSize: DEALER_PAGE_SIZE,
@@ -202,50 +169,29 @@ export const dealersUrlParams = z
 // ---------- Hồ sơ ----------
 
 export const dealerDetail = dealerSummary.extend({
-  taxCode: z.string().nullable(),
-  phoneRaw: z.string().nullable(),
-  ownerName: z.string().nullable(),
-  ownerPhone: z.string().nullable(),
-  address: z.string(),
+  wardName: z.string().nullable(),
   legacyAdminArea: z.string().nullable(),
   lat: z.number().nullable(),
   lng: z.number().nullable(),
   locatedAt: z.iso.datetime().nullable(),
-  parent: z
-    .object({
-      id: z.uuid(),
-      name: z.string(),
-      code: z.string().nullable(),
-      legacyCode: z.string().nullable(),
-    })
-    .nullable(),
-  legacyOrgUnitName: z.string().nullable(),
-  // A7b: lần check-in gần nhất tại đại lý, để mở bản đồ chọn toạ độ đúng chỗ khi đại lý chưa có toạ độ.
+  // A7b: lần check-in gần nhất tại điểm, để mở bản đồ chọn toạ độ đúng chỗ khi điểm chưa có toạ độ.
   lastCheckInPoint: z.object({ lat: z.number(), lng: z.number() }).nullable(),
-  // Đại lý đã gộp vào đại lý khác (A7b).
+  // Điểm đã gộp vào điểm khác (A7b).
   mergedInto: z.object({ id: z.uuid(), name: z.string() }).nullable(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });
 export type DealerDetail = z.infer<typeof dealerDetail>;
 
-// Tên, mã FAST, mã số thuế thuộc FAST nên không sửa trên SeedGW (DESIGN_BRIEF §10, cách C).
 export const updateDealerInput = z
   .object({
     id: z.uuid(),
-    level: z.coerce.number().pipe(dealerLevel),
+    name: z.string().trim().min(2, 'Nhập tên điểm, ít nhất 2 ký tự').max(200),
     status: dealerStatus,
-    // Nhập mã FAST hoặc mã hệ thống cũ của đại lý cấp trên, để trống nếu không có.
-    parentCode: optionalText(50),
-    phone: phoneField,
-    ownerName: optionalText(120),
-    ownerPhone: phoneField,
     address: z.string().trim().min(1, 'Nhập địa chỉ').max(300),
     provinceName: z.enum(PROVINCES).nullable(),
     lat: coordinate(90, 'Vĩ độ từ -90 đến 90, ví dụ 21.0285'),
     lng: coordinate(180, 'Kinh độ từ -180 đến 180, ví dụ 105.8542'),
-    orgUnitId: z.uuid('Chọn đơn vị phụ trách'),
-    assignedUserId: z.uuid().nullable(),
   })
   .refine((value) => (value.lat === null) === (value.lng === null), {
     path: ['lat'],
@@ -253,109 +199,46 @@ export const updateDealerInput = z
   });
 export type UpdateDealerInput = z.infer<typeof updateDealerInput>;
 
-export const assignDealerInput = z.object({
-  id: z.uuid(),
-  assignedUserId: z.uuid().nullable(),
-});
-export type AssignDealerInput = z.infer<typeof assignDealerInput>;
+// ---------- Nhập Excel (A11): tên, địa chỉ, tỉnh, toạ độ ----------
 
-// ---------- Thao tác hàng loạt ----------
+export const MAX_POINT_IMPORT_BYTES = 5 * 1024 * 1024;
+export const MAX_POINT_IMPORT_ROWS = 5_000;
 
-export const MAX_BULK_DEALERS = 20_000;
+/** Cột của file mẫu, theo đúng thứ tự. */
+export const POINT_IMPORT_HEADERS = [
+  'Tên điểm',
+  'Địa chỉ',
+  'Tỉnh, thành phố',
+  'Vĩ độ',
+  'Kinh độ',
+] as const;
 
-/** Áp cho các dòng đã chọn, hoặc cho mọi đại lý khớp bộ lọc khi không chọn dòng nào. */
-const bulkTarget = z.object({
-  filter: dealerFilter,
-  ids: z.array(z.uuid()).max(MAX_BULK_DEALERS),
-});
+export type PointImportPreviewRow = {
+  rowNumber: number;
+  name: string;
+  address: string;
+  provinceName: string | null;
+  lat: number | null;
+  lng: number | null;
+  errors: string[];
+  /** Đã có điểm cùng tên và địa chỉ (hoặc trùng dòng trước trong file): bỏ qua khi nhập. */
+  duplicate: boolean;
+};
 
-export const bulkAssignDealersInput = bulkTarget.extend({
-  assignedUserId: z.uuid().nullable(),
-});
-export type BulkAssignDealersInput = z.infer<typeof bulkAssignDealersInput>;
-
-export const bulkMoveDealersInput = bulkTarget.extend({
-  orgUnitId: z.uuid('Chọn đơn vị phụ trách'),
-});
-export type BulkMoveDealersInput = z.infer<typeof bulkMoveDealersInput>;
-
-// ---------- Nhập Excel từ hệ thống cũ ----------
-
-export const MAX_DEALER_IMPORT_BYTES = 12 * 1024 * 1024;
-export const MAX_DEALER_IMPORT_ROWS = 50_000;
-
-export const dealerImportUnitAction = z.enum(['CREATE', 'EXISTING', 'SKIP']);
-export type DealerImportUnitAction = z.infer<typeof dealerImportUnitAction>;
-
-export const dealerImportUnit = z.object({
-  legacyName: z.string(),
-  rowCount: z.number().int(),
-  suggestedCode: z.string(),
-  suggestedAction: dealerImportUnitAction,
-  matchedOrgUnitId: z.uuid().nullable(),
-});
-export type DealerImportUnit = z.infer<typeof dealerImportUnit>;
-
-export const dealerImportIssue = z.object({
-  rowNumber: z.number().int(),
-  legacyCode: z.string(),
-  message: z.string(),
-});
-export type DealerImportIssue = z.infer<typeof dealerImportIssue>;
-
-export type DealerImportPreview = {
-  totalRows: number;
-  validRows: number;
+export type PointImportPreview = {
+  rows: PointImportPreviewRow[];
   newCount: number;
-  existingCount: number;
-  levelCounts: Record<DealerLevel, number>;
-  withFastCode: number;
-  invalidPhoneCount: number;
-  unknownProvinceCount: number;
-  assigneeMatched: number;
-  assigneeUnmatched: number;
-  errors: DealerImportIssue[];
+  duplicateCount: number;
   errorCount: number;
-  warnings: DealerImportIssue[];
-  warningCount: number;
-  units: DealerImportUnit[];
 };
 
-export const dealerImportUnitChoice = z
-  .object({
-    legacyName: z.string(),
-    action: dealerImportUnitAction,
-    orgUnitId: z.uuid().nullable(),
-    code: z
-      .string()
-      .trim()
-      .toUpperCase()
-      .regex(/^[A-Z0-9_-]{2,30}$/, 'Mã đơn vị gồm 2-30 ký tự: chữ không dấu, số, gạch ngang')
-      .nullable(),
-  })
-  .refine((value) => value.action !== 'EXISTING' || value.orgUnitId !== null, {
-    path: ['orgUnitId'],
-    message: 'Chọn đơn vị có sẵn',
-  })
-  .refine((value) => value.action !== 'CREATE' || value.code !== null, {
-    path: ['code'],
-    message: 'Nhập mã cho đơn vị mới',
-  });
-export type DealerImportUnitChoice = z.infer<typeof dealerImportUnitChoice>;
+export type PointImportResult = { created: number; skipped: number };
 
-export const commitDealerImportInput = z.object({
-  units: z.array(dealerImportUnitChoice).max(500),
-});
+// ---------- App: chọn điểm khi check-in ----------
 
-export type DealerImportResult = {
-  created: number;
-  updated: number;
-  skipped: number;
-  errorCount: number;
-  createdUnits: number;
-};
-
-// ---------- App: chọn đại lý khi check-in ----------
+/** A11: tìm theo tên cần ít nhất 3 ký tự, tối đa 10 kết quả, để không dò được cả danh sách. */
+export const MOBILE_POINT_SEARCH_MIN = 3;
+export const MOBILE_POINT_SEARCH_LIMIT = 10;
 
 export const mobileDealersQuery = z.object({
   q: z.string().trim().max(100).optional(),
@@ -365,49 +248,33 @@ export const mobileDealersQuery = z.object({
 
 export const mobileDealerOption = z.object({
   id: z.uuid(),
-  code: z.string().nullable(),
-  legacyCode: z.string().nullable(),
   name: z.string(),
   address: z.string(),
-  level: dealerLevel,
-  // Toa do da duyet (M4), app dung de tinh khoang cach luc check-in va hoi ly do khi xa.
+  // Toạ độ của điểm, app dùng để tính khoảng cách lúc check-in và hỏi lý do khi xa.
   lat: z.number().nullable(),
   lng: z.number().nullable(),
+  // Toạ độ ước lượng từ địa chỉ thì app không hỏi lý do khi xa (có thể lệch vài km).
+  coordSource: dealerCoordSource.nullable(),
   distanceM: z.number().nullable(),
 });
 export type MobileDealerOption = z.infer<typeof mobileDealerOption>;
 
 export const mobileDealersResult = z.object({
   items: z.array(mobileDealerOption),
-  // Bán kính check-in hợp lệ trong Tham số, app hỏi lý do khi chụp xa đại lý hơn mức này.
+  // Bán kính check-in hợp lệ trong Tham số, app hỏi lý do khi chụp xa điểm hơn mức này.
   radiusM: z.number().int().positive(),
 });
 export type MobileDealersResult = z.infer<typeof mobileDealersResult>;
 
 export type DealerOption = { value: string; label: string };
 
-/** Nhân viên trong ô Nhân viên phụ trách, kèm đơn vị của người đó và các đơn vị cha (K7b). */
-export type DealerUserOption = DealerOption & { unitPath: string[] };
-
-/** K7b: chỉ giao đại lý cho nhân viên thuộc đơn vị phụ trách đại lý hoặc đơn vị con của nó. */
-export function userFitsUnit(
-  user: { unitPath: readonly string[] },
-  orgUnitId: string | null | undefined,
-): boolean {
-  return !!orgUnitId && user.unitPath.includes(orgUnitId);
-}
-
-/** Giá trị tham số tỉnh trên URL danh sách đại lý. */
+/** Giá trị tham số tỉnh trên URL danh sách điểm. */
 export function dealerProvinceParam(province: (typeof PROVINCES)[number] | 'NONE'): string {
   return province === DEALER_PROVINCE_NONE ? DEALER_PROVINCE_NONE_SLUG : provinceSlug(province);
 }
 
-/** Lựa chọn cho form sửa và thao tác hàng loạt, đã lọc theo phạm vi của người đang dùng. */
+/** Form sửa điểm: quyền sửa và bản đồ nền cho ô chọn toạ độ (A7b). */
 export type DealerFormOptions = {
-  orgUnits: DealerOption[];
-  users: DealerUserOption[];
   canEdit: boolean;
-  canMoveOrgUnit: boolean;
-  /** Bản đồ nền cho ô chọn toạ độ (A7b). */
   mapTiles: { url: string; attribution: string; maxZoom: number };
 };

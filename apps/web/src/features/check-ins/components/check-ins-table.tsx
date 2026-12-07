@@ -6,7 +6,6 @@ import { Image as ImageIcon, MapPin } from 'lucide-react';
 import {
   CHECK_IN_FLAG_LABEL,
   CHECK_IN_PLACE_KIND_LABEL,
-  checkInPlaceKind,
   formatKm,
   type CheckInRow,
   type ListCheckInsInput,
@@ -25,11 +24,6 @@ import { CheckInPhotoDialog } from './check-in-photo-dialog';
 
 const SECONDARY_COLUMN = 'max-md:hidden';
 const WRAP_COLUMN = 'min-w-56 whitespace-normal!';
-
-const PLACE_KIND_OPTIONS = checkInPlaceKind.options.map((value) => ({
-  value,
-  label: CHECK_IN_PLACE_KIND_LABEL[value],
-}));
 
 const FLAG_OPTIONS = [{ value: '1', label: 'Chỉ dòng có cờ hoặc km ước tính' }];
 
@@ -100,9 +94,9 @@ function columns(
       cell: ({ row }) => (
         <>
           {row.original.placeName}
-          <span className="block text-sm text-text-muted">
-            {CHECK_IN_PLACE_KIND_LABEL[row.original.placeKind]}
-          </span>
+          {row.original.placeKind === 'OTHER' ? (
+            <span className="block text-sm text-text-muted">{CHECK_IN_PLACE_KIND_LABEL.OTHER}</span>
+          ) : null}
         </>
       ),
     },
@@ -221,12 +215,6 @@ export function CheckInsTable({ data, input }: Props) {
         <DataTable.Filters>
           <DataTable.DateFilter param="tu-ngay" label="Từ ngày" />
           <DataTable.DateFilter param="den-ngay" label="Đến ngày" />
-          <DataTable.SelectFilter
-            param="loai-diem"
-            label="Lọc theo loại điểm"
-            allLabel="Tất cả loại điểm"
-            options={PLACE_KIND_OPTIONS}
-          />
           <DataTable.SelectFilter
             param="co-co"
             label="Lọc dòng có cờ"

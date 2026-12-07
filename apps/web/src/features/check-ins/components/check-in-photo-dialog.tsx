@@ -17,7 +17,8 @@ export function CheckInPhotoDialog({ row, onClose }: { row: CheckInRow; onClose:
     >
       <h2 className="text-lg font-bold text-brand">{title}</h2>
       <p className="text-text-muted">
-        {formatDateTime(row.capturedAt)}, {CHECK_IN_PLACE_KIND_LABEL[row.placeKind]} {row.placeName}
+        {formatDateTime(row.capturedAt)}, {row.placeName}
+        {row.placeKind === 'OTHER' ? ` (${CHECK_IN_PLACE_KIND_LABEL.OTHER})` : ''}
       </p>
       {row.photoUrl ? (
         // Ảnh tải thẳng từ kho ảnh bằng link có hạn, không qua bộ tối ưu ảnh của Next.

@@ -21,7 +21,7 @@ const TODOS: ReadonlyArray<{
 }> = [
   {
     key: 'approvals',
-    label: 'Tuyến, chỉ tiêu, đại lý mới chờ tôi duyệt',
+    label: 'Chỉ tiêu, điểm mới chờ tôi duyệt',
     href: '/kinh-doanh/can-duyet',
     department: 'kinh-doanh',
     permission: 'sales.approval.review',
@@ -37,16 +37,16 @@ const TODOS: ReadonlyArray<{
   },
   {
     key: 'dealer-proposals',
-    label: 'Đại lý mới đang chờ duyệt',
-    href: '/quan-tri/dai-ly/dai-ly-moi',
+    label: 'Điểm mới đang chờ duyệt',
+    href: '/quan-tri/diem-check-in/diem-moi',
     department: 'quan-tri',
     permission: 'sales.approval.override',
     count: getDealerProposalPendingCount,
   },
   {
     key: 'locations',
-    label: 'Toạ độ đại lý chờ duyệt',
-    href: '/quan-tri/dai-ly/duyet-toa-do',
+    label: 'Toạ độ điểm check-in chờ duyệt',
+    href: '/quan-tri/diem-check-in/duyet-toa-do',
     department: 'quan-tri',
     permission: 'admin.dealer-location.approve',
     count: getLocationProposalPendingCount,

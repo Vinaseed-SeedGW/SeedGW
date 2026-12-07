@@ -1,260 +1,193 @@
 import 'server-only';
+import { createHash } from 'node:crypto';
 import type { Prisma } from '@prisma/client';
-import { auditChanges, type AuditChanges } from '@seedgw/contracts/audit';
+import type { AuditChanges } from '@seedgw/contracts/audit';
 import {
-  classifyPhoneRaw,
   DUPLICATE_TABS,
   fillFromMerged,
   FILL_FIELD_LABEL,
   mergeBlockReason,
-  phoneIssueKind,
-  SHARED_PHONE_MIN,
-  type BadPhonesResult,
-  type ClearDealerPhonesInput,
+  NEARBY_DUPLICATE_M,
   type DismissDuplicateInput,
   type DuplicateKind,
   type DuplicateTab,
   type FillableDealer,
-  type FixDealerPhoneInput,
-  type ListBadPhonesInput,
   type ListDuplicatesInput,
   type ListDuplicatesResult,
   type MergeDealersInput,
-  type PhoneIssueKind,
 } from '@seedgw/contracts/dealer-cleanup';
 import { normalizeSearchText } from '@seedgw/contracts/text';
+import { distanceMeters } from '@seedgw/contracts/track-distance';
 import { db } from '@seedgw/db/client';
-import type { ScopedDb } from '@seedgw/db/scoped-client';
 import { DomainError } from './domain-error';
+
+// A11 (07/12/2026): điểm check-in không chia theo người, đơn vị; trang Điểm trùng chỉ mở cho quyền
+// admin.dealer.cleanup nên đọc bằng db, nơi gọi tự kiểm quyền.
 
 export type DealerAuditOutcome = { id: string; label: string; changes: AuditChanges };
 
-const labelOf = (dealer: { code: string | null; legacyCode: string | null; name: string }) =>
-  dealer.code ?? dealer.legacyCode ?? dealer.name;
+const METERS_PER_DEGREE = 111_320;
 
-// ---------- Số điện thoại sai dạng ----------
+type Group = { kind: DuplicateKind; value: string; ids: string[]; search: string };
 
-async function loadBadPhones(scoped: ScopedDb) {
-  const rows = await scoped.dealer.findMany({
-    where: { phone: null, phoneRaw: { not: null } },
-    orderBy: [{ name: 'asc' }, { id: 'asc' }],
-    select: {
-      id: true,
-      name: true,
-      code: true,
-      legacyCode: true,
-      address: true,
-      phoneRaw: true,
-      orgUnit: { select: { name: true } },
-      assignedUser: { select: { fullName: true } },
+function nameAddressKey(row: { name: string; address: string; provinceName: string | null }) {
+  const name = normalizeSearchText(row.name);
+  const address = normalizeSearchText(row.address);
+  if (name.length < 2 || address.length < 2) return null;
+  return `${name}|${address}|${row.provinceName ?? ''}`;
+}
+
+const hashKey = (key: string) => createHash('sha256').update(key).digest('hex').slice(0, 40);
+
+/** Nhóm cùng tên và địa chỉ (bỏ dấu, hoa thường) trong cùng tỉnh; khoảng 16 nghìn điểm nên gom trong bộ nhớ. */
+async function nameAddressGroups(skip: ReadonlySet<string>): Promise<Group[]> {
+  const rows = await db.dealer.findMany({
+    where: { status: 'ACTIVE' },
+    select: { id: true, name: true, address: true, provinceName: true },
+  });
+  const groups = new Map<string, { ids: string[]; search: string }>();
+  for (const row of rows) {
+    const key = nameAddressKey(row);
+    if (!key) continue;
+    const group = groups.get(key) ?? {
+      ids: [],
+      search: normalizeSearchText(`${row.name} ${row.address}`),
+    };
+    group.ids.push(row.id);
+    groups.set(key, group);
+  }
+  return [...groups.entries()]
+    .map(([key, group]) => ({ kind: 'NAME_ADDRESS' as const, value: hashKey(key), ...group }))
+    .filter((group) => group.ids.length > 1 && !skip.has(group.value));
+}
+
+/**
+ * Cụm điểm có toạ độ đã xác nhận cách nhau dưới 100 m. Chia ô lưới cỡ 100 m để chỉ so các điểm ở ô kề nhau;
+ * cụm nối tiếp (A gần B, B gần C) gộp chung một nhóm.
+ */
+async function nearbyGroups(skip: ReadonlySet<string>): Promise<Group[]> {
+  const rows = await db.dealer.findMany({
+    where: {
+      status: 'ACTIVE',
+      lat: { not: null },
+      lng: { not: null },
+      coordSource: { in: ['CHECK_IN', 'MANUAL'] },
     },
+    select: { id: true, name: true, address: true, lat: true, lng: true },
   });
-  return rows.map((row) => ({ ...row, kind: classifyPhoneRaw(row.phoneRaw ?? '') }));
-}
-
-/** Đại lý có số gốc không đúng dạng 10 số, trong phạm vi người xem; khoảng vài nghìn dòng nên lọc trong bộ nhớ. */
-export async function listBadPhones(
-  scoped: ScopedDb,
-  input: ListBadPhonesInput,
-): Promise<BadPhonesResult> {
-  const all = await loadBadPhones(scoped);
-  const counts = Object.fromEntries(phoneIssueKind.options.map((kind) => [kind, 0])) as Record<
-    PhoneIssueKind,
-    number
-  >;
-  for (const row of all) counts[row.kind] += 1;
-  const q = input.q ? normalizeSearchText(input.q) : '';
-  const filtered = all.filter(
-    (row) =>
-      (!input.kind || row.kind === input.kind) &&
-      (!q ||
-        normalizeSearchText(
-          `${row.name} ${row.code ?? ''} ${row.legacyCode ?? ''} ${row.phoneRaw ?? ''} ${row.assignedUser?.fullName ?? ''}`,
-        ).includes(q)),
+  const points = rows.flatMap((row) =>
+    row.lat !== null && row.lng !== null ? [{ ...row, lat: row.lat, lng: row.lng }] : [],
   );
-  const start = (input.page - 1) * input.pageSize;
-  return {
-    items: filtered.slice(start, start + input.pageSize).map((row) => ({
-      id: row.id,
-      name: row.name,
-      code: row.code ?? row.legacyCode,
-      address: row.address,
-      phoneRaw: row.phoneRaw ?? '',
-      kind: row.kind,
-      orgUnitName: row.orgUnit?.name ?? null,
-      assignedUserName: row.assignedUser?.fullName ?? null,
-    })),
-    total: filtered.length,
-    page: input.page,
-    pageSize: input.pageSize,
-    counts,
+  const cell = NEARBY_DUPLICATE_M / METERS_PER_DEGREE;
+  const grid = new Map<string, number[]>();
+  points.forEach((point, index) => {
+    const key = `${Math.floor(point.lat / cell)}:${Math.floor(point.lng / cell)}`;
+    grid.set(key, [...(grid.get(key) ?? []), index]);
+  });
+  const parent = points.map((_, index) => index);
+  const find = (index: number): number => {
+    let root = index;
+    while (parent[root] !== root) root = parent[root] ?? root;
+    return root;
   };
+  points.forEach((point, index) => {
+    const row = Math.floor(point.lat / cell);
+    const col = Math.floor(point.lng / cell);
+    // Một độ kinh độ ngắn hơn một độ vĩ độ nên xét thêm hai ô hai bên theo chiều ngang.
+    for (let dRow = -1; dRow <= 1; dRow += 1) {
+      for (let dCol = -2; dCol <= 2; dCol += 1) {
+        for (const other of grid.get(`${row + dRow}:${col + dCol}`) ?? []) {
+          if (other <= index) continue;
+          const target = points[other];
+          if (target && distanceMeters(point, target) <= NEARBY_DUPLICATE_M) {
+            parent[find(other)] = find(index);
+          }
+        }
+      }
+    }
+  });
+  const clusters = new Map<number, typeof points>();
+  points.forEach((point, index) => {
+    const root = find(index);
+    clusters.set(root, [...(clusters.get(root) ?? []), point]);
+  });
+  return [...clusters.values()]
+    .filter((members) => members.length > 1)
+    .map((members) => {
+      const ids = members.map((member) => member.id).sort();
+      return {
+        kind: 'NEARBY' as const,
+        value: ids[0] ?? '',
+        ids,
+        search: normalizeSearchText(members.map((m) => `${m.name} ${m.address}`).join(' ')),
+      };
+    })
+    .filter((group) => !skip.has(group.value));
 }
 
-export async function fixDealerPhone(
-  scoped: ScopedDb,
-  input: FixDealerPhoneInput,
-): Promise<DealerAuditOutcome> {
-  const dealer = await scoped.dealer.findUnique({
-    where: { id: input.id },
-    select: { id: true, name: true, code: true, legacyCode: true, phone: true, phoneRaw: true },
+async function dismissedValues(kind: DuplicateKind): Promise<Set<string>> {
+  const rows = await db.dealerDuplicateDismissal.findMany({
+    where: { kind },
+    select: { value: true },
   });
-  if (!dealer)
-    throw new DomainError('NOT_FOUND', 'Không tìm thấy đại lý hoặc ngoài phạm vi của bạn');
-  await scoped.dealer.update({
-    where: { id: input.id },
-    data: { phone: input.phone, phoneRaw: null },
-  });
-  return {
-    id: dealer.id,
-    label: labelOf(dealer),
-    changes: auditChanges({ phone: dealer.phone ?? dealer.phoneRaw }, { phone: input.phone }),
-  };
+  return new Set(rows.map((row) => row.value));
 }
-
-/** Bỏ số sai, để trống điện thoại chờ người phụ trách cập nhật số thật. */
-export async function clearDealerPhones(
-  scoped: ScopedDb,
-  input: ClearDealerPhonesInput,
-): Promise<DealerAuditOutcome[]> {
-  const targets =
-    'ids' in input
-      ? await scoped.dealer.findMany({
-          where: { id: { in: input.ids }, phone: null, phoneRaw: { not: null } },
-          select: { id: true, name: true, code: true, legacyCode: true, phoneRaw: true },
-        })
-      : (await loadBadPhones(scoped)).filter((row) => row.kind === 'JUNK');
-  if (targets.length === 0) return [];
-  await scoped.dealer.updateMany({
-    where: { id: { in: targets.map((row) => row.id) }, phone: null },
-    data: { phoneRaw: null },
-  });
-  return targets.map((row) => ({
-    id: row.id,
-    label: labelOf(row),
-    changes: auditChanges({ phone: row.phoneRaw }, { phone: null }),
-  }));
-}
-
-// ---------- Đại lý trùng ----------
 
 const MEMBER_SELECT = {
   id: true,
   code: true,
-  legacyCode: true,
   name: true,
-  level: true,
   address: true,
   provinceName: true,
-  phone: true,
-  taxCode: true,
-  ownerName: true,
   lat: true,
   lng: true,
-  assignedUser: { select: { fullName: true } },
-  orgUnit: { select: { name: true } },
+  coordSource: true,
   _count: { select: { checkIns: true } },
 } satisfies Prisma.DealerSelect;
 
-function kindOfTab(tab: DuplicateTab): DuplicateKind {
-  return tab === 'ma-so-thue' ? 'TAX' : 'PHONE';
-}
-
-async function groupValues(scoped: ScopedDb, kind: DuplicateKind) {
-  const dismissed = await db.dealerDuplicateDismissal.findMany({
-    where: { kind },
-    select: { value: true },
-  });
-  const skip = dismissed.map((row) => row.value);
-  const rows =
-    kind === 'PHONE'
-      ? await scoped.dealer.findMany({
-          where: { status: 'ACTIVE', phone: { not: null, notIn: skip } },
-          select: { phone: true, name: true },
-        })
-      : await scoped.dealer.findMany({
-          where: {
-            status: 'ACTIVE',
-            AND: [
-              { taxCode: { not: null } },
-              { taxCode: { not: '' } },
-              { taxCode: { notIn: skip } },
-            ],
-          },
-          select: { taxCode: true, name: true },
-        });
-  const groups = new Map<string, string[]>();
-  for (const row of rows) {
-    const value = 'phone' in row ? row.phone : row.taxCode;
-    if (!value) continue;
-    const names = groups.get(value) ?? [];
-    names.push(normalizeSearchText(row.name));
-    groups.set(value, names);
-  }
-  return [...groups.entries()]
-    .filter(([, names]) => names.length > 1)
-    .map(([value, names]) => ({ value, size: names.length, sameName: new Set(names).size === 1 }));
-}
-
-/** Nhóm cùng số điện thoại hoặc mã số thuế trong phạm vi. Nhóm trùng cả tên xếp lên đầu. */
-export async function listDuplicates(
-  scoped: ScopedDb,
-  input: ListDuplicatesInput,
-): Promise<ListDuplicatesResult> {
-  const [phones, taxes] = await Promise.all([
-    groupValues(scoped, 'PHONE'),
-    groupValues(scoped, 'TAX'),
+/** Nhóm điểm nghi trùng. Nhóm ít điểm lên trước vì thường là trùng thật. */
+export async function listDuplicates(input: ListDuplicatesInput): Promise<ListDuplicatesResult> {
+  const [nameSkip, nearSkip] = await Promise.all([
+    dismissedValues('NAME_ADDRESS'),
+    dismissedValues('NEARBY'),
   ]);
-  const byTab: Record<DuplicateTab, typeof phones> = {
-    'nghi-trung': phones.filter((group) => group.size < SHARED_PHONE_MIN),
-    'so-dung-chung': phones.filter((group) => group.size >= SHARED_PHONE_MIN),
-    'ma-so-thue': taxes,
+  const [byName, byDistance] = await Promise.all([
+    nameAddressGroups(nameSkip),
+    nearbyGroups(nearSkip),
+  ]);
+  const byTab: Record<DuplicateTab, Group[]> = {
+    'cung-ten-dia-chi': byName,
+    'gan-nhau': byDistance,
   };
-  const q = input.q?.replace(/\s/g, '');
+  const q = input.q ? normalizeSearchText(input.q) : '';
   const groups = byTab[input.tab]
-    .filter((group) => !q || group.value.includes(q))
-    .sort(
-      (a, b) =>
-        Number(b.sameName) - Number(a.sameName) ||
-        (input.tab === 'so-dung-chung' ? b.size - a.size : a.size - b.size) ||
-        a.value.localeCompare(b.value),
-    );
+    .filter((group) => !q || group.search.includes(q))
+    .sort((a, b) => a.ids.length - b.ids.length || a.search.localeCompare(b.search));
   const start = (input.page - 1) * input.pageSize;
   const page = groups.slice(start, start + input.pageSize);
-  const kind = kindOfTab(input.tab);
-  const values = page.map((group) => group.value);
-  const members = values.length
-    ? await scoped.dealer.findMany({
-        where: {
-          status: 'ACTIVE',
-          ...(kind === 'PHONE' ? { phone: { in: values } } : { taxCode: { in: values } }),
-        },
-        orderBy: [{ code: 'asc' }, { name: 'asc' }],
+  const ids = page.flatMap((group) => group.ids);
+  const members = ids.length
+    ? await db.dealer.findMany({
+        where: { id: { in: ids } },
+        orderBy: [{ name: 'asc' }, { id: 'asc' }],
         select: MEMBER_SELECT,
       })
     : [];
   return {
     items: page.map((group) => ({
-      kind,
+      kind: group.kind,
       value: group.value,
-      sameName: group.sameName,
       members: members
-        .filter((member) => (kind === 'PHONE' ? member.phone : member.taxCode) === group.value)
+        .filter((member) => group.ids.includes(member.id))
         .map((member) => ({
           id: member.id,
-          code: member.code,
-          legacyCode: member.legacyCode,
+          hasFastCode: Boolean(member.code),
           name: member.name,
-          level: member.level,
           address: member.address,
           provinceName: member.provinceName,
-          phone: member.phone,
-          taxCode: member.taxCode,
-          ownerName: member.ownerName,
-          assignedUserName: member.assignedUser?.fullName ?? null,
-          orgUnitName: member.orgUnit?.name ?? null,
           checkInCount: member._count.checkIns,
           hasLocation: member.lat !== null && member.lng !== null,
+          coordSource: member.coordSource,
         })),
     })),
     total: groups.length,
@@ -270,7 +203,6 @@ export async function listDuplicates(
 const MERGE_SELECT = {
   id: true,
   code: true,
-  legacyCode: true,
   name: true,
   phone: true,
   ownerName: true,
@@ -279,36 +211,37 @@ const MERGE_SELECT = {
   provinceName: true,
   lat: true,
   lng: true,
+  coordSource: true,
   lastVisitedAt: true,
 } satisfies Prisma.DealerSelect;
 
 /**
- * Gộp đại lý trùng (A7b): check-in, điểm trong tuyến, đề xuất toạ độ và đại lý con chuyển sang bản giữ lại;
- * ô trống của bản giữ lại lấy từ bản gộp; bản gộp chuyển Ngừng hoạt động, ghi đã gộp vào đâu, không xoá.
- * Mọi đại lý phải nằm trong phạm vi của người gộp.
+ * Gộp điểm trùng (A7b): check-in, điểm trong tuyến, đề xuất toạ độ và điểm con chuyển sang bản giữ lại; ô trống
+ * của bản giữ lại lấy từ bản gộp; bản gộp chuyển Ngừng hoạt động, ghi đã gộp vào đâu, không xoá.
  */
 export async function mergeDealers(
-  scoped: ScopedDb,
   actorId: string,
   input: MergeDealersInput,
 ): Promise<DealerAuditOutcome[]> {
   const ids = [input.keptId, ...new Set(input.mergedIds)];
-  const found = await scoped.dealer.findMany({
+  const found = await db.dealer.findMany({
     where: { id: { in: ids }, status: 'ACTIVE' },
     select: MERGE_SELECT,
   });
   const kept = found.find((dealer) => dealer.id === input.keptId);
   const merged = found.filter((dealer) => dealer.id !== input.keptId);
   if (!kept || merged.length !== ids.length - 1) {
-    throw new DomainError(
-      'NOT_FOUND',
-      'Có đại lý đã gộp, ngừng hoạt động hoặc ngoài phạm vi của bạn, tải lại trang',
-    );
+    throw new DomainError('NOT_FOUND', 'Có điểm đã gộp hoặc ngừng hoạt động, tải lại trang');
   }
-  const blocked = mergeBlockReason(kept, merged);
+  const asCandidate = (dealer: { code: string | null }) => ({ hasFastCode: Boolean(dealer.code) });
+  const blocked = mergeBlockReason(asCandidate(kept), merged.map(asCandidate));
   if (blocked) throw new DomainError('CONFLICT', blocked);
 
   const fill = fillFromMerged(kept as FillableDealer, merged as FillableDealer[]);
+  const coordFrom =
+    fill.lat !== undefined
+      ? merged.find((dealer) => dealer.lat === fill.lat && dealer.lng === fill.lng)
+      : undefined;
   const filledLabels = [
     ...new Set((Object.keys(fill) as (keyof FillableDealer)[]).map((key) => FILL_FIELD_LABEL[key])),
   ];
@@ -330,7 +263,7 @@ export async function mergeDealers(
         where: { dealerId: dealer.id },
         data: { dealerId: kept.id },
       });
-      // Mỗi đại lý chỉ có một đề xuất toạ độ đang chờ: bản giữ lại đã có thì bỏ đề xuất chờ của bản gộp.
+      // Mỗi điểm chỉ có một đề xuất toạ độ đang chờ: bản giữ lại đã có thì bỏ đề xuất chờ của bản gộp.
       if (keptPending > 0) {
         await tx.dealerLocationProposal.deleteMany({
           where: { dealerId: dealer.id, status: 'PENDING' },
@@ -362,15 +295,15 @@ export async function mergeDealers(
       });
       outcomes.push({
         id: dealer.id,
-        label: labelOf(dealer),
-        changes: auditChanges(
-          { status: 'Đang hoạt động', mergedInto: null, movedData: null },
-          {
-            status: 'Ngừng hoạt động',
-            mergedInto: `${labelOf(kept)} ${kept.name}`,
-            movedData: `${checkIns.count} check-in, ${stops.count} điểm tuyến, ${proposals.count} đề xuất toạ độ, ${children.count} đại lý con`,
+        label: dealer.name,
+        changes: {
+          status: { before: 'Đang hoạt động', after: 'Ngừng hoạt động' },
+          mergedInto: { before: null, after: kept.name },
+          movedData: {
+            before: null,
+            after: `${checkIns.count} check-in, ${proposals.count} đề xuất toạ độ`,
           },
-        ),
+        },
       });
     }
 
@@ -378,68 +311,35 @@ export async function mergeDealers(
       where: { id: kept.id },
       data: {
         ...fill,
-        ...(fill.lat !== undefined ? { locatedAt: new Date() } : {}),
+        ...(fill.lat !== undefined
+          ? { locatedAt: new Date(), coordSource: coordFrom?.coordSource ?? 'MANUAL' }
+          : {}),
         ...(lastVisits.length ? { lastVisitedAt: new Date(Math.max(...lastVisits)) } : {}),
       },
     });
-    const keptChanges: Record<
-      string,
-      { before: string | number | null; after: string | number | null }
-    > = {};
-    for (const [key, value] of Object.entries(fill)) {
-      if (key === 'lng') continue;
-      const label = key === 'lat' ? 'location' : key;
-      keptChanges[label] = {
-        before: null,
-        after: key === 'lat' ? `${fill.lat}, ${fill.lng}` : (value as string),
-      };
-    }
     outcomes.push({
       id: kept.id,
-      label: labelOf(kept),
+      label: kept.name,
       changes: {
-        ...keptChanges,
-        'Gộp từ': { before: null, after: merged.map((dealer) => labelOf(dealer)).join(', ') },
+        ...(fill.provinceName ? { province: { before: null, after: fill.provinceName } } : {}),
+        ...(fill.lat !== undefined
+          ? { location: { before: null, after: `${fill.lat}, ${fill.lng}` } }
+          : {}),
+        'Gộp từ': { before: null, after: merged.map((dealer) => dealer.name).join(', ') },
       },
     });
     return outcomes;
   });
 }
 
-/** Nhóm đã xem và không phải trùng (số dùng chung, hai cửa hàng khác nhau cùng chủ ...). */
+/** Nhóm đã xem và không phải trùng (hai cửa hàng khác nhau cùng tên, hai điểm sát nhau ...). */
 export async function dismissDuplicate(
-  scoped: ScopedDb,
   actorId: string,
   input: DismissDuplicateInput,
 ): Promise<void> {
-  const count = await scoped.dealer.count({
-    where: {
-      status: 'ACTIVE',
-      ...(input.kind === 'PHONE' ? { phone: input.value } : { taxCode: input.value }),
-    },
-  });
-  if (count < 2) throw new DomainError('NOT_FOUND', 'Nhóm này không còn trong phạm vi của bạn');
   await db.dealerDuplicateDismissal.upsert({
     where: { kind_value: { kind: input.kind, value: input.value } },
     update: {},
     create: { kind: input.kind, value: input.value, dismissedById: actorId },
   });
-}
-
-/** Số giả dùng chung (0123456789 ...): bỏ số khỏi mọi đại lý trong phạm vi đang dùng số đó. */
-export async function clearSharedPhone(
-  scoped: ScopedDb,
-  phone: string,
-): Promise<DealerAuditOutcome[]> {
-  const dealers = await scoped.dealer.findMany({
-    where: { phone },
-    select: { id: true, name: true, code: true, legacyCode: true },
-  });
-  if (dealers.length === 0) return [];
-  await scoped.dealer.updateMany({ where: { phone }, data: { phone: null } });
-  return dealers.map((dealer) => ({
-    id: dealer.id,
-    label: labelOf(dealer),
-    changes: auditChanges({ phone }, { phone: null }),
-  }));
 }
