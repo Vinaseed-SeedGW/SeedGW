@@ -21,6 +21,7 @@ Tài liệu này là **nguồn duy nhất** về cấu trúc trang, điều hư�
 | Menu sâu mấy cấp? | **Tối đa 2 cấp** trong bộ phận: nhóm (chỉ là nhãn, không bấm được) → trang. Chi tiết của một đối tượng dùng **tab**, không thêm cấp menu. |
 | Dashboard đặt ở đâu? | `/tong-quan` cho người được cấp quyền; Dashboard trong Kinh doanh; thống kê yêu cầu hỗ trợ trong Quản trị › Hỗ trợ. Mỗi người chỉ thấy số trong phạm vi của mình. |
 | "Số lượng hàng bán" tính thế nào? | Chỉ có *Thực bán* (hoá đơn trên FAST, trừ hàng trả lại). Đợt này không có Đặt hàng. |
+| Đại lý, Khách hàng (A11, 07/12/2026)? | **Gộp thành Điểm check-in**, không chia theo người hay đơn vị phụ trách, chỉ hiện tên, địa chỉ, toạ độ. Danh sách đầy đủ chỉ ở Quản trị; nhân viên chỉ thấy điểm gần mình trên app. Bỏ Tuyến viếng thăm. Kế hoạch ở `docs/KE_HOACH_DIEM_CHECK_IN.md` |
 | Có chỉ tiêu kế hoạch không? | **Có**: giao theo kỳ × đơn vị hoặc nhân viên × nhóm sản phẩm; dashboard hiện % hoàn thành. |
 
 ### Việc chính theo tần suất và trang dùng nhiều nhất
@@ -54,12 +55,8 @@ Trang có dấu `*` là bổ sung so với plan trước.
     - Cần duyệt* `/kinh-doanh/can-duyet` (tab: Chờ tôi duyệt · Đã xử lý · Tất cả trong phạm vi; chi tiết: `/kinh-doanh/can-duyet/[ma]`)
   - Đối tác
     - Chỉ tiêu* `/kinh-doanh/chi-tieu`
-    - Đại lý `/kinh-doanh/dai-ly` (nút Đại lý đề xuất mở `/kinh-doanh/dai-ly/de-xuat`)
-      - Hồ sơ đại lý `/kinh-doanh/dai-ly/[id]` (tab: Thông tin · Công nợ · Viếng thăm · Phản hồi)
-    - Khách hàng `/kinh-doanh/khach-hang`
-      - Hồ sơ khách hàng `/kinh-doanh/khach-hang/[id]`
+    - (A11, 07/12/2026: bỏ Đại lý, Khách hàng, Tuyến viếng thăm khỏi Kinh doanh. Điểm check-in chỉ xem ở Quản trị)
   - Thị trường
-    - Tuyến viếng thăm `/kinh-doanh/tuyen-vieng-tham` (tab: Tuyến của tôi, Trong phạm vi; đăng ký, sửa: `/kinh-doanh/tuyen-vieng-tham/dang-ky?ky=&nhan-vien=`; chi tiết: `/kinh-doanh/tuyen-vieng-tham/[id]`)
     - Check-in `/kinh-doanh/check-in` (báo cáo ghé thăm, chỉ xem; tab Danh sách: ảnh, km theo đường đi và theo GPS, xuất Excel theo mẫu cự ly di chuyển, cờ nghi vấn; tab Bản đồ `?tab=ban-do&nhan-vien=&ngay=`: hành trình một nhân viên một ngày)
   - Đối soát
     - Báo cáo `/kinh-doanh/bao-cao`
@@ -74,12 +71,11 @@ Trang có dấu `*` là bổ sung so với plan trước.
     - Cơ cấu tổ chức `/quan-tri/co-cau-to-chuc`
     - Đồng ý dữ liệu `/quan-tri/dong-y` (25/11/2026: tình trạng đồng ý chia sẻ vị trí của từng tài khoản trong phạm vi, lọc `?trang-thai=da-dong-y|da-rut|chua-tra-loi ?q=`, xuất Excel, mở giấy xác nhận)
   - Danh mục
-    - Đại lý: **một mục trên menu, các phần là tab** dưới tiêu đề Đại lý (30/11/2026, thay 5 mục riêng). Mỗi tab giữ đường dẫn và quyền riêng, chỉ hiện tab người dùng mở được; số việc chờ hiện trên tab và cộng vào mục Đại lý trên menu. Bộ lọc trong từng tab là nút bo tròn, khác kiểu với tab.
-      - Danh sách `/quan-tri/dai-ly`, hồ sơ: `/quan-tri/dai-ly/[id]`, nhập từ hệ thống cũ: `/quan-tri/dai-ly/nhap-excel`, đồng bộ: `/quan-tri/dai-ly/dong-bo-fast` (nút Đồng bộ FAST, lịch sử, dòng lỗi, gửi lại)
-      - Đại lý mới `/quan-tri/dai-ly/dai-ly-moi` (M10, 20/11/2026; lọc: Chờ duyệt, Đã xử lý; đề xuất từ app kèm ảnh, vị trí lúc chụp, đại lý có thể trùng theo số điện thoại, mã số thuế, trong 100 m; Duyệt tạo đại lý, Trùng gắn lượt check-in vào đại lý có sẵn, Từ chối kèm lý do; số chờ duyệt trên tab)
-      - Duyệt toạ độ `/quan-tri/dai-ly/duyet-toa-do` (lọc: Chờ duyệt, Đã xử lý; đề xuất toạ độ từ lần check-in đầu tại đại lý chưa có toạ độ, kèm ảnh, địa chỉ lúc chụp, cùng phố hay khác phố)
-      - Đại lý trùng `/quan-tri/dai-ly/trung` (lọc: Nghi trùng số điện thoại, Số dùng chung, Trùng mã số thuế; A7b)
-      - Số điện thoại sai `/quan-tri/dai-ly/so-dien-thoai` (lọc theo nhóm: số rác, thiếu số, dư số, khác; A7b)
+    - Điểm check-in: **một mục trên menu, các phần là tab** (A11, 07/12/2026, thay mục Đại lý). Mỗi tab giữ đường dẫn và quyền riêng, chỉ hiện tab người dùng mở được; số việc chờ hiện trên tab và cộng vào mục trên menu. Mỗi điểm chỉ hiện tên, địa chỉ, toạ độ và nguồn toạ độ (check-in, ước lượng từ địa chỉ, nhập tay).
+      - Danh sách `/quan-tri/diem-check-in`, chi tiết: `/quan-tri/diem-check-in/[id]`, thêm: `/quan-tri/diem-check-in/tao-moi`, nhập Excel (tên, địa chỉ, toạ độ): `/quan-tri/diem-check-in/nhap-excel`
+      - Điểm mới `/quan-tri/diem-check-in/diem-moi` (đề xuất từ app kèm ảnh, vị trí lúc chụp, tên và địa chỉ; điểm có thể trùng theo tên, địa chỉ, trong 100 m; Duyệt tạo điểm, Trùng gắn lượt check-in vào điểm có sẵn, Từ chối kèm lý do)
+      - Duyệt toạ độ `/quan-tri/diem-check-in/duyet-toa-do` (đề xuất toạ độ thật từ lần check-in đầu tại điểm chưa có toạ độ hoặc mới có toạ độ ước lượng)
+      - Điểm trùng `/quan-tri/diem-check-in/trung` (theo tên, địa chỉ, khoảng cách 100 m)
   - Quy định
     - Lịch vụ* `/quan-tri/lich-vu` (Đông Xuân, Hè Thu, Vụ Mùa… dùng làm kỳ báo cáo)
     - Vùng và tỉnh `/quan-tri/vung-tinh` (K7, 23/11/2026; 34 tỉnh, vùng canh tác của từng tỉnh, số đại lý, đơn vị phụ trách; tỉnh phụ trách của đơn vị sửa ở Cơ cấu tổ chức)
@@ -96,8 +92,7 @@ Trang có dấu `*` là bổ sung so với plan trước.
 ### Site Map app điện thoại
 
 - Đăng nhập / Đăng ký thiết bị
-- Tab **Hôm nay**: nút Check-in (mở máy ảnh trong app) · Đại lý gần tôi · trạng thái ghi hành trình kèm nút Kết thúc ngày · điểm cần thăm (tuyến đã duyệt, chưa có tuyến thì đại lý gần nhất chưa ghé) · chỉ tiêu tháng của tôi (K3a) · số check-in chờ gửi
-- Tab **Tuyến**: tuyến đã duyệt hôm nay, nút Chỉ đường mở Google Maps (S8) · đăng ký tuyến tuần hoặc ngày, gửi duyệt (S8) · đại lý tôi phụ trách, gần tôi → Check-in · Thêm đại lý (M10)
+- Tab **Hôm nay**: nút Check-in (mở máy ảnh trong app; chọn điểm gần, tìm theo tên từ 3 ký tự hoặc đề xuất Điểm mới) · Điểm gần tôi · trạng thái ghi hành trình kèm nút Kết thúc ngày · điểm gần nhất chưa ghé hôm nay · số check-in chờ gửi (A11 bỏ tab Tuyến và phần tuyến hôm nay)
 - Tab **Lịch sử**: toàn bộ check-in của tôi (18 tháng, ảnh 45 ngày) theo tháng và ngày, ảnh, ghi chú, km từng chặng, tổng km trong ngày, xuất Excel. Có mạng lấy từ máy chủ, mất mạng lấy trên máy, lượt chưa gửi gắn nhãn Chờ gửi
 - Tab **Tôi**: hồ sơ, thiết bị, Hỗ trợ, quyền vị trí, rút lại đồng ý chia sẻ vị trí, đăng xuất, thông tin kỹ thuật, chân trang. Quản lý và Lãnh đạo đơn vị có thêm mục Cần duyệt (A10b)
 
@@ -271,12 +266,13 @@ Quy tắc tính:
 | Năm vai trò (quyết định 31) | **Quản trị hệ thống**, **Quản trị đơn vị**, **Lãnh đạo đơn vị**, **Quản lý**, **Nhân viên kinh doanh** | Chức danh là thông tin hồ sơ, không phải vai trò. Lãnh đạo đơn vị là Trưởng đơn vị; Quản lý thấy cấp dưới trực tiếp (phạm vi "Nhóm của tôi") |
 | Miền/Vùng/Khu vực trong cơ cấu | **Đơn vị** | Không gọi là "bộ phận" |
 | Vùng canh tác (Đồng bằng sông Hồng, Tây Nguyên...) | **Vùng** | Chỉ dùng cho nhóm tỉnh theo vùng canh tác (K7), ở trang Vùng và tỉnh, Lịch vụ và bộ lọc Vùng |
-| Bên mua và nhận hoá đơn, có mã FAST | **Đại lý** | Có trường Loại: Cấp 1, Cấp 2, Tổ chức |
+| Nơi nhân viên đến làm việc và check-in (A11, 07/12/2026 gộp Đại lý và Khách hàng) | **Điểm check-in** | Không gọi là đại lý hay khách hàng trên giao diện; chỉ có tên, địa chỉ, toạ độ |
+| Bên mua và nhận hoá đơn, có mã FAST | **Đại lý** | Có trường Loại: Cấp 1, Cấp 2, Tổ chức. Từ A11 không hiện trên giao diện, chỉ dùng lại khi nối FAST |
 | Mã KH trên FAST | **Mã đại lý** | Một mã duy nhất |
 | Mã ở hệ thống cũ | **Mã cũ** | Chỉ để tra cứu |
-| Nông dân, HTX, hộ không có mã FAST | **Khách hàng** | Không dùng từ này cho đại lý |
+| Nông dân, HTX, hộ không có mã FAST | **Khách hàng** | Không dùng từ này cho đại lý. Từ A11 đã gộp vào Điểm check-in |
 | Giao dịch bán | **Đơn hàng** | Không viết tắt là "đơn" trong nhãn |
-| Ghi nhận có mặt tại một điểm | **Check-in** | Điểm là Đại lý, Khách hàng hoặc Điểm khác |
+| Ghi nhận có mặt tại một điểm | **Check-in** | Điểm là Điểm check-in hoặc Điểm khác (A11) |
 | Nơi check-in không phải đại lý hay khách hàng | **Điểm khác** | Nhân viên tự đặt tên điểm |
 | Việc đã làm hoặc lý do tại điểm | **Ghi chú** | Bắt buộc nếu không check-in tại đại lý |
 | Quãng đường từ điểm check-in trước theo đường thật | **Khoảng cách (km)** | Theo mẫu Excel cự ly di chuyển |
@@ -289,7 +285,7 @@ Quy tắc tính:
 | Hoá đơn FAST trừ hàng trả lại | **Thực bán** | |
 | Khối lượng | **Sản lượng** | Đơn vị kg/tấn |
 | Mùa vụ làm kỳ báo cáo | **Vụ** | |
-| Đại lý có ít nhất một check-in trong kỳ | **Đã ghé thăm** | Tỉ lệ trên tổng đại lý gọi là **Độ phủ** |
+| Điểm check-in có ít nhất một check-in trong kỳ | **Điểm được ghé** | A11: độ phủ là số điểm khác nhau đã ghé, không tính tỉ lệ trên điểm phụ trách |
 
 ## 7. Component Reuse Map
 

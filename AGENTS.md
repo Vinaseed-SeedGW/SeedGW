@@ -85,7 +85,7 @@ Prettier và ESLint là chuẩn cuối cùng. Không định dạng tay trái v�
 | Tham số URL | Theo IA §9 | `?q= ?trang= ?sap-xep= ?tab=` |
 
 - **Ngôn ngữ**: định danh trong code viết tiếng Anh. Chữ hiện cho người dùng, thông báo lỗi và URL viết tiếng Việt. Tên gọi trên giao diện theo đúng bảng IA §6.
-- **Từ vựng code**: Đại lý `Dealer`, Khách hàng `Customer`, Đơn hàng `Order`, Phiếu `Ticket`, Hội thoại `Conversation`, Đơn từ `AttendanceRequest`, Chỉ tiêu `SalesTarget`, Đơn vị `OrgUnit`, Bộ phận `Department`, Vụ `Season`, Sản lượng `quantityKg`.
+- **Từ vựng code**: Điểm check-in `Dealer` (bảng `dealers`; từ A11 gộp cả Đại lý và Khách hàng cũ, model chưa đổi tên), Khách hàng cũ `Customer` (chỉ còn trong CSDL), Đơn hàng `Order`, Phiếu `Ticket`, Hội thoại `Conversation`, Đơn từ `AttendanceRequest`, Chỉ tiêu `SalesTarget`, Đơn vị `OrgUnit`, Bộ phận `Department`, Vụ `Season`, Sản lượng `quantityKg`.
 - **TypeScript**: `strict`, `noUncheckedIndexedAccess`. Không dùng `any`, không dùng `@ts-ignore`. Dùng `satisfies` cho dữ liệu mẫu.
 - **Import**: không tạo barrel file `index.ts`. Import đúng file, ví dụ `@seedgw/contracts/orders`. Trong `apps/web` dùng alias `@/`.
 - **Export**: dùng named export, trừ các file Next.js bắt buộc default.

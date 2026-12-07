@@ -51,12 +51,19 @@ Người dùng yêu cầu 07/12/2026 để giảm nguy cơ lộ dữ liệu. Cá
 - Đổi "Đại lý gần tôi" thành "Điểm gần tôi". Bỏ màn Khách hàng, Tuyến hôm nay, nhắc check-in theo tuyến.
 - Máy chủ lọc điểm gần theo toạ độ gửi lên và giới hạn số lần hỏi để không dò được cả danh sách.
 
-### P4. Lấy toạ độ cho toàn bộ điểm
+### P4. Lấy toạ độ cho toàn bộ điểm (code xong 07/12/2026, 9fcf34d)
 
 - Cách làm theo kết quả P0: (1) tìm bằng tỉnh, huyện, xã cũ, nhận khi Vietmap trả đúng xã; (2) nếu địa chỉ ghi tay có đường, số nhà thì tìm thêm bằng địa chỉ, kết quả cùng xã thì lấy toạ độ này vì gần hơn; (3) không khớp thì để trống, app dùng ô tìm theo tên.
 - Job trong worker, gọi chậm theo giới hạn Vietmap, thử lại, ghi log, chạy lại không gọi trùng điểm đã có toạ độ.
 - Toạ độ từ địa chỉ ghi nguồn `GEOCODED`. Lần check-in đầu tại điểm đó vẫn tạo đề xuất toạ độ thật như hiện nay.
 - Với toạ độ `GEOCODED`, không gắn cờ Xa điểm (toạ độ ước lượng có thể lệch vài km); danh sách điểm gần trên app dùng bán kính rộng hơn cho các điểm này, đặt ở Tham số.
+
+Kết quả làm:
+
+- Job `geocode-points` trong worker (`apps/worker/src/geocode-points.ts`), chạy 15 phút một lần, mỗi lần tối đa 12 phút, mỗi lượt gọi cách nhau 120 ms. Không có `VIETMAP_API_KEY` thì không chạy. Sai khoá (HTTP 401, 403) hoặc Vietmap lỗi 3 lần liền thì dừng lần chạy, ghi lỗi vào lịch sử job; điểm đang dở chưa đánh dấu nên lần sau thử lại.
+- Mỗi điểm chỉ thử một lần (`geocode_attempted_at`), chỉ ghi khi điểm vẫn chưa có toạ độ. Khớp xã theo tên; huyện cũ khác tên (đã đổi tên, sáp nhập, ghi sai) thì nhận khi cùng tỉnh.
+- Thử trên bản sao dữ liệu 07/12: **51/60 điểm** có toạ độ (85%). 9 điểm còn lại chủ yếu là địa chỉ chỉ tới huyện, cột xã cũ chỉ có tỉnh, hoặc địa chỉ không có tên xã. Mỗi giây được khoảng 1,5 điểm, khoảng 15.700 điểm chạy hết trong khoảng 4 giờ, tối đa khoảng 60.000 lượt gọi Vietmap.
+- Job hệ thống không ghi Nhật ký thao tác theo từng điểm; số điểm đã thử, đã có toạ độ ghi ở lịch sử job trong worker.
 
 ### P5. Tài liệu
 
