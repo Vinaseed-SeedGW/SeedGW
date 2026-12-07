@@ -25,14 +25,26 @@ export function HubLayout({ userName, searchPages, backHref, children }: HubLayo
     <div className="flex min-h-dvh flex-col">
       <SkipLink />
       <ImpersonationBanner />
-      <header className="tech-header sticky top-0 z-30 flex h-16 flex-none items-center justify-between gap-4 border-b border-border px-4 sm:px-6">
+      <header className="tech-header sticky top-0 z-30 flex h-16 flex-none items-center justify-between gap-2 border-b border-border px-4 sm:gap-4 sm:px-6">
         <div className="flex flex-none items-center gap-2">
           {backHref ? <BackArrowLink href={backHref} label="Về Hub" className="-ml-2" /> : null}
           <Link href="/hub" aria-label="Về Hub" className="flex-none">
-            <Logo variant="color" size="m" />
+            {/* Có mũi tên quay lại thì dưới 640 px dùng logo cỡ s để thanh đầu trang không tràn ở 375 px. */}
+            {backHref ? (
+              <>
+                <span className="sm:hidden">
+                  <Logo variant="color" size="s" />
+                </span>
+                <span className="hidden sm:inline">
+                  <Logo variant="color" size="m" />
+                </span>
+              </>
+            ) : (
+              <Logo variant="color" size="m" />
+            )}
           </Link>
         </div>
-        <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-4">
           <GlobalSearch pages={searchPages} />
           <SystemFeaturesButton />
           <NotificationBell />
