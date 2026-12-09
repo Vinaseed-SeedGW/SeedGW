@@ -5,7 +5,8 @@ import { usePathname } from 'next/navigation';
 import { activeNavHref } from '@seedgw/contracts/access';
 
 type DepartmentBreadcrumbProps = {
-  departmentName: string;
+  /** null: A12 bỏ Hub, chỉ hiện tên trang. */
+  departmentName: string | null;
   pages: ReadonlyArray<{ href: string; label: string }>;
 };
 
@@ -16,6 +17,8 @@ export function DepartmentBreadcrumb({ departmentName, pages }: DepartmentBreadc
     pages.map((item) => item.href),
   );
   const page = pages.find((item) => item.href === active);
+
+  if (departmentName === null) return <>{page?.label ?? null}</>;
 
   return (
     <>

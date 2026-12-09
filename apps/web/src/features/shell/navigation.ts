@@ -20,6 +20,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type { DepartmentSlug } from '@seedgw/contracts/departments';
+import { FEATURES } from '@seedgw/contracts/features';
 
 export type NavTab = { label: string; href: string };
 /** `tabs`: trang con hiện thành tab trong trang của mục, không hiện riêng trên menu. */
@@ -98,6 +99,41 @@ export const DEPARTMENT_NAV: Record<DepartmentSlug, NavGroup[]> = {
     },
   ],
 };
+
+/**
+ * A12 (09/12/2026): bỏ Hub nên hai bộ phận dùng chung một menu; mục ẩn hoặc không có quyền tự lọc khi dựng menu.
+ * Bật lại cờ `hub` thì mỗi bộ phận quay về menu riêng.
+ */
+const APP_NAV: NavGroup[] = [
+  { items: [{ label: 'Check-in', href: '/kinh-doanh/check-in', icon: MapPin }] },
+  {
+    label: 'Quản trị',
+    items: [
+      { label: 'Tài khoản', href: '/quan-tri/tai-khoan', icon: UserCog },
+      {
+        label: 'Điểm check-in',
+        href: '/quan-tri/diem-check-in',
+        icon: MapPinned,
+        tabs: DEALER_ADMIN_TABS,
+      },
+      { label: 'Cơ cấu tổ chức', href: '/quan-tri/co-cau-to-chuc', icon: Network },
+      { label: 'Tham số', href: '/quan-tri/tham-so', icon: SlidersHorizontal },
+      { label: 'Đồng ý dữ liệu', href: '/quan-tri/dong-y', icon: FileCheck },
+    ],
+  },
+  {
+    label: 'Hệ thống',
+    items: [
+      { label: 'Hỗ trợ', href: '/quan-tri/ho-tro', icon: LifeBuoy },
+      { label: 'Nhật ký', href: '/quan-tri/nhat-ky', icon: ScrollText },
+      { label: 'Lỗi hệ thống', href: '/quan-tri/loi-he-thong', icon: Bug },
+    ],
+  },
+];
+
+export function sidebarNav(slug: DepartmentSlug): NavGroup[] {
+  return FEATURES.hub ? DEPARTMENT_NAV[slug] : APP_NAV;
+}
 
 /** Mọi trang của một mục menu: trang chính và các tab. */
 export function navItemPages(item: NavItem): NavTab[] {

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import {
   ACTIVE_APPROVAL_KINDS,
@@ -8,6 +9,7 @@ import {
   type ListApprovalsInput,
 } from '@seedgw/contracts/approvals';
 import { DataTableSkeleton } from '@seedgw/ui/data-table-skeleton';
+import { FEATURES } from '@seedgw/contracts/features';
 import { ApprovalsTable } from '@/features/approvals/components/approvals-table';
 import { DealerProposalsApproverTable } from '@/features/dealers/components/dealer-proposals-table';
 import { can, requirePermission } from '@/server/auth/can';
@@ -35,6 +37,7 @@ const TABS: { value: ApprovalTab | typeof PROPOSAL_TAB; label: string; reviewerO
 ];
 
 export default async function ApprovalsPage({ searchParams }: PageProps) {
+  if (!FEATURES.approvals) notFound();
   const user = await requirePermission('sales.approval.read');
   const canReview = can(user, 'sales.approval.review');
   // A11: Tuyến đã bỏ, Chỉ tiêu đang tạm dừng; khi không còn loại phiếu nào chỉ còn tab Điểm mới.

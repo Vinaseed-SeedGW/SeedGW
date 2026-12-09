@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { Suspense, type ReactNode } from 'react';
 import {
   CHECK_IN_FLAG_LABEL,
@@ -43,6 +44,8 @@ import { AppFooter } from '@seedgw/ui/app-footer';
 import { Delta } from '@seedgw/ui/delta';
 import { Logo } from '@seedgw/ui/logo';
 import { MAIN_CONTENT_ID, SkipLink } from '@seedgw/ui/skip-link';
+import { FEATURES } from '@seedgw/contracts/features';
+import { SUMMARY_PATH } from '@seedgw/contracts/landing';
 import { LogoutButton } from '@/features/auth/components/logout-button';
 import { DashboardFilters } from '@/features/dashboard/components/dashboard-filters';
 import { RankingSort } from '@/features/dashboard/components/ranking-sort';
@@ -65,6 +68,8 @@ export const metadata: Metadata = { title: 'Dashboard' };
 type PageProps = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 export default async function DashboardPage({ searchParams }: PageProps) {
+  // A12: Dashboard, Báo cáo gộp vào tab Tổng hợp của Check-in.
+  if (!FEATURES.hub) redirect(SUMMARY_PATH);
   const user = await requirePermission('sales.dashboard.read');
   const [seasons, provinces, raw] = await Promise.all([
     getSeasons(),

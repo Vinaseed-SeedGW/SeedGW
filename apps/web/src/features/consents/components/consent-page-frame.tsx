@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { AppFooter } from '@seedgw/ui/app-footer';
 import { Logo } from '@seedgw/ui/logo';
 import { MAIN_CONTENT_ID, SkipLink } from '@seedgw/ui/skip-link';
+import { DEFAULT_LANDING_PATH } from '@seedgw/contracts/landing';
 import { LogoutButton } from '@/features/auth/components/logout-button';
 import { BackArrowLink } from '@/features/shell/components/back-arrow';
 
@@ -16,8 +17,8 @@ export function ConsentPageFrame({ children }: { children: ReactNode }) {
       <SkipLink />
       <header className="flex h-16 flex-none items-center justify-between gap-4 border-b border-border px-4 sm:px-6">
         <div className="flex flex-none items-center gap-2">
-          <BackArrowLink href="/hub" label="Về Hub" className="-ml-2" />
-          <Link href="/hub" aria-label="Về Hub" className="flex-none">
+          <BackArrowLink href={DEFAULT_LANDING_PATH} label="Về trang chính" className="-ml-2" />
+          <Link href={DEFAULT_LANDING_PATH} aria-label="Về trang chính" className="flex-none">
             <Logo variant="color" size="m" />
           </Link>
         </div>

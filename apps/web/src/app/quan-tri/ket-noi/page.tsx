@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { EXTERNAL_API_ENDPOINTS } from '@seedgw/contracts/external-api';
 import {
@@ -15,6 +16,7 @@ import { FastSyncNowButton } from '@/features/connections/components/fast-sync-n
 import { can, requirePermission } from '@/server/auth/can';
 import { getFastOverview } from '@/server/queries/fast';
 import { APP_NAME } from '@seedgw/config/brand';
+import { FEATURES } from '@seedgw/contracts/features';
 
 export const metadata: Metadata = { title: 'Kết nối' };
 
@@ -70,6 +72,7 @@ function ConnectionSummary({ overview }: { overview: FastOverview }) {
 }
 
 export default async function ConnectionsPage() {
+  if (!FEATURES.advancedAdmin) notFound();
   const user = await requirePermission('admin.connection.read');
   const canManage = can(user, 'admin.connection.manage');
   const overview = await getFastOverview();

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { redirect } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { FORBIDDEN_PATH, isSystemAdmin } from '@seedgw/contracts/access';
 import {
   getHiddenRuntimeInfo,
@@ -7,12 +7,14 @@ import {
   summarizeSystemFeatures,
 } from '@seedgw/contracts/feature-catalog';
 import { formatNumber } from '@seedgw/contracts/format';
+import { FEATURES } from '@seedgw/contracts/features';
 import { FeatureCatalogView } from '@/features/system-features/components/feature-catalog-view';
 import { requirePermission } from '@/server/auth/can';
 
 export const metadata: Metadata = { title: 'Tính năng hệ thống' };
 
 export default async function SystemFeaturesPage() {
+  if (!FEATURES.advancedAdmin) notFound();
   const user = await requirePermission('admin.role.manage');
   if (!isSystemAdmin(user.roleCodes, user.permissions)) redirect(FORBIDDEN_PATH);
 

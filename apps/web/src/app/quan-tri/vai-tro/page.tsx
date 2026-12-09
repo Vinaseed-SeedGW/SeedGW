@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { FEATURES } from '@seedgw/contracts/features';
 import { Suspense } from 'react';
 import { RoleMatrixEditor } from '@/features/roles/components/role-matrix-editor';
 import { RoleMatrixReadOnly } from '@/features/roles/components/role-matrix-read-only';
@@ -8,6 +10,7 @@ import { getRoleMatrix } from '@/server/queries/roles';
 export const metadata: Metadata = { title: 'Vai trò và quyền' };
 
 export default async function RolesPage() {
+  if (!FEATURES.advancedAdmin) notFound();
   const user = await requirePermission('admin.role.read');
 
   return (

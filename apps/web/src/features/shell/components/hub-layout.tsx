@@ -4,6 +4,7 @@ import type { SearchPage } from '@seedgw/contracts/search';
 import { AppFooter } from '@seedgw/ui/app-footer';
 import { Logo } from '@seedgw/ui/logo';
 import { MAIN_CONTENT_ID, SkipLink } from '@seedgw/ui/skip-link';
+import { DEFAULT_LANDING_PATH } from '@seedgw/contracts/landing';
 import { LogoutButton } from '@/features/auth/components/logout-button';
 import { NotificationBell } from '@/features/notifications/components/notification-bell';
 import { BackArrowLink } from '@/features/shell/components/back-arrow';
@@ -27,8 +28,10 @@ export function HubLayout({ userName, searchPages, backHref, children }: HubLayo
       <ImpersonationBanner />
       <header className="tech-header sticky top-0 z-30 flex h-16 flex-none items-center justify-between gap-2 border-b border-border px-4 sm:gap-4 sm:px-6">
         <div className="flex flex-none items-center gap-2">
-          {backHref ? <BackArrowLink href={backHref} label="Về Hub" className="-ml-2" /> : null}
-          <Link href="/hub" aria-label="Về Hub" className="flex-none">
+          {backHref ? (
+            <BackArrowLink href={backHref} label="Về trang chính" className="-ml-2" />
+          ) : null}
+          <Link href={DEFAULT_LANDING_PATH} aria-label="Về trang chính" className="flex-none">
             {/* Có mũi tên quay lại thì dưới 640 px dùng logo cỡ s để thanh đầu trang không tràn ở 375 px. */}
             {backHref ? (
               <>

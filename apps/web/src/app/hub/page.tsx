@@ -13,9 +13,12 @@ import {
 } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { APP_NAME } from '@seedgw/config/brand';
 import type { DepartmentSlug } from '@seedgw/contracts/departments';
 import { formatDate, formatNumber } from '@seedgw/contracts/format';
+import { FEATURES } from '@seedgw/contracts/features';
+import { DEFAULT_LANDING_PATH } from '@seedgw/contracts/landing';
 import { Can } from '@/features/auth/components/can';
 import { HubLayout } from '@/features/shell/components/hub-layout';
 import { TechVisualHub } from '@/features/shell/components/tech-visual-showcase';
@@ -35,6 +38,7 @@ const TILE_CLASS =
   'tech-card tech-reveal group flex flex-col rounded-xl p-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand';
 
 export default async function HubPage() {
+  if (!FEATURES.hub) redirect(DEFAULT_LANDING_PATH);
   const [user, summary, notifications] = await Promise.all([
     requireUser(),
     getHubSummary(),

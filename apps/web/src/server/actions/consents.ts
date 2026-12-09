@@ -7,6 +7,7 @@ import { after } from 'next/server';
 import { auditChanges } from '@seedgw/contracts/audit';
 import type { ActionResult } from '@seedgw/contracts/common';
 import { CONSENT_LATER_COOKIE, LOCATION_CONSENT_VERSION } from '@seedgw/contracts/consents';
+import { DEFAULT_LANDING_PATH } from '@seedgw/contracts/landing';
 import { toActionError } from '@/server/auth/action-error';
 import { getCurrentUser } from '@/server/auth/current-user';
 import { getClientIp, writeAudit } from '@/server/services/audit';
@@ -56,7 +57,7 @@ export async function acceptLocationConsentAction(): Promise<void> {
     const meta = await webMeta();
     if (await acceptLocationConsent(user.id, meta)) auditConsent(user, true, meta.ip);
   }
-  redirect('/hub');
+  redirect(DEFAULT_LANDING_PATH);
 }
 
 /** Không đồng ý vẫn dùng web được (web không lấy vị trí); trong phiên này không hỏi lại. */
@@ -68,7 +69,7 @@ export async function declineLocationConsentAction(): Promise<void> {
     sameSite: 'lax',
     path: '/',
   });
-  redirect('/hub');
+  redirect(DEFAULT_LANDING_PATH);
 }
 
 /** Trang Đồng ý của tôi: đồng ý hoặc rút lại ngay trên web. Chỉ chính chủ, không qua đăng nhập thay. */

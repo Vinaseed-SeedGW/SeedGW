@@ -21,6 +21,7 @@ import {
   type MobileDeviceStatus,
   type UserSummary,
 } from '@seedgw/contracts/users';
+import { DEFAULT_LANDING_PATH } from '@seedgw/contracts/landing';
 import { toActionError, validationError } from '@/server/auth/action-error';
 import { assertCan } from '@/server/auth/can';
 import { requireUser } from '@/server/auth/current-user';
@@ -310,7 +311,7 @@ export async function startImpersonationAction(rawId: unknown): Promise<ActionRe
   } catch (error) {
     return toActionError(error);
   }
-  redirect('/hub');
+  redirect(DEFAULT_LANDING_PATH);
 }
 
 export async function stopImpersonationAction(): Promise<void> {
@@ -330,7 +331,7 @@ export async function stopImpersonationAction(): Promise<void> {
     });
     redirect(`/quan-tri/tai-khoan/${user.id}`);
   }
-  redirect('/hub');
+  redirect(DEFAULT_LANDING_PATH);
 }
 
 export async function exportUsersAction(

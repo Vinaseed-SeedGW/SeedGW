@@ -60,6 +60,10 @@ export const FEATURE_FLAG_LABEL: Record<FeatureFlagKey, string> = {
   seasons: 'Lịch vụ',
   customers: 'Khách hàng nông dân, hợp tác xã (đã gộp vào Điểm check-in)',
   routePlans: 'Tuyến viếng thăm',
+  hub: 'Hub, Dashboard, Báo cáo (A12 gộp vào tab Tổng hợp của Check-in)',
+  approvals: 'Cần duyệt',
+  notifications: 'Trang Thông báo và chuông trên web',
+  advancedAdmin: 'Vai trò và quyền, Vùng và tỉnh, Kết nối, Tính năng',
 };
 
 function flagStatus(key: FeatureFlagKey): FeatureStatus {

@@ -17,6 +17,7 @@ import {
   widestDataScope,
   type ScopeContext,
 } from './access';
+import { isHiddenPath } from './features';
 
 function permissionsOf(roleCode: string): ReadonlySet<string> {
   const role = ROLE_PRESETS.find((preset) => preset.code === roleCode);
@@ -39,7 +40,8 @@ const PAGE_PROBES = [
 // Ma tran mong doi viet tay de phat hien khi quyen cua vai tro bi doi ngoai y muon.
 // A11: danh sach diem check-in chi Quan tri xem, Kinh doanh khong con trang Dai ly.
 const EXPECTED_PAGES: Record<string, ReadonlyArray<(typeof PAGE_PROBES)[number]>> = {
-  admin: PAGE_PROBES,
+  // A12: Kết nối, Tính năng ẩn theo cờ advancedAdmin.
+  admin: PAGE_PROBES.filter((page) => !isHiddenPath(page)),
   operations: [
     '/dashboard',
     '/kinh-doanh/check-in',

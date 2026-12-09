@@ -1,9 +1,11 @@
 import { BellOff } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
 import { formatNumber } from '@seedgw/contracts/format';
 import { NOTIFICATION_PAGE_SIZE, notificationsUrlParams } from '@seedgw/contracts/notifications';
 import { PageHeader } from '@seedgw/ui/page-header';
+import { FEATURES } from '@seedgw/contracts/features';
 import { NotificationList } from '@/features/notifications/components/notification-list';
 import { HubLayout } from '@/features/shell/components/hub-layout';
 import { listSearchPages } from '@/features/shell/search-pages';
@@ -17,6 +19,7 @@ type PageProps = { searchParams: Promise<Record<string, string | string[] | unde
 const TAB_CLASS = 'inline-flex h-9 items-center rounded-md px-3 font-bold';
 
 export default async function NotificationsPage({ searchParams }: PageProps) {
+  if (!FEATURES.notifications) notFound();
   const user = await requireUser();
   const input = notificationsUrlParams.parse(await searchParams);
   const data = await listMyNotifications({ ...input, pageSize: NOTIFICATION_PAGE_SIZE });

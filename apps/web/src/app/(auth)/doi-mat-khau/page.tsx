@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
+import { DEFAULT_LANDING_PATH } from '@seedgw/contracts/landing';
 import { AuthPageLayout } from '@/features/auth/components/auth-page-layout';
 import { ChangePasswordForm } from '@/features/auth/components/change-password-form';
 import { LogoutButton } from '@/features/auth/components/logout-button';
@@ -11,7 +12,7 @@ export default async function ChangePasswordPage() {
   // Khong dung requireUser vi ham do chuyen nguoi phai doi mat khau ve chinh trang nay.
   const user = await getCurrentUser();
   if (!user) redirect('/api/session/expired');
-  if (user.impersonator) redirect('/hub');
+  if (user.impersonator) redirect(DEFAULT_LANDING_PATH);
 
   return (
     <AuthPageLayout title="Đổi mật khẩu">

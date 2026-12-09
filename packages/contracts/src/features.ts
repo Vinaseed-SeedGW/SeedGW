@@ -2,8 +2,8 @@
 // (K3, phần lượt ghé thăm và số đại lý được ghé); Thực bán vẫn ẩn tới khi nối FAST.
 // Ẩn khỏi menu, trang, app và Tham số; dữ liệu và code giữ nguyên, đổi sang true là bật lại.
 export const FEATURES = {
-  /** Chỉ tiêu tháng tự đăng ký (K3a) và phiếu Chỉ tiêu trong Cần duyệt (A10b). */
-  salesTargets: true,
+  /** Chỉ tiêu tháng tự đăng ký (K3a) và phiếu Chỉ tiêu trong Cần duyệt (A10b). A12 (09/12/2026) ẩn lại. */
+  salesTargets: false,
   /** Công nợ và hạn mức từ FAST (S11). */
   debt: false,
   /** Doanh số Thực bán từ hoá đơn FAST (K2). */
@@ -21,6 +21,17 @@ export const FEATURES = {
   customers: false,
   /** A11: bỏ Tuyến viếng thăm (đăng ký, duyệt, nhắc check-in theo tuyến). Dữ liệu tuyến giữ nguyên. */
   routePlans: false,
+  /**
+   * A12 (09/12/2026, quyết định 37): SeedGW chỉ phục vụ check-in. Bỏ Hub, đăng nhập vào thẳng Check-in; Dashboard,
+   * Tổng quan, Báo cáo chuyển về tab Tổng hợp của Check-in.
+   */
+  hub: false,
+  /** A12: trang Cần duyệt. Điểm mới duyệt ở Quản trị, Điểm check-in. */
+  approvals: false,
+  /** A12: trang Thông báo và chuông; thông báo đẩy trên app vẫn chạy. */
+  notifications: false,
+  /** A12: Vai trò và quyền, Vùng và tỉnh, Kết nối, Tính năng. Vai trò gán ở trang Tài khoản. */
+  advancedAdmin: false,
 } as const;
 
 /** Trang tạm ẩn: vào bằng đường dẫn cũng như không có quyền. */
@@ -28,6 +39,11 @@ export const HIDDEN_PATHS: readonly string[] = [
   ...(FEATURES.salesTargets ? [] : ['/kinh-doanh/chi-tieu']),
   ...(FEATURES.seasons ? [] : ['/quan-tri/lich-vu']),
   ...(FEATURES.routePlans ? [] : ['/kinh-doanh/tuyen-vieng-tham']),
+  ...(FEATURES.approvals ? [] : ['/kinh-doanh/can-duyet']),
+  ...(FEATURES.notifications ? [] : ['/thong-bao']),
+  ...(FEATURES.advancedAdmin
+    ? []
+    : ['/quan-tri/vai-tro', '/quan-tri/vung-tinh', '/quan-tri/ket-noi', '/quan-tri/tinh-nang']),
 ];
 
 export function isHiddenPath(pathname: string): boolean {

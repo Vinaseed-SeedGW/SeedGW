@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { periodTitle } from '@seedgw/contracts/dashboard';
 import {
@@ -11,6 +12,8 @@ import {
 import { formatMonthLabel } from '@seedgw/contracts/sales-targets';
 import { DataTableSkeleton } from '@seedgw/ui/data-table-skeleton';
 import { PageHeader } from '@seedgw/ui/page-header';
+import { FEATURES } from '@seedgw/contracts/features';
+import { SUMMARY_PATH } from '@seedgw/contracts/landing';
 import { DashboardFilters } from '@/features/dashboard/components/dashboard-filters';
 import { ExportReportButton, ReportTable } from '@/features/reports/components/report-tables';
 import { requirePermission } from '@/server/auth/can';
@@ -33,6 +36,8 @@ function groupHref(params: Record<string, string | string[] | undefined>, group:
 }
 
 export default async function ReportPage({ searchParams }: PageProps) {
+  // A12: Dashboard, Báo cáo gộp vào tab Tổng hợp của Check-in.
+  if (!FEATURES.hub) redirect(SUMMARY_PATH);
   await requirePermission('sales.report.read');
   const [raw, seasons, provinces] = await Promise.all([
     searchParams,

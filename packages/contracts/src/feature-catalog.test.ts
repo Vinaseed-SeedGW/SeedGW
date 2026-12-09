@@ -34,8 +34,12 @@ describe('danh muc tinh nang he thong', () => {
   it('liet ke dung co va tham so dang an o runtime', () => {
     const info = getHiddenRuntimeInfo();
     expect(info.flags.map((flag) => flag.key).sort()).toEqual([
+      'advancedAdmin',
+      'approvals',
       'customers',
       'debt',
+      'hub',
+      'notifications',
       'routePlans',
       'sales',
       'salesTargets',

@@ -15,6 +15,7 @@ import {
 } from '@seedgw/contracts/auth';
 import type { ActionResult } from '@seedgw/contracts/common';
 import { safeLandingPath } from '@seedgw/contracts/landing';
+import { DEFAULT_LANDING_PATH } from '@seedgw/contracts/landing';
 import { toActionError, validationError } from '@/server/auth/action-error';
 import { LOGIN_LOCKED_CODE, signIn, signOut } from '@/server/auth/auth';
 import { getCurrentUser } from '@/server/auth/current-user';
@@ -133,7 +134,7 @@ export async function changePasswordAction(raw: unknown): Promise<ActionResult<n
     return await signIn('credentials', {
       employeeCode: user.employeeCode,
       password: parsed.data.newPassword,
-      redirectTo: '/hub',
+      redirectTo: DEFAULT_LANDING_PATH,
     });
   } catch (error) {
     return toActionError(error);

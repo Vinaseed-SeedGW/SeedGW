@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { DataTableSkeleton } from '@seedgw/ui/data-table-skeleton';
+import { FEATURES } from '@seedgw/contracts/features';
 import { ProvincesTable } from '@/features/regions/components/provinces-table';
 import { can, requirePermission } from '@/server/auth/can';
 import { getProvinceRows, getRegions } from '@/server/queries/regions';
@@ -8,6 +10,7 @@ import { getProvinceRows, getRegions } from '@/server/queries/regions';
 export const metadata: Metadata = { title: 'Vùng và tỉnh' };
 
 export default async function RegionsPage() {
+  if (!FEATURES.advancedAdmin) notFound();
   const user = await requirePermission('admin.region.read');
   return (
     <>

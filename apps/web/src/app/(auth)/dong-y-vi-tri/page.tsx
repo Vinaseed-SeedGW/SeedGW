@@ -4,6 +4,7 @@ import { LOCATION_CONSENT } from '@seedgw/contracts/consents';
 import { AppFooter } from '@seedgw/ui/app-footer';
 import { Logo } from '@seedgw/ui/logo';
 import { MAIN_CONTENT_ID, SkipLink } from '@seedgw/ui/skip-link';
+import { DEFAULT_LANDING_PATH } from '@seedgw/contracts/landing';
 import { LogoutButton } from '@/features/auth/components/logout-button';
 import {
   acceptLocationConsentAction,
@@ -18,7 +19,7 @@ export default async function LocationConsentPage() {
   const user = await getCurrentUser();
   if (!user) redirect('/api/session/expired');
   if (user.mustChangePassword) redirect('/doi-mat-khau');
-  if (!user.needsLocationConsent) redirect('/hub');
+  if (!user.needsLocationConsent) redirect(DEFAULT_LANDING_PATH);
 
   return (
     <div className="flex min-h-dvh flex-col">

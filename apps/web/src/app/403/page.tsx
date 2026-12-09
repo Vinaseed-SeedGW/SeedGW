@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { AppFooter } from '@seedgw/ui/app-footer';
 import { Logo } from '@seedgw/ui/logo';
 import { MAIN_CONTENT_ID, SkipLink } from '@seedgw/ui/skip-link';
+import { DEFAULT_LANDING_PATH } from '@seedgw/contracts/landing';
 
 export const metadata: Metadata = { title: 'Không có quyền' };
 
@@ -22,8 +23,8 @@ export default function ForbiddenPage() {
         <p className="text-text-muted">
           Nếu cần sử dụng chức năng này, vui lòng liên hệ quản trị hệ thống.
         </p>
-        <Link href="/hub" className="font-bold text-brand">
-          Về Hub
+        <Link href={DEFAULT_LANDING_PATH} className="font-bold text-brand">
+          Về trang Check-in
         </Link>
       </main>
       <AppFooter variant="full" />

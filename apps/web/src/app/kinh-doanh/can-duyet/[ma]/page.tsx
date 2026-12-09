@@ -8,6 +8,7 @@ import {
   type ApprovalDetail,
 } from '@seedgw/contracts/approvals';
 import { formatDateTime } from '@seedgw/contracts/format';
+import { FEATURES } from '@seedgw/contracts/features';
 import {
   ApprovalReviewButtons,
   ApprovalWithdrawButton,
@@ -54,6 +55,7 @@ function Timeline({ approval }: { approval: ApprovalDetail }) {
 }
 
 export default async function ApprovalDetailPage({ params }: PageProps) {
+  if (!FEATURES.approvals) notFound();
   await requirePermission('sales.approval.read');
   const { ma } = await params;
   const data = await getApprovalRequest(decodeURIComponent(ma));

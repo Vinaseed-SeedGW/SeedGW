@@ -2,6 +2,8 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { canAccessDepartment, canAccessPath } from '@seedgw/contracts/access';
 import { DEPARTMENTS, type DepartmentSlug } from '@seedgw/contracts/departments';
+import { FEATURES } from '@seedgw/contracts/features';
+import { DEFAULT_LANDING_PATH } from '@seedgw/contracts/landing';
 import { AppFooter } from '@seedgw/ui/app-footer';
 import { AppShell } from '@seedgw/ui/app-shell';
 import { LogoutButton } from '@/features/auth/components/logout-button';
@@ -14,7 +16,7 @@ import { ImpersonationBanner } from '@/features/shell/components/impersonation-b
 import { SystemFeaturesButton } from '@/features/shell/components/system-features-button';
 import { listSearchPages } from '@/features/shell/search-pages';
 import { getNavCounts } from '@/features/shell/nav-counts';
-import { DEPARTMENT_NAV, navItemPages } from '@/features/shell/navigation';
+import { navItemPages, sidebarNav } from '@/features/shell/navigation';
 import { SupportLauncher } from '@/features/support/components/support-launcher';
 import { requireDepartmentAccess } from '@/server/auth/can';
 
@@ -29,7 +31,7 @@ export async function DepartmentLayout({ slug, children }: DepartmentLayoutProps
   const user = await requireDepartmentAccess(slug);
   const current = DEPARTMENTS.find((department) => department.slug === slug);
   // Mục có tab hiện khi mở được ít nhất một tab, bấm vào mở tab đầu tiên được phép; số chờ cộng của các tab.
-  const groups = DEPARTMENT_NAV[slug]
+  const groups = sidebarNav(slug)
     .map((group) => ({
       ...group,
       items: group.items.flatMap((item) => {
@@ -65,7 +67,7 @@ export async function DepartmentLayout({ slug, children }: DepartmentLayoutProps
 
   return (
     <AppShell.Root navHrefs={pages.map((page) => page.href)}>
-      <AppShell.Sidebar homeHref="/hub">
+      <AppShell.Sidebar homeHref={DEFAULT_LANDING_PATH}>
         {groups.map((group, index) => (
           <AppShell.NavGroup key={group.label ?? index} label={group.label}>
             {group.items.map((item) => (
@@ -86,29 +88,36 @@ export async function DepartmentLayout({ slug, children }: DepartmentLayoutProps
           <ImpersonationBanner />
           <AppShell.Header>
             <HeaderBackButton
-              homeHref={`/${slug}`}
+              homeHref={FEATURES.hub ? `/${slug}` : DEFAULT_LANDING_PATH}
               pageHrefs={groups.flatMap((group) => group.items.flatMap((item) => item.allowed))}
             />
             <AppShell.Breadcrumb>
-              <DepartmentBreadcrumb departmentName={current?.name ?? ''} pages={pages} />
+              <DepartmentBreadcrumb
+                departmentName={FEATURES.hub ? (current?.name ?? '') : null}
+                pages={pages}
+              />
             </AppShell.Breadcrumb>
-            <AppShell.DeptSwitcher label={current?.name ?? 'Bộ phận'}>
-              <Link href="/hub" className={SWITCHER_LINK_CLASS}>
-                Về Hub
-              </Link>
-              {otherDepartments.map((department) => (
-                <Link
-                  key={department.slug}
-                  href={`/${department.slug}`}
-                  className={SWITCHER_LINK_CLASS}
-                >
-                  {department.name}
-                </Link>
-              ))}
-            </AppShell.DeptSwitcher>
-            <GlobalSearch pages={listSearchPages(user.permissions)} />
-            <SystemFeaturesButton />
-            <NotificationBell />
+            {FEATURES.hub ? (
+              <>
+                <AppShell.DeptSwitcher label={current?.name ?? 'Bộ phận'}>
+                  <Link href="/hub" className={SWITCHER_LINK_CLASS}>
+                    Về Hub
+                  </Link>
+                  {otherDepartments.map((department) => (
+                    <Link
+                      key={department.slug}
+                      href={`/${department.slug}`}
+                      className={SWITCHER_LINK_CLASS}
+                    >
+                      {department.name}
+                    </Link>
+                  ))}
+                </AppShell.DeptSwitcher>
+                <GlobalSearch pages={listSearchPages(user.permissions)} />
+              </>
+            ) : null}
+            {FEATURES.advancedAdmin ? <SystemFeaturesButton /> : null}
+            {FEATURES.notifications ? <NotificationBell /> : null}
             <span className="hidden flex-none sm:inline">{user.fullName}</span>
             <LogoutButton />
           </AppShell.Header>
