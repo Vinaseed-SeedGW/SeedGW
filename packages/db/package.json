@@ -12,6 +12,7 @@
     "./integration-settings": "./src/integration-settings.ts",
     "./org-units": "./src/org-units.ts",
     "./scoped-client": "./src/scoped-client.ts",
+    "./sql-time": "./src/sql-time.ts",
     "./vietmap": "./src/vietmap.ts"
   },
   "scripts": {

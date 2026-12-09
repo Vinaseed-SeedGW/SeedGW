@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { db } from './client';
+import { utcTimestamp } from './sql-time';
 
 // K1: bảng gộp lượt ghé thăm theo ngày giờ Việt Nam. Xoá rồi ghi lại các ngày cần tính trong một giao dịch,
 // nên chạy lại bao nhiêu lần cũng ra cùng kết quả. Cách tính giống phần nạp sẵn trong migration daily_visit_stats.
@@ -32,7 +33,7 @@ export async function recomputeDailyVisitStats(days: readonly string[]): Promise
         now()
       FROM "check_ins" c
       LEFT JOIN "dealers" d ON d."id" = c."dealer_id"
-      WHERE c."captured_at" >= ${from} AND c."captured_at" < ${to}
+      WHERE c."captured_at" >= ${utcTimestamp(from)} AND c."captured_at" < ${utcTimestamp(to)}
         AND (c."captured_at" + interval '7 hours')::date IN (${dayList})
       GROUP BY 2, 3, 4, 5, 6`,
   ]);
@@ -46,6 +47,6 @@ export async function touchedVisitDays(since: Date): Promise<string[]> {
   const rows = await db.$queryRaw<Array<{ day: string }>>`
     SELECT DISTINCT to_char((c."captured_at" + interval '7 hours')::date, 'YYYY-MM-DD') AS "day"
     FROM "check_ins" c
-    WHERE c."updated_at" >= ${since}`;
+    WHERE c."updated_at" >= ${utcTimestamp(since)}`;
   return rows.map((row) => row.day);
 }

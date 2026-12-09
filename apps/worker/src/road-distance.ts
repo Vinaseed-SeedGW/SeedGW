@@ -3,6 +3,7 @@ import { resolveSystemSettings } from '@seedgw/contracts/settings';
 import { filterTrack, segmentOf } from '@seedgw/contracts/track-distance';
 import { trackFilterOf, trackingSettingsFrom } from '@seedgw/contracts/tracking-settings';
 import { db } from '@seedgw/db/client';
+import { utcTimestamp } from '@seedgw/db/sql-time';
 import type { RoadDistanceProvider } from './osrm';
 
 const GENERAL_SETTINGS_KEY = 'general';
@@ -111,7 +112,7 @@ export async function userDaysWithCheckIns(
   const rows = await db.$queryRaw<Array<{ user_id: string; day: string }>>`
     SELECT DISTINCT user_id,
       to_char((captured_at AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD') AS day
-    FROM check_ins WHERE captured_at >= ${from} AND captured_at < ${to}
+    FROM check_ins WHERE captured_at >= ${utcTimestamp(from)} AND captured_at < ${utcTimestamp(to)}
   `;
   return rows.map((row) => ({ userId: row.user_id, day: row.day }));
 }
