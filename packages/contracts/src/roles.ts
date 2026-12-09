@@ -11,7 +11,7 @@ import {
 
 export const DATA_SCOPE_LABEL: Record<DataScope, string> = {
   OWN: 'Của mình',
-  TEAM: 'Nhóm của tôi (cấp dưới trực tiếp)',
+  TEAM: 'Nhóm của tôi (người được gán, nhiều tầng)',
   ORG_UNIT: 'Đơn vị',
   ORG_UNIT_TREE: 'Đơn vị và cấp dưới',
   ALL: 'Toàn công ty',

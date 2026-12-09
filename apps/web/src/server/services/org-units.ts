@@ -1,4 +1,5 @@
 import 'server-only';
+import { RETIRED_ROLE_CODES } from '@seedgw/contracts/access';
 import { Prisma } from '@prisma/client';
 import { auditChanges, type AuditChanges } from '@seedgw/contracts/audit';
 import { MAX_ORG_DEPTH, checkOrgUnitMove, orgDepth } from '@seedgw/contracts/org-tree';
@@ -68,7 +69,8 @@ const YES_NO = (value: boolean) => (value ? 'Có' : 'Không');
  * khi vừa gán để ghi vào nhật ký.
  */
 async function grantUnitLeaderRole(tx: Tx, userId: string | null): Promise<string | null> {
-  if (!userId) return null;
+  // A12: Lãnh đạo đơn vị không gán cho ai nữa; Trưởng đơn vị chỉ còn là thông tin của đơn vị.
+  if (!userId || RETIRED_ROLE_CODES.has(UNIT_LEADER_ROLE)) return null;
   const role = await tx.role.findUnique({
     where: { code: UNIT_LEADER_ROLE },
     select: { id: true, name: true },

@@ -43,10 +43,10 @@ export const DETAIL_COLUMNS: ColumnDef<UserSummary>[] = [
   },
   {
     id: 'manager',
-    header: 'Quản lý trực tiếp',
+    header: 'Quản lý',
     cell: ({ row }) =>
       row.original.managerLabel ?? <span className="text-text-muted">Chưa có</span>,
-    meta: { label: 'Quản lý trực tiếp', className: WIDE_COLUMN },
+    meta: { label: 'Quản lý', className: WIDE_COLUMN },
   },
   {
     id: 'roles',

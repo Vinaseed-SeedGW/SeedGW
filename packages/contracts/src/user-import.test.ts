@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   findManagerCycles,
+  splitManagerCodes,
   validateUserImportRows,
   type UserImportLookups,
   type UserImportRaw,
@@ -88,12 +89,29 @@ describe('validateUserImportRows', () => {
 describe('findManagerCycles', () => {
   it('tim vong lap va bo qua nguoi chi tro vao vong', () => {
     const cycles = findManagerCycles([
-      { employeeCode: 'A', managerCode: 'B' },
-      { employeeCode: 'B', managerCode: 'A' },
-      { employeeCode: 'C', managerCode: 'A' },
-      { employeeCode: 'D', managerCode: 'D' },
-      { employeeCode: 'E', managerCode: '' },
+      { employeeCode: 'A', managerCodes: ['B'] },
+      { employeeCode: 'B', managerCodes: ['A'] },
+      { employeeCode: 'C', managerCodes: ['A'] },
+      { employeeCode: 'D', managerCodes: ['D'] },
+      { employeeCode: 'E', managerCodes: [] },
     ]);
     expect([...cycles].sort()).toEqual(['A', 'B', 'D']);
+  });
+
+  it('A12: nhieu Quan ly, vong qua mot trong cac Quan ly', () => {
+    const cycles = findManagerCycles([
+      { employeeCode: 'A', managerCodes: ['X', 'B'] },
+      { employeeCode: 'B', managerCodes: ['C'] },
+      { employeeCode: 'C', managerCodes: ['A'] },
+      { employeeCode: 'D', managerCodes: ['X', 'A'] },
+    ]);
+    expect([...cycles].sort()).toEqual(['A', 'B', 'C']);
+  });
+});
+
+describe('splitManagerCodes', () => {
+  it('tach dau phay, cham phay, bo trung va khoang trang', () => {
+    expect(splitManagerCodes(' ql001, QL002;ql001 ,, ')).toEqual(['QL001', 'QL002']);
+    expect(splitManagerCodes('')).toEqual([]);
   });
 });

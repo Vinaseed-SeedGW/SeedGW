@@ -20,7 +20,7 @@ export default async function AccountDetailPage({ params }: PageProps) {
 
   const [options, team] = user.allowed.edit
     ? await Promise.all([
-        getUserFormOptions({ editingUserId: user.id, currentManagerId: user.managerId }),
+        getUserFormOptions({ editingUserId: user.id, currentManagerIds: user.managerIds }),
         getDirectReportsPanel(user.id),
       ])
     : [null, null];

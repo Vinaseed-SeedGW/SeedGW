@@ -18,13 +18,20 @@ import type { CurrentUser } from '@/server/auth/current-user';
 import { getAssignableOrgUnitIds, getScopedDb } from '@/server/auth/scoped-db';
 import { CLEAR_LOGIN_FAILURES, hashPassword } from '@/server/services/credentials';
 import { DomainError } from '@/server/services/domain-error';
+import {
+  assertCanManage,
+  createsManagerCycle,
+  lockManagerTree,
+  managersLabel,
+  replaceUserManagers,
+  syncPrimaryManager,
+} from '@/server/services/user-managers';
 
-const MANAGER_TREE_LOCK_KEY = 73_420_02;
-const MANAGER_CHAIN_MAX_DEPTH = 1000;
 const IMPERSONATE_PERMISSION = 'admin.user.impersonate';
 
 export const ROLE_PERMISSIONS_SELECT = {
   id: true,
+  code: true,
   name: true,
   dataScope: true,
   permissions: { select: { code: true } },
@@ -91,23 +98,26 @@ export function dateToInput(value: Date | null): string {
   return value ? value.toISOString().slice(0, 10) : '';
 }
 
-function managerLabel(manager: { employeeCode: string; fullName: string } | null): string | null {
-  return manager ? `${manager.employeeCode} - ${manager.fullName}` : null;
-}
+/** Quản lý của một tài khoản, đọc từ bảng user_managers (A12). */
+export const MANAGER_LINKS_SELECT = {
+  select: { manager: { select: { id: true, employeeCode: true, fullName: true } } },
+  orderBy: { assignedAt: 'asc' },
+} satisfies Prisma.User$managerLinksArgs;
 
 export function isUniqueViolation(error: unknown): boolean {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
 }
 
-type AssignmentInput = Pick<CreateUserInput, 'orgUnitId' | 'managerId' | 'roleIds'>;
+type AssignmentInput = Pick<CreateUserInput, 'orgUnitId' | 'managerIds' | 'roleIds'>;
 
 async function resolveAssignment(
   actor: CurrentUser,
   input: AssignmentInput,
-  currentManagerId: string | null,
+  currentManagerIds: readonly string[],
 ) {
   const scoped = await getScopedDb();
-  const [orgUnit, roles, assignableUnits, manager] = await Promise.all([
+  const managerIds = [...new Set(input.managerIds)];
+  const [orgUnit, roles, assignableUnits, managers] = await Promise.all([
     db.orgUnit.findUnique({ where: { id: input.orgUnitId }, select: { id: true, name: true } }),
     db.role.findMany({
       where: { id: { in: input.roleIds } },
@@ -115,12 +125,18 @@ async function resolveAssignment(
       orderBy: { name: 'asc' },
     }),
     getAssignableOrgUnitIds(),
-    input.managerId
-      ? scoped.user.findUnique({
-          where: { id: input.managerId },
-          select: { id: true, employeeCode: true, fullName: true, isActive: true },
+    managerIds.length > 0
+      ? scoped.user.findMany({
+          where: { id: { in: managerIds } },
+          select: {
+            id: true,
+            employeeCode: true,
+            fullName: true,
+            isActive: true,
+            roles: USER_ROLES_SELECT,
+          },
         })
-      : null,
+      : [],
   ]);
 
   if (!orgUnit || (assignableUnits && !assignableUnits.has(orgUnit.id))) {
@@ -142,15 +158,23 @@ async function resolveAssignment(
       },
     );
   }
-  if (input.managerId) {
-    const isKept = input.managerId === currentManagerId;
-    if (!manager || (!manager.isActive && !isKept)) {
-      throw new DomainError('VALIDATION', 'Quản lý trực tiếp không hợp lệ', {
-        managerId: 'Người này không tồn tại hoặc đã bị khoá',
+  // Quản trị đơn vị chỉ chọn được Quản lý trong phạm vi (scoped); Quản trị hệ thống chọn mọi đơn vị.
+  if (managers.length !== managerIds.length) {
+    throw new DomainError('VALIDATION', 'Quản lý không hợp lệ', {
+      managerIds: 'Có người không tồn tại hoặc ngoài phạm vi của bạn',
+    });
+  }
+  for (const manager of managers) {
+    const isKept = currentManagerIds.includes(manager.id);
+    if (isKept) continue;
+    if (!manager.isActive) {
+      throw new DomainError('VALIDATION', 'Quản lý không hợp lệ', {
+        managerIds: `${manager.employeeCode} đang bị khoá`,
       });
     }
+    assertCanManage(manager);
   }
-  return { orgUnit, roles, manager };
+  return { orgUnit, roles, managers, managerIds };
 }
 
 function roleNames(roles: readonly { name: string }[]): string {
@@ -168,7 +192,6 @@ function profileData(input: Pick<CreateUserInput, keyof CreateUserInput & keyof 
     jobTitle: emptyToNull(input.jobTitle),
     hiredAt: dateFromInput(input.hiredAt),
     orgUnitId: input.orgUnitId,
-    managerId: input.managerId,
   };
 }
 
@@ -178,19 +201,27 @@ export async function createUser(
   actor: CurrentUser,
   input: CreateUserInput,
 ): Promise<CreateUserOutcome> {
-  const { orgUnit, roles, manager } = await resolveAssignment(actor, input, null);
+  const { orgUnit, roles, managers, managerIds } = await resolveAssignment(actor, input, []);
   const passwordHash = await hashPassword(input.password);
 
   try {
-    const created = await db.user.create({
-      data: {
-        ...profileData(input),
-        employeeCode: input.employeeCode,
-        passwordHash,
-        mustChangePassword: input.mustChangePassword,
-        roles: { create: input.roleIds.map((roleId) => ({ roleId })) },
-      },
-      select: { id: true },
+    // Tài khoản mới chưa có cấp dưới nên gán Quản lý không tạo vòng được.
+    const created = await db.$transaction(async (tx) => {
+      const row = await tx.user.create({
+        data: {
+          ...profileData(input),
+          employeeCode: input.employeeCode,
+          passwordHash,
+          mustChangePassword: input.mustChangePassword,
+          roles: { create: input.roleIds.map((roleId) => ({ roleId })) },
+          managerLinks: {
+            create: managerIds.map((managerId) => ({ managerId, assignedById: actor.id })),
+          },
+        },
+        select: { id: true },
+      });
+      await syncPrimaryManager(tx, [row.id]);
+      return row;
     });
 
     return {
@@ -205,7 +236,7 @@ export async function createUser(
           jobTitle: emptyToNull(input.jobTitle),
           hiredAt: formatDateOnly(input.hiredAt),
           orgUnit: orgUnit.name,
-          directManager: managerLabel(manager),
+          directManager: managersLabel(managers),
           roles: roleNames(roles),
           mustChangePassword: input.mustChangePassword ? 'Có' : 'Không',
         },
@@ -218,26 +249,6 @@ export async function createUser(
       });
     }
     throw error;
-  }
-}
-
-type Tx = Prisma.TransactionClient;
-
-async function assertNoManagerCycle(tx: Tx, userId: string, managerId: string): Promise<void> {
-  const rows = await tx.$queryRaw<unknown[]>`
-    WITH RECURSIVE chain (id, manager_id, depth) AS (
-      SELECT id, manager_id, 1 FROM users WHERE id = ${managerId}::uuid
-      UNION ALL
-      SELECT u.id, u.manager_id, c.depth + 1
-      FROM users u JOIN chain c ON u.id = c.manager_id
-      WHERE c.depth < ${MANAGER_CHAIN_MAX_DEPTH}
-    )
-    SELECT 1 FROM chain WHERE id = ${userId}::uuid LIMIT 1
-  `;
-  if (rows.length > 0) {
-    throw new DomainError('CONFLICT', 'Quản lý trực tiếp tạo thành vòng lặp', {
-      managerId: 'Người này đang là cấp dưới của tài khoản đang sửa',
-    });
   }
 }
 
@@ -257,22 +268,26 @@ export async function updateUser(
       email: true,
       jobTitle: true,
       hiredAt: true,
-      managerId: true,
       orgUnit: { select: { name: true } },
-      manager: { select: { employeeCode: true, fullName: true } },
+      managerLinks: MANAGER_LINKS_SELECT,
       roles: USER_ROLES_SELECT,
     },
   });
   if (!current) return null;
   assertWithinActor(actor, current.roles);
 
-  if (input.managerId === input.id) {
-    throw new DomainError('VALIDATION', 'Quản lý trực tiếp không hợp lệ', {
-      managerId: 'Một người không thể tự quản lý chính mình',
+  if (input.managerIds.includes(input.id)) {
+    throw new DomainError('VALIDATION', 'Quản lý không hợp lệ', {
+      managerIds: 'Một người không thể tự quản lý chính mình',
     });
   }
 
-  const { orgUnit, roles, manager } = await resolveAssignment(actor, input, current.managerId);
+  const currentManagers = current.managerLinks.map(({ manager }) => manager);
+  const { orgUnit, roles, managers, managerIds } = await resolveAssignment(
+    actor,
+    input,
+    currentManagers.map((manager) => manager.id),
+  );
   const currentRoles = current.roles.map(({ role }) => role);
   const nextRoleIds = new Set(input.roleIds);
   const rolesChanged =
@@ -294,7 +309,7 @@ export async function updateUser(
       jobTitle: current.jobTitle,
       hiredAt: formatDateOnly(dateToInput(current.hiredAt)),
       orgUnit: current.orgUnit?.name ?? null,
-      directManager: managerLabel(current.manager),
+      directManager: managersLabel(currentManagers),
       roles: roleNames(currentRoles),
     },
     {
@@ -304,18 +319,19 @@ export async function updateUser(
       jobTitle: emptyToNull(input.jobTitle),
       hiredAt: formatDateOnly(input.hiredAt),
       orgUnit: orgUnit.name,
-      directManager: managerLabel(manager),
+      directManager: managersLabel(managers),
       roles: roleNames(roles),
     },
   );
 
   if (Object.keys(changes).length > 0) {
     await db.$transaction(async (tx) => {
-      if (input.managerId && input.managerId !== current.managerId) {
-        // Chay tuan tu de hai lan doi dong thoi khong tao ra vong quan ly.
-        await tx.$executeRaw`SELECT pg_advisory_xact_lock(${MANAGER_TREE_LOCK_KEY})`;
-        await assertNoManagerCycle(tx, input.id, input.managerId);
-      }
+      await replaceUserManagers(tx, {
+        userId: input.id,
+        employeeCode: current.employeeCode,
+        managerIds,
+        actorId: actor.id,
+      });
       await tx.user.update({ where: { id: input.id }, data: profileData(input) });
       if (rolesChanged) {
         await tx.userRole.deleteMany({ where: { userId: input.id } });
@@ -497,7 +513,7 @@ export type DirectReportChange = {
 };
 
 /**
- * Thêm người vào nhóm của một tài khoản (đặt Quản lý trực tiếp của họ là người này) hoặc bỏ khỏi nhóm.
+ * Thêm người vào nhóm của một Quản lý hoặc bỏ khỏi nhóm (A12: người được thêm giữ các Quản lý khác).
  * Mọi người liên quan phải trong phạm vi và không có quyền cao hơn người sửa; lỗi một người thì không ghi ai.
  */
 export async function updateDirectReports(
@@ -525,8 +541,7 @@ export async function updateDirectReports(
         id: true,
         employeeCode: true,
         isActive: true,
-        managerId: true,
-        manager: { select: { employeeCode: true, fullName: true } },
+        managerLinks: MANAGER_LINKS_SELECT,
         roles: USER_ROLES_SELECT,
       },
     }),
@@ -545,73 +560,74 @@ export async function updateDirectReports(
   }
   assertWithinActor(actor, manager.roles);
   for (const member of members) assertWithinActor(actor, member.roles);
+  if (addIds.length > 0) assertCanManage(manager);
 
+  const managerIdsOf = (member: (typeof members)[number]) =>
+    member.managerLinks.map((link) => link.manager.id);
   const toAdd = members.filter(
-    (member) => addIds.includes(member.id) && member.managerId !== manager.id,
+    (member) => addIds.includes(member.id) && !managerIdsOf(member).includes(manager.id),
   );
   const inactive = toAdd.find((member) => !member.isActive);
   if (inactive) {
     throw new DomainError('CONFLICT', `Tài khoản ${inactive.employeeCode} đang bị khoá`);
   }
-  // Chỉ bỏ người đang thuộc nhóm này; người đã đổi sang nhóm khác thì giữ nguyên.
   const toRemove = members.filter(
-    (member) => removeIds.includes(member.id) && member.managerId === manager.id,
+    (member) => removeIds.includes(member.id) && managerIdsOf(member).includes(manager.id),
   );
 
-  const nextLabel = managerLabel(manager);
   await db.$transaction(async (tx) => {
     if (toAdd.length > 0) {
-      // Chạy tuần tự với các lần đổi Quản lý trực tiếp khác để không tạo vòng quản lý.
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(${MANAGER_TREE_LOCK_KEY})`;
+      await lockManagerTree(tx);
       for (const member of toAdd) {
-        const rows = await tx.$queryRaw<unknown[]>`
-          WITH RECURSIVE chain (id, manager_id, depth) AS (
-            SELECT id, manager_id, 1 FROM users WHERE id = ${manager.id}::uuid
-            UNION ALL
-            SELECT u.id, u.manager_id, c.depth + 1
-            FROM users u JOIN chain c ON u.id = c.manager_id
-            WHERE c.depth < ${MANAGER_CHAIN_MAX_DEPTH}
-          )
-          SELECT 1 FROM chain WHERE id = ${member.id}::uuid LIMIT 1
-        `;
-        if (rows.length > 0) {
+        if (await createsManagerCycle(tx, member.id, manager.id)) {
           throw new DomainError(
             'CONFLICT',
             `${member.employeeCode} đang là cấp trên của ${manager.employeeCode}, thêm vào sẽ tạo vòng quản lý`,
           );
         }
       }
-      await tx.user.updateMany({
-        where: { id: { in: toAdd.map((member) => member.id) } },
-        data: { managerId: manager.id },
+      await tx.userManager.createMany({
+        data: toAdd.map((member) => ({
+          userId: member.id,
+          managerId: manager.id,
+          assignedById: actor.id,
+        })),
+        skipDuplicates: true,
       });
     }
     if (toRemove.length > 0) {
-      await tx.user.updateMany({
-        where: {
-          id: { in: toRemove.map((member) => member.id) },
-          managerId: manager.id,
-        },
-        data: { managerId: null },
+      await tx.userManager.deleteMany({
+        where: { managerId: manager.id, userId: { in: toRemove.map((member) => member.id) } },
       });
     }
+    await syncPrimaryManager(
+      tx,
+      [...toAdd, ...toRemove].map((member) => member.id),
+    );
   });
 
+  const managersOf = (member: (typeof members)[number]) =>
+    member.managerLinks.map((link) => link.manager);
   return [
     ...toAdd.map((member) => ({
       kind: 'ADD' as const,
       id: member.id,
       employeeCode: member.employeeCode,
       changes: auditChanges(
-        { directManager: managerLabel(member.manager) },
-        { directManager: nextLabel },
+        { directManager: managersLabel(managersOf(member)) },
+        { directManager: managersLabel([...managersOf(member), manager]) },
       ),
     })),
     ...toRemove.map((member) => ({
       kind: 'REMOVE' as const,
       id: member.id,
       employeeCode: member.employeeCode,
-      changes: auditChanges({ directManager: nextLabel }, { directManager: null }),
+      changes: auditChanges(
+        { directManager: managersLabel(managersOf(member)) },
+        {
+          directManager: managersLabel(managersOf(member).filter((item) => item.id !== manager.id)),
+        },
+      ),
     })),
   ];
 }

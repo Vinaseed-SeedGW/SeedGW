@@ -23,14 +23,15 @@ const ALL_UNITS = '';
 
 type Props = { managerId: string; managerName: string; data: DirectReportsPanelData };
 
-/** Nhóm của một tài khoản: người có vai trò Quản lý chỉ thấy dữ liệu của những người này. */
+/** Nhân viên được giao cho một Quản lý (A12: một nhân viên có thể thuộc nhiều Quản lý, Quản lý thấy nhiều tầng). */
 export function DirectReportsPanel({ managerId, managerName, data }: Props) {
   return (
     <section className="mt-6 rounded-md border border-border bg-surface p-4">
-      <h2 className="text-lg font-bold">Nhân viên cấp dưới trực tiếp</h2>
+      <h2 className="text-lg font-bold">Nhân viên được giao</h2>
       <p className="mt-1 text-sm text-text-muted">
-        Người có vai trò Quản lý chỉ thấy check-in, chỉ tiêu, đề xuất điểm mới và phiếu chờ duyệt
-        của những người trong nhóm. Thêm hoặc bỏ ở đây là đổi ô Quản lý trực tiếp của từng người.
+        Quản lý thấy check-in, bản đồ hành trình và tab Tổng hợp của những người được giao, kể cả
+        người được giao cho các Quản lý trong nhóm. Một nhân viên có thể thuộc nhiều Quản lý; thêm ở
+        đây không bỏ Quản lý khác của họ.
       </p>
       <ReportList managerId={managerId} managerName={managerName} reports={data.reports} />
       <AddReports
@@ -131,7 +132,7 @@ function ReportList({
           }}
         >
           <p>
-            {`${removing.employeeCode} - ${removing.fullName} sẽ không còn Quản lý trực tiếp. ${managerName} không thấy dữ liệu của người này nữa; phiếu đang chờ duyệt chuyển lên Lãnh đạo đơn vị.`}
+            {`${removing.employeeCode} - ${removing.fullName} sẽ không còn trong nhóm của ${managerName}. ${managerName} không thấy dữ liệu của người này nữa, trừ khi người này vẫn thuộc nhóm của một Quản lý cấp dưới. Các Quản lý khác của người này giữ nguyên.`}
           </p>
         </ConfirmDialog>
       ) : null}
@@ -282,7 +283,7 @@ function AddReports({
                     {`${candidate.employeeCode} - ${candidate.fullName}`}
                     {candidate.currentManagerLabel ? (
                       <span className="block text-sm text-text-muted">
-                        {`Đang thuộc nhóm ${candidate.currentManagerLabel}, thêm vào sẽ chuyển sang nhóm này`}
+                        {`Đang thuộc nhóm ${candidate.currentManagerLabel}, thêm vào vẫn giữ nhóm cũ`}
                       </span>
                     ) : null}
                   </span>

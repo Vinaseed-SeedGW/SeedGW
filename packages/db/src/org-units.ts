@@ -12,13 +12,27 @@ export async function getOrgUnitTreeIds(rootId: string): Promise<string[]> {
   return rows.map((row) => row.id);
 }
 
-/** Pham vi TEAM (vai tro Quan ly): chinh minh va nhan vien dang hoat dong co minh la Quan ly truc tiep. */
+/** Do sau toi da khi di cay Quan ly, chan truong hop du lieu cu co vong. */
+export const MANAGER_CHAIN_MAX_DEPTH = 50;
+
+/**
+ * Pham vi TEAM (vai tro Quan ly, A12): chinh minh va nguoi dang hoat dong duoc gan cho minh, nhieu tang
+ * (nguoi duoc gan cho cac Quan ly cap duoi). Di qua ca Quan ly da khoa de khong mat nhan vien cua ho.
+ */
 export async function getTeamUserIds(managerId: string): Promise<string[]> {
-  const reports = await db.user.findMany({
-    where: { managerId, isActive: true },
-    select: { id: true },
-  });
-  return [managerId, ...reports.map((user) => user.id)];
+  // Đi qua cả Quản lý đã khoá để không mất nhân viên của họ; chỉ trả người đang hoạt động.
+  const rows = await db.$queryRaw<Array<{ id: string }>>`
+    WITH RECURSIVE team (id, depth) AS (
+      SELECT user_id, 1 FROM user_managers WHERE manager_id = ${managerId}::uuid
+      UNION
+      SELECT um.user_id, team.depth + 1
+      FROM user_managers um JOIN team ON um.manager_id = team.id
+      WHERE team.depth < ${MANAGER_CHAIN_MAX_DEPTH}
+    )
+    SELECT DISTINCT u.id FROM team JOIN users u ON u.id = team.id
+    WHERE u.is_active AND u.id <> ${managerId}::uuid
+  `;
+  return [managerId, ...rows.map((row) => row.id)];
 }
 
 /** Đơn vị và mọi đơn vị cha của nó, dùng tìm Quản trị đơn vị nhận yêu cầu hỗ trợ (T1). */

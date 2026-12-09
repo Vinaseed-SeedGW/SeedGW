@@ -12,8 +12,11 @@ import { db } from '@seedgw/db/client';
 import { getScopedDb } from '@/server/auth/scoped-db';
 import { DomainError } from '@/server/services/domain-error';
 import { buildWorkbookBase64, readFirstSheet } from '@/server/services/excel';
+import { managersLabel, replaceUserManagers } from '@/server/services/user-managers';
+import type { CurrentUser } from '@/server/auth/current-user';
 
-// Cập nhật Quản lý trực tiếp hàng loạt (F3b): chỉ đổi ô này của tài khoản trong phạm vi người nhập.
+// Cập nhật Quản lý hàng loạt (F3b; A12: một nhân viên có nhiều Quản lý): mỗi dòng thay cả danh sách Quản lý
+// của tài khoản trong phạm vi người nhập.
 
 function normalizeHeader(text: string): string {
   return text.replace(/\s+/g, ' ').trim().toLowerCase();
@@ -49,21 +52,30 @@ export async function parseManagerImportFile(data: ArrayBuffer): Promise<Manager
 
 async function loadLookups() {
   const scoped = await getScopedDb();
-  const [inScope, everyone] = await Promise.all([
+  const [inScope, managers, links] = await Promise.all([
     scoped.user.findMany({ where: { isActive: true }, select: { employeeCode: true } }),
+    // Quản lý có thể ở đơn vị khác (Quản trị hệ thống gán chéo); máy chủ vẫn kiểm phạm vi khi ghi.
     db.user.findMany({
-      where: { isActive: true },
-      select: { employeeCode: true, manager: { select: { employeeCode: true } } },
+      where: { isActive: true, roles: { some: { role: { dataScope: { not: 'OWN' } } } } },
+      select: { employeeCode: true },
+    }),
+    db.userManager.findMany({
+      select: {
+        user: { select: { employeeCode: true } },
+        manager: { select: { employeeCode: true } },
+      },
     }),
   ]);
+  const currentManagersOf = new Map<string, string[]>();
+  for (const link of links) {
+    const list = currentManagersOf.get(link.user.employeeCode) ?? [];
+    list.push(link.manager.employeeCode);
+    currentManagersOf.set(link.user.employeeCode, list);
+  }
   return {
     inScope: new Set(inScope.map((user) => user.employeeCode)),
-    activeCodes: new Set(everyone.map((user) => user.employeeCode)),
-    currentManagerOf: new Map(
-      everyone.flatMap((user) =>
-        user.manager ? [[user.employeeCode, user.manager.employeeCode] as const] : [],
-      ),
-    ),
+    managerCodes: new Set(managers.map((user) => user.employeeCode)),
+    currentManagersOf,
   };
 }
 
@@ -82,6 +94,7 @@ export type ManagerChange = { id: string; employeeCode: string; changes: AuditCh
 
 /** Ghi trong một giao dịch; còn dòng lỗi thì không ghi dòng nào. */
 export async function commitManagerImport(
+  actor: CurrentUser,
   rows: readonly ManagerImportRaw[],
 ): Promise<ManagerChange[]> {
   const validated = validateManagerImportRows(rows, await loadLookups());
@@ -91,32 +104,49 @@ export async function commitManagerImport(
   const changed = validated.filter((row) => row.changed);
   if (changed.length === 0) return [];
 
-  const codes = [...new Set(changed.flatMap((row) => [row.employeeCode, row.managerCode]))];
-  const users = await db.user.findMany({
-    where: { employeeCode: { in: codes.filter(Boolean) } },
-    select: { id: true, employeeCode: true, fullName: true },
-  });
-  const byCode = new Map(users.map((user) => [user.employeeCode, user]));
-  const label = (code: string) => {
-    const user = byCode.get(code);
-    return user ? `${user.employeeCode} ${user.fullName}` : null;
-  };
-  // Phạm vi đã kiểm ở bước xác thực (mã nhân viên phải nằm trong phạm vi người nhập).
+  const codes = [...new Set(changed.flatMap((row) => [row.employeeCode, ...row.managerCodes]))];
+  const scoped = await getScopedDb();
+  const [employees, managers] = await Promise.all([
+    scoped.user.findMany({
+      where: { employeeCode: { in: changed.map((row) => row.employeeCode) } },
+      select: {
+        id: true,
+        employeeCode: true,
+        managerLinks: {
+          select: { manager: { select: { employeeCode: true, fullName: true } } },
+        },
+      },
+    }),
+    db.user.findMany({
+      where: { employeeCode: { in: codes } },
+      select: { id: true, employeeCode: true, fullName: true },
+    }),
+  ]);
+  const employeeByCode = new Map(employees.map((user) => [user.employeeCode, user]));
+  const byCode = new Map(managers.map((user) => [user.employeeCode, user]));
+
+  // Phạm vi nhân viên đã kiểm ở bước xác thực; vòng quản lý kiểm lại trong giao dịch.
   return db.$transaction(async (tx) => {
     const results: ManagerChange[] = [];
     for (const row of changed) {
-      const employee = byCode.get(row.employeeCode);
+      const employee = employeeByCode.get(row.employeeCode);
       if (!employee) continue;
-      await tx.user.update({
-        where: { id: employee.id },
-        data: { managerId: row.managerCode ? (byCode.get(row.managerCode)?.id ?? null) : null },
+      const next = row.managerCodes.flatMap((code) => {
+        const manager = byCode.get(code);
+        return manager ? [manager] : [];
+      });
+      await replaceUserManagers(tx, {
+        userId: employee.id,
+        employeeCode: employee.employeeCode,
+        managerIds: next.map((manager) => manager.id),
+        actorId: actor.id,
       });
       results.push({
         id: employee.id,
         employeeCode: employee.employeeCode,
         changes: auditChanges(
-          { 'Quản lý trực tiếp': row.currentManagerCode ? label(row.currentManagerCode) : null },
-          { 'Quản lý trực tiếp': row.managerCode ? label(row.managerCode) : null },
+          { directManager: managersLabel(employee.managerLinks.map((link) => link.manager)) },
+          { directManager: managersLabel(next) },
         ),
       });
     }
@@ -130,11 +160,15 @@ export async function buildManagerImportTemplate(): Promise<ExportedFile> {
   const users = await scoped.user.findMany({
     where: { isActive: true },
     orderBy: { employeeCode: 'asc' },
-    select: { employeeCode: true, fullName: true, manager: { select: { employeeCode: true } } },
+    select: {
+      employeeCode: true,
+      fullName: true,
+      managerLinks: { select: { manager: { select: { employeeCode: true } } } },
+    },
   });
   const [code, name, manager] = MANAGER_IMPORT_COLUMNS;
   const base64 = await buildWorkbookBase64(
-    'Quản lý trực tiếp',
+    'Quản lý',
     [
       {
         header: code.header,
@@ -147,10 +181,14 @@ export async function buildManagerImportTemplate(): Promise<ExportedFile> {
         header: manager.header,
         width: manager.width,
         numberFormat: '@',
-        value: (row) => row.manager?.employeeCode ?? '',
+        value: (row) =>
+          row.managerLinks
+            .map((link) => link.manager.employeeCode)
+            .sort()
+            .join(', '),
       },
     ],
     users,
   );
-  return { fileName: 'cap-nhat-quan-ly-truc-tiep.xlsx', base64 };
+  return { fileName: 'cap-nhat-quan-ly.xlsx', base64 };
 }

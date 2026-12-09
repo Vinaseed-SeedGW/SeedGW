@@ -21,9 +21,12 @@ import {
   allowedActionsFor,
   dateToInput,
   exceedsActor,
+  MANAGER_LINKS_SELECT,
   ROLE_PERMISSIONS_SELECT,
   USER_ROLES_SELECT,
 } from '@/server/services/users';
+import { managersLabel } from '@/server/services/user-managers';
+import { RETIRED_ROLE_CODES } from '@seedgw/contracts/access';
 import { readSettingValue } from '@/server/services/settings';
 
 export const USER_SUMMARY_SELECT = {
@@ -34,7 +37,7 @@ export const USER_SUMMARY_SELECT = {
   isActive: true,
   createdAt: true,
   orgUnit: { select: { name: true } },
-  manager: { select: { employeeCode: true, fullName: true } },
+  managerLinks: MANAGER_LINKS_SELECT,
   roles: { select: { role: { select: { name: true } } } },
 } satisfies Prisma.UserSelect;
 
@@ -47,7 +50,7 @@ export function toUserSummary(row: UserSummaryRow): UserSummary {
     fullName: row.fullName,
     orgUnitName: row.orgUnit?.name ?? null,
     jobTitle: row.jobTitle,
-    managerLabel: row.manager ? `${row.manager.employeeCode} - ${row.manager.fullName}` : null,
+    managerLabel: managersLabel(row.managerLinks.map((link) => link.manager)),
     roleNames: row.roles.map((userRole) => userRole.role.name),
     status: row.isActive ? 'ACTIVE' : 'LOCKED',
     createdAt: row.createdAt.toISOString(),
@@ -101,7 +104,7 @@ export async function getUserDetail(id: string): Promise<UserDetail | null> {
       jobTitle: true,
       hiredAt: true,
       orgUnitId: true,
-      managerId: true,
+      managerLinks: MANAGER_LINKS_SELECT,
       isActive: true,
       mustChangePassword: true,
       loginLockedUntil: true,
@@ -132,7 +135,7 @@ export async function getUserDetail(id: string): Promise<UserDetail | null> {
     jobTitle: row.jobTitle ?? '',
     hiredAt: dateToInput(row.hiredAt),
     orgUnitId: row.orgUnitId,
-    managerId: row.managerId,
+    managerIds: row.managerLinks.map((link) => link.manager.id),
     roleIds: row.roles.map(({ role }) => role.id),
     roleNames: row.roles.map(({ role }) => role.name),
     status: row.isActive ? 'ACTIVE' : 'LOCKED',
@@ -147,7 +150,7 @@ export async function getUserDetail(id: string): Promise<UserDetail | null> {
   };
 }
 
-type FormOptionsContext = { editingUserId: string | null; currentManagerId: string | null };
+type FormOptionsContext = { editingUserId: string | null; currentManagerIds: readonly string[] };
 
 /** K7b: đơn vị của nhân viên và mọi đơn vị cha, để chỉ giao đại lý cho nhân viên thuộc đơn vị phụ trách. */
 export function unitPathOf(
@@ -177,7 +180,7 @@ export function buildOrgUnitLabels(
 
 export async function getUserFormOptions({
   editingUserId,
-  currentManagerId,
+  currentManagerIds,
 }: FormOptionsContext): Promise<UserFormOptions> {
   const [user, scoped, assignableUnits] = await Promise.all([
     requireUser(),
@@ -190,9 +193,13 @@ export async function getUserFormOptions({
     db.orgUnit.findMany({ select: { id: true, name: true, parentId: true } }),
     db.role.findMany({ orderBy: { name: 'asc' }, select: ROLE_PERMISSIONS_SELECT }),
     scoped.user.findMany({
-      // Giu lai quan ly hien tai du da bi khoa, neu khong o chon se am tham xoa gia tri.
+      // A12: chỉ người có vai trò Quản lý trở lên (xem được nhóm). Giữ Quản lý hiện tại dù đã khoá hoặc đổi vai trò,
+      // nếu không ô chọn sẽ âm thầm bỏ giá trị.
       where: {
-        OR: [{ isActive: true }, ...(currentManagerId ? [{ id: currentManagerId }] : [])],
+        OR: [
+          { isActive: true, roles: { some: { role: { dataScope: { not: 'OWN' } } } } },
+          ...(currentManagerIds.length > 0 ? [{ id: { in: [...currentManagerIds] } }] : []),
+        ],
         ...(editingUserId ? { id: { not: editingUserId } } : {}),
       },
       orderBy: { employeeCode: 'asc' },
@@ -204,7 +211,7 @@ export async function getUserFormOptions({
   return {
     orgUnits: assignableUnits ? labels.filter((unit) => assignableUnits.has(unit.value)) : labels,
     roles: roles
-      .filter((role) => !exceedsActor(user, [role]))
+      .filter((role) => !exceedsActor(user, [role]) && !RETIRED_ROLE_CODES.has(role.code))
       .map((role) => ({ value: role.id, label: role.name })),
     managers: managers.map((manager) => ({
       value: manager.id,
@@ -257,8 +264,8 @@ export async function listUserOrgUnitFilter(): Promise<SelectOption[]> {
 }
 
 /**
- * Nhân viên cấp dưới trực tiếp của một tài khoản và người có thể thêm vào nhóm.
- * Vai trò Quản lý (phạm vi Nhóm của tôi) chỉ thấy dữ liệu của những người này.
+ * Nhân viên được giao cho một Quản lý và người có thể thêm vào nhóm (A12: người đã có Quản lý khác vẫn thêm được).
+ * Quản lý thấy dữ liệu của những người này và người được giao cho các Quản lý trong nhóm (nhiều tầng).
  */
 export async function getDirectReportsPanel(managerId: string): Promise<DirectReportsPanelData> {
   const [user, scoped] = await Promise.all([requireUser(), getScopedDb()]);
@@ -267,7 +274,7 @@ export async function getDirectReportsPanel(managerId: string): Promise<DirectRe
   const [manager, reports, others, units] = await Promise.all([
     scoped.user.findUnique({ where: { id: managerId }, select: { orgUnitId: true } }),
     scoped.user.findMany({
-      where: { managerId },
+      where: { managerLinks: { some: { managerId } } },
       orderBy: { employeeCode: 'asc' },
       select: {
         id: true,
@@ -282,7 +289,7 @@ export async function getDirectReportsPanel(managerId: string): Promise<DirectRe
       where: {
         isActive: true,
         id: { not: managerId },
-        OR: [{ managerId: null }, { managerId: { not: managerId } }],
+        managerLinks: { none: { managerId } },
       },
       orderBy: { employeeCode: 'asc' },
       select: {
@@ -290,7 +297,7 @@ export async function getDirectReportsPanel(managerId: string): Promise<DirectRe
         employeeCode: true,
         fullName: true,
         orgUnitId: true,
-        manager: { select: { employeeCode: true, fullName: true } },
+        managerLinks: MANAGER_LINKS_SELECT,
         roles: USER_ROLES_SELECT,
       },
     }),
@@ -320,9 +327,7 @@ export async function getDirectReportsPanel(managerId: string): Promise<DirectRe
       employeeCode: row.employeeCode,
       fullName: row.fullName,
       orgUnitId: row.orgUnitId,
-      currentManagerLabel: row.manager
-        ? `${row.manager.employeeCode} - ${row.manager.fullName}`
-        : null,
+      currentManagerLabel: managersLabel(row.managerLinks.map((link) => link.manager)),
     })),
     orgUnits: buildOrgUnitLabels(units).filter((unit) => usedUnits.has(unit.value)),
     defaultOrgUnitId: manager?.orgUnitId ?? null,

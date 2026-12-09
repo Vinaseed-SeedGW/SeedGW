@@ -24,8 +24,16 @@ export function UserProfileFields({ options }: { options: UserFormOptions }) {
       <Form.Field name="hiredAt" label="Ngày vào làm">
         <Form.DateInput />
       </Form.Field>
-      <Form.Field name="managerId" label="Quản lý trực tiếp">
-        <Form.Select options={options.managers} emptyLabel="Không có" />
+      <Form.Field
+        name="managerIds"
+        label="Người quản lý"
+        hint="Chọn được nhiều người. Chỉ hiện người có vai trò Quản lý trở lên."
+      >
+        <Form.MultiPicker
+          options={options.managers}
+          emptyLabel="Không có"
+          placeholder="Gõ mã hoặc tên để tìm"
+        />
       </Form.Field>
       <Form.CheckboxGroup name="roleIds" label="Vai trò" options={options.roles} />
     </>

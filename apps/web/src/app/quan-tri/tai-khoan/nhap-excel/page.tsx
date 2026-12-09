@@ -11,7 +11,7 @@ type PageProps = { searchParams: Promise<Record<string, string | string[] | unde
 
 const TABS = [
   { value: 'tao-moi', label: 'Tạo tài khoản mới' },
-  { value: 'quan-ly', label: 'Cập nhật Quản lý trực tiếp' },
+  { value: 'quan-ly', label: 'Cập nhật Quản lý' },
 ] as const;
 
 const tabParam = z.object({ tab: z.enum(['tao-moi', 'quan-ly']).catch('tao-moi') });

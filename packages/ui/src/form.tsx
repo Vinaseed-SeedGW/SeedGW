@@ -362,6 +362,110 @@ function CheckboxGroup({ name, label, hint, options }: CheckboxGroupProps) {
   );
 }
 
+const PICKER_MAX_MATCHES = 8;
+
+function normalizeForSearch(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .toLowerCase();
+}
+
+/**
+ * Chọn nhiều giá trị từ danh sách dài: gõ mã hoặc tên để tìm, bấm để thêm, mỗi giá trị đã chọn có nút Bỏ.
+ * Dùng cho ô Quản lý (A12: một nhân viên có một hoặc nhiều Quản lý). Phải nằm trong Form.Field.
+ */
+function MultiPicker({ options, placeholder }: SelectProps & { placeholder: string }) {
+  const field = use(FieldContext);
+  if (!field) throw new Error('Form.MultiPicker phai nam trong Form.Field.');
+  const { field: controller } = useController({ name: field.name });
+  const [query, setQuery] = useState('');
+  const selected = controller.value as string[];
+  const labelOf = new Map(options.map((option) => [option.value, option.label]));
+  const search = normalizeForSearch(query.trim());
+  const matches = search
+    ? options
+        .filter(
+          (option) =>
+            !selected.includes(option.value) && normalizeForSearch(option.label).includes(search),
+        )
+        .slice(0, PICKER_MAX_MATCHES)
+    : [];
+
+  function add(value: string) {
+    controller.onChange([...selected, value]);
+    setQuery('');
+  }
+
+  return (
+    <div>
+      {selected.length > 0 ? (
+        <ul className="mb-1.5 flex flex-wrap gap-1.5">
+          {selected.map((value) => (
+            <li
+              key={value}
+              className="flex items-center gap-1.5 rounded-md bg-brand-soft py-0.5 pr-1 pl-2 text-sm"
+            >
+              {labelOf.get(value) ?? 'Tài khoản không còn trong phạm vi'}
+              <button
+                type="button"
+                onClick={() => controller.onChange(selected.filter((item) => item !== value))}
+                className="rounded-sm px-1 font-bold text-brand hover:underline"
+              >
+                Bỏ
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <input
+        ref={controller.ref}
+        id={field.inputId}
+        type="search"
+        autoComplete="off"
+        value={query}
+        placeholder={placeholder}
+        onChange={(event) => setQuery(event.target.value)}
+        onKeyDown={(event) => {
+          // Enter trong ô tìm chọn kết quả đầu tiên, không gửi cả form.
+          if (event.key !== 'Enter') return;
+          event.preventDefault();
+          const first = matches[0];
+          if (first) add(first.value);
+        }}
+        onBlur={controller.onBlur}
+        aria-invalid={field.hasError}
+        aria-describedby={field.messageId}
+        className={cn(
+          'h-9.5 w-full rounded-md border bg-surface px-2.5',
+          field.hasError ? 'border-danger' : 'border-input',
+        )}
+      />
+      {search ? (
+        <ul className="mt-1 max-h-64 overflow-y-auto rounded-md border border-input bg-surface">
+          {matches.length === 0 ? (
+            <li className="px-2.5 py-1.5 text-sm text-text-muted">Không tìm thấy</li>
+          ) : (
+            matches.map((option) => (
+              <li key={option.value}>
+                <button
+                  type="button"
+                  onClick={() => add(option.value)}
+                  className="block w-full px-2.5 py-1.5 text-left hover:bg-brand-soft"
+                >
+                  {option.label}
+                </button>
+              </li>
+            ))
+          )}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
 // Gửi form có từ 2 ô sai trở lên thì báo tóm tắt ở cuối form; ô sai đầu tiên được đưa con trỏ tới (D7).
 function FormError() {
   const { state } = useFormShell();
@@ -406,6 +510,7 @@ export const Form = {
   Textarea,
   DateInput: DateField,
   Select,
+  MultiPicker,
   ChoiceSelect,
   CheckboxField,
   CheckboxGroup,

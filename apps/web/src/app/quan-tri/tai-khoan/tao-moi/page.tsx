@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: 'Tạo tài khoản' };
 
 export default async function CreateAccountPage() {
   await requirePermission('admin.user.manage');
-  const options = await getUserFormOptions({ editingUserId: null, currentManagerId: null });
+  const options = await getUserFormOptions({ editingUserId: null, currentManagerIds: [] });
 
   return (
     <FormPage title="Tạo tài khoản">

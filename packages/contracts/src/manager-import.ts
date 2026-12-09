@@ -1,13 +1,19 @@
 import { z } from 'zod';
-import { findManagerCycles, MAX_IMPORT_ROWS } from './user-import';
+import { findManagerCycles, MAX_IMPORT_ROWS, splitManagerCodes } from './user-import';
+import { MAX_MANAGERS_PER_USER } from './users';
 
-// Cập nhật Quản lý trực tiếp hàng loạt cho tài khoản đã có (F3b). File mẫu điền sẵn nhân viên trong phạm vi
-// và quản lý hiện tại; chỉ đọc cột mã nhân viên và mã quản lý, cột họ tên để tham khảo.
+// Cập nhật Quản lý hàng loạt cho tài khoản đã có (F3b; A12: nhiều Quản lý). File mẫu điền sẵn nhân viên trong
+// phạm vi và Quản lý hiện tại; chỉ đọc cột mã nhân viên và mã quản lý, cột họ tên để tham khảo. Mỗi dòng thay cả
+// danh sách Quản lý của nhân viên đó.
 
 export const MANAGER_IMPORT_COLUMNS = [
   { key: 'employeeCode', header: 'Mã nhân viên (bắt buộc)', width: 24 },
   { key: 'fullName', header: 'Họ tên (chỉ để tham khảo)', width: 32 },
-  { key: 'managerCode', header: 'Mã quản lý trực tiếp (để trống là bỏ quản lý)', width: 40 },
+  {
+    key: 'managerCode',
+    header: 'Mã quản lý (nhiều mã cách nhau dấu phẩy, để trống là bỏ hết)',
+    width: 48,
+  },
 ] as const;
 
 export type ManagerImportRaw = {
@@ -18,6 +24,7 @@ export type ManagerImportRaw = {
 };
 
 export type ManagerImportPreviewRow = ManagerImportRaw & {
+  managerCodes: string[];
   currentManagerCode: string;
   changed: boolean;
   errors: string[];
@@ -46,13 +53,20 @@ export const commitManagerImportInput = z.object({
 export type ManagerImportLookups = {
   /** Nhân viên đang hoạt động trong phạm vi người nhập, theo mã. */
   inScope: ReadonlySet<string>;
-  /** Mọi mã nhân viên đang hoạt động (quản lý có thể ở đơn vị cha, ngoài phạm vi người nhập). */
-  activeCodes: ReadonlySet<string>;
-  /** Quản lý trực tiếp hiện tại của mọi nhân viên, để kiểm tra vòng quản lý sau khi đổi. */
-  currentManagerOf: ReadonlyMap<string, string>;
+  /**
+   * Mã đang hoạt động và có vai trò Quản lý trở lên (A12). Quản lý có thể ở đơn vị khác, ngoài phạm vi người
+   * nhập; máy chủ kiểm lại khi ghi.
+   */
+  managerCodes: ReadonlySet<string>;
+  /** Các Quản lý hiện tại của mọi nhân viên, để kiểm tra vòng quản lý sau khi đổi. */
+  currentManagersOf: ReadonlyMap<string, readonly string[]>;
 };
 
 const normalize = (value: string) => value.trim().toUpperCase();
+
+function sameCodes(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every((code) => b.includes(code));
+}
 
 export function validateManagerImportRows(
   rows: readonly ManagerImportRaw[],
@@ -64,23 +78,20 @@ export function validateManagerImportRows(
     if (code) countByCode.set(code, (countByCode.get(code) ?? 0) + 1);
   }
 
-  // Vòng quản lý tính trên quan hệ sau khi áp file: quan hệ hiện tại, ghi đè bằng dòng trong file.
-  const managerOf = new Map(lookups.currentManagerOf);
+  // Vòng quản lý tính trên quan hệ sau khi áp file: quan hệ hiện tại, mỗi dòng trong file thay cả danh sách.
+  const managersOf = new Map(lookups.currentManagersOf);
   for (const row of rows) {
     const code = normalize(row.employeeCode);
-    const manager = normalize(row.managerCode);
-    if (!code) continue;
-    if (manager) managerOf.set(code, manager);
-    else managerOf.delete(code);
+    if (code) managersOf.set(code, splitManagerCodes(row.managerCode));
   }
   const cycles = findManagerCycles(
-    [...managerOf].map(([employeeCode, managerCode]) => ({ employeeCode, managerCode })),
+    [...managersOf].map(([employeeCode, managerCodes]) => ({ employeeCode, managerCodes })),
   );
 
   return rows.map((row) => {
     const employeeCode = normalize(row.employeeCode);
-    const managerCode = normalize(row.managerCode);
-    const currentManagerCode = lookups.currentManagerOf.get(employeeCode) ?? '';
+    const managerCodes = splitManagerCodes(row.managerCode);
+    const currentCodes = [...(lookups.currentManagersOf.get(employeeCode) ?? [])].sort();
     const errors: string[] = [];
 
     if (!employeeCode) errors.push('Thiếu mã nhân viên');
@@ -90,20 +101,27 @@ export function validateManagerImportRows(
     if ((countByCode.get(employeeCode) ?? 0) > 1) {
       errors.push(`Mã nhân viên ${employeeCode} bị trùng trong file`);
     }
-    if (managerCode && managerCode === employeeCode) {
-      errors.push('Nhân viên không làm quản lý của chính mình');
-    } else if (managerCode && !lookups.activeCodes.has(managerCode)) {
-      errors.push(`Mã quản lý ${managerCode} không có hoặc đã khoá`);
-    } else if (employeeCode && cycles.has(employeeCode)) {
+    if (managerCodes.length > MAX_MANAGERS_PER_USER) {
+      errors.push(`Tối đa ${MAX_MANAGERS_PER_USER} Quản lý cho một nhân viên`);
+    }
+    for (const managerCode of managerCodes) {
+      if (managerCode === employeeCode) {
+        errors.push('Nhân viên không làm quản lý của chính mình');
+      } else if (!lookups.managerCodes.has(managerCode)) {
+        errors.push(`Mã quản lý ${managerCode} không có, đã khoá hoặc chưa có vai trò Quản lý`);
+      }
+    }
+    if (errors.length === 0 && employeeCode && cycles.has(employeeCode)) {
       errors.push('Tạo thành vòng quản lý (A quản lý B, B lại quản lý A)');
     }
 
     return {
       ...row,
       employeeCode,
-      managerCode,
-      currentManagerCode,
-      changed: managerCode !== currentManagerCode,
+      managerCode: managerCodes.join(', '),
+      managerCodes,
+      currentManagerCode: currentCodes.join(', '),
+      changed: !sameCodes(managerCodes, currentCodes),
       errors,
     };
   });

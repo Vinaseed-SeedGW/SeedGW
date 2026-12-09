@@ -11,7 +11,7 @@ export const userSummary = z.object({
   fullName: z.string(),
   orgUnitName: z.string().nullable(),
   jobTitle: z.string().nullable(),
-  /** Quản lý trực tiếp, dạng `QL001 - Họ tên`. */
+  /** Các Quản lý (A12: một hoặc nhiều), dạng `QL001 - Họ tên, QL002 - Họ tên`. */
   managerLabel: z.string().nullable(),
   roleNames: z.array(z.string()),
   status: userStatus,
@@ -102,6 +102,9 @@ export const userProfileFields = {
   jobTitle: z.string().trim().max(100, 'Chức danh tối đa 100 ký tự'),
 };
 
+/** A12: số Quản lý tối đa của một nhân viên. */
+export const MAX_MANAGERS_PER_USER = 10;
+
 const userAssignmentFields = {
   hiredAt: z
     .string()
@@ -111,7 +114,10 @@ const userAssignmentFields = {
       'Ngày vào làm không hợp lệ, cần dạng dd/mm/yyyy',
     ),
   orgUnitId: z.uuid({ error: 'Vui lòng chọn đơn vị' }),
-  managerId: z.uuid({ error: 'Quản lý trực tiếp không hợp lệ' }).nullable(),
+  /** A12: một nhân viên có một hoặc nhiều Quản lý. */
+  managerIds: z
+    .array(z.uuid({ error: 'Quản lý không hợp lệ' }))
+    .max(MAX_MANAGERS_PER_USER, `Chọn tối đa ${MAX_MANAGERS_PER_USER} Quản lý`),
   roleIds: z
     .array(z.uuid({ error: 'Vai trò không hợp lệ' }))
     .min(1, 'Vui lòng chọn ít nhất một vai trò')
@@ -202,7 +208,7 @@ export type UserDetail = {
   jobTitle: string;
   hiredAt: string;
   orgUnitId: string | null;
-  managerId: string | null;
+  managerIds: string[];
   roleIds: string[];
   roleNames: string[];
   status: UserStatus;
@@ -224,11 +230,11 @@ export const exportUsersInput = z.object({
   ids: z.array(z.uuid()).max(MAX_EXPORT_ROWS),
 });
 
-// ---------- Nhân viên cấp dưới trực tiếp (nhóm của Quản lý) ----------
+// ---------- Nhân viên được giao cho Quản lý (A12: một nhân viên có thể thuộc nhiều Quản lý) ----------
 
 export const MAX_TEAM_CHANGES = 200;
 
-/** Thêm người vào nhóm (đổi Quản lý trực tiếp của họ thành người này) hoặc bỏ khỏi nhóm. */
+/** Thêm người vào nhóm của Quản lý này (giữ các Quản lý khác của họ) hoặc bỏ khỏi nhóm. */
 export const updateDirectReportsInput = z
   .object({
     managerId: z.uuid(),
@@ -258,7 +264,7 @@ export type DirectReportCandidate = {
   employeeCode: string;
   fullName: string;
   orgUnitId: string | null;
-  /** Quản lý trực tiếp hiện tại, thêm vào nhóm này thì đổi sang người mới. */
+  /** Các Quản lý hiện có của người này; thêm vào nhóm này không bỏ ai. */
   currentManagerLabel: string | null;
 };
 

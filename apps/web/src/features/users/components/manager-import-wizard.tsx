@@ -51,7 +51,7 @@ function PreviewTable({ rows }: { rows: ManagerImportPreviewRow[] }) {
               <td className={CELL_CLASS}>{row.employeeCode}</td>
               <td className={CELL_CLASS}>{row.fullName}</td>
               <td className={CELL_CLASS}>{row.currentManagerCode || 'Chưa có'}</td>
-              <td className={CELL_CLASS}>{row.managerCode || 'Bỏ quản lý'}</td>
+              <td className={CELL_CLASS}>{row.managerCode || 'Bỏ hết Quản lý'}</td>
               <td className={`${CELL_CLASS} min-w-64`}>
                 {row.errors.length > 0 ? (
                   <span className="text-danger">{row.errors.join('. ')}</span>
@@ -69,7 +69,7 @@ function PreviewTable({ rows }: { rows: ManagerImportPreviewRow[] }) {
   );
 }
 
-/** Cập nhật Quản lý trực tiếp hàng loạt cho tài khoản đã có (F3b). */
+/** Cập nhật Quản lý hàng loạt cho tài khoản đã có (F3b; A12: nhiều Quản lý mỗi người). */
 export function ManagerImportWizard() {
   const [step, setStep] = useState<WizardStep>({ name: 'select' });
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -131,7 +131,7 @@ export function ManagerImportWizard() {
       {step.name === 'done' ? (
         <div className="mt-4 rounded-md border border-border bg-surface p-4">
           <p className="text-lg font-bold text-brand">
-            Đã cập nhật Quản lý trực tiếp cho {step.updatedCount} tài khoản
+            Đã cập nhật Quản lý cho {step.updatedCount} tài khoản
           </p>
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <button
@@ -146,10 +146,10 @@ export function ManagerImportWizard() {
       ) : (
         <>
           <p className="mt-2 max-w-3xl text-text-muted">
-            File mẫu có sẵn mọi nhân viên trong phạm vi của bạn và quản lý hiện tại. Sửa cột Mã quản
-            lý trực tiếp (để trống là bỏ quản lý) rồi chọn file để xem trước. Chỉ đổi Quản lý trực
-            tiếp, không đổi thông tin khác. Mỗi lần tối đa {MAX_IMPORT_ROWS} dòng, chưa ghi gì cho
-            tới khi bạn xác nhận.
+            File mẫu có sẵn mọi nhân viên trong phạm vi của bạn và các Quản lý hiện tại. Sửa cột Mã
+            quản lý: nhiều mã cách nhau dấu phẩy, để trống là bỏ hết Quản lý của người đó. Người
+            được ghi làm Quản lý phải có vai trò Quản lý trở lên. Chỉ đổi Quản lý, không đổi thông
+            tin khác. Mỗi lần tối đa {MAX_IMPORT_ROWS} dòng, chưa ghi gì cho tới khi bạn xác nhận.
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <button

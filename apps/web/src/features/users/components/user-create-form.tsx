@@ -27,7 +27,7 @@ export function UserCreateForm({ options }: { options: UserFormOptions }) {
       jobTitle: '',
       hiredAt: '',
       orgUnitId: '',
-      managerId: null,
+      managerIds: [],
       roleIds: [],
       password: '',
       confirmPassword: '',

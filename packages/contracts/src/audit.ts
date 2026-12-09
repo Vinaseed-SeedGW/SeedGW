@@ -160,7 +160,7 @@ export const AUDIT_FIELD_LABEL: Record<string, string> = {
   jobTitle: 'Chức danh',
   hiredAt: 'Ngày vào làm',
   orgUnit: 'Đơn vị',
-  directManager: 'Quản lý trực tiếp',
+  directManager: 'Quản lý',
   roles: 'Vai trò',
   device: 'Thiết bị',
   mustChangePassword: 'Bắt đổi mật khẩu lần đăng nhập tới',

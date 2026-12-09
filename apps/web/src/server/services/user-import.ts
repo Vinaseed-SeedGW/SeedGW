@@ -1,4 +1,5 @@
 import 'server-only';
+import { RETIRED_ROLE_CODES } from '@seedgw/contracts/access';
 import { randomUUID } from 'node:crypto';
 import type { AuditChanges } from '@seedgw/contracts/audit';
 import { auditChanges } from '@seedgw/contracts/audit';
@@ -7,6 +8,7 @@ import { formatDateOnly } from '@seedgw/contracts/format';
 import {
   MAX_IMPORT_ROWS,
   USER_IMPORT_COLUMNS,
+  splitManagerCodes,
   validateUserImportRows,
   type ParsedUserImportRow,
   type UserImportPreview,
@@ -17,6 +19,7 @@ import type { CurrentUser } from '@/server/auth/current-user';
 import { getAssignableOrgUnitIds, getScopedDb } from '@/server/auth/scoped-db';
 import { hashPassword } from '@/server/services/credentials';
 import { DomainError } from '@/server/services/domain-error';
+import { syncPrimaryManager } from '@/server/services/user-managers';
 import { buildMultiSheetBase64, readFirstSheet, sheetWriter } from '@/server/services/excel';
 import {
   dateFromInput,
@@ -72,7 +75,7 @@ export async function parseUserImportFile(data: ArrayBuffer): Promise<UserImport
 
 async function loadLookups(actor: CurrentUser, rows: readonly UserImportRaw[]) {
   const codes = rows.map((row) => row.employeeCode.trim().toUpperCase()).filter(Boolean);
-  const managerCodes = rows.map((row) => row.managerCode.trim().toUpperCase()).filter(Boolean);
+  const managerCodes = rows.flatMap((row) => splitManagerCodes(row.managerCode));
 
   const scoped = await getScopedDb();
   const [existing, orgUnits, roles, assignableUnits, managers] = await Promise.all([
@@ -80,14 +83,21 @@ async function loadLookups(actor: CurrentUser, rows: readonly UserImportRaw[]) {
     db.orgUnit.findMany({ select: { id: true, code: true, name: true } }),
     db.role.findMany({ select: { ...ROLE_PERMISSIONS_SELECT, code: true } }),
     getAssignableOrgUnitIds(),
+    // A12: Quản lý đã có phải có vai trò Quản lý trở lên; người mới trong cùng file thì nhận luôn.
     scoped.user.findMany({
-      where: { employeeCode: { in: managerCodes }, isActive: true },
+      where: {
+        employeeCode: { in: managerCodes },
+        isActive: true,
+        roles: { some: { role: { dataScope: { not: 'OWN' } } } },
+      },
       select: { id: true, employeeCode: true },
     }),
   ]);
 
   const units = orgUnits.filter((unit) => !assignableUnits || assignableUnits.has(unit.id));
-  const assignableRoles = roles.filter((role) => !exceedsActor(actor, [role]));
+  const assignableRoles = roles.filter(
+    (role) => !exceedsActor(actor, [role]) && !RETIRED_ROLE_CODES.has(role.code),
+  );
 
   return {
     lookups: {
@@ -146,17 +156,20 @@ export async function commitUserImport(
   );
   const idByCode = new Map(prepared.map(({ row, id }) => [row.employeeCode, id]));
 
-  function resolveManagerId(row: ParsedUserImportRow): string | null {
-    if (!row.managerCode) return null;
-    return idByCode.get(row.managerCode) ?? managerIdByCode.get(row.managerCode) ?? null;
+  function resolveManagerIds(row: ParsedUserImportRow): string[] {
+    return row.managerCode.flatMap((code) => {
+      const id = idByCode.get(code) ?? managerIdByCode.get(code);
+      return id ? [id] : [];
+    });
   }
 
-  const reportsByManager = new Map<string, string[]>();
-  for (const { row, id } of prepared) {
-    const managerId = resolveManagerId(row);
-    if (managerId)
-      reportsByManager.set(managerId, [...(reportsByManager.get(managerId) ?? []), id]);
-  }
+  const managerLinks = prepared.flatMap(({ row, id }) =>
+    resolveManagerIds(row).map((managerId) => ({
+      userId: id,
+      managerId,
+      assignedById: actor.id,
+    })),
+  );
 
   try {
     await db.$transaction(
@@ -185,8 +198,9 @@ export async function commitUserImport(
           skipDuplicates: true,
         });
         // Gan quan ly sau khi da tao du nguoi vi quan ly co the nam trong cung file.
-        for (const [managerId, ids] of reportsByManager) {
-          await tx.user.updateMany({ where: { id: { in: ids } }, data: { managerId } });
+        if (managerLinks.length > 0) {
+          await tx.userManager.createMany({ data: managerLinks, skipDuplicates: true });
+          await syncPrimaryManager(tx, [...new Set(managerLinks.map((link) => link.userId))]);
         }
       },
       { timeout: IMPORT_TRANSACTION_TIMEOUT_MS },
@@ -210,7 +224,7 @@ export async function commitUserImport(
         jobTitle: row.jobTitle || null,
         hiredAt: formatDateOnly(row.hiredAt),
         orgUnit: unitByCode.get(row.orgUnitCode)?.name ?? null,
-        directManager: row.managerCode || null,
+        directManager: row.managerCode.join(', ') || null,
         roles: row.roleCodes.map((code) => roleByCode.get(code)?.name ?? code).join(', '),
         mustChangePassword: mustChangePassword ? 'Có' : 'Không',
       },
@@ -255,7 +269,9 @@ export async function buildUserImportTemplate(actor: CurrentUser): Promise<Expor
     sheetWriter<Catalog>({
       name: 'Mã vai trò',
       columns: catalogColumns('Mã vai trò', 'Tên vai trò'),
-      rows: roles.filter((role) => !exceedsActor(actor, [role])),
+      rows: roles.filter(
+        (role) => !exceedsActor(actor, [role]) && !RETIRED_ROLE_CODES.has(role.code),
+      ),
     }),
   ]);
   return { fileName: 'mau-nhap-tai-khoan.xlsx', base64 };

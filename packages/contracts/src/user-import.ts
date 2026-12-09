@@ -15,7 +15,7 @@ export const USER_IMPORT_COLUMNS = [
   { key: 'orgUnitCode', header: 'Mã đơn vị (bắt buộc)', width: 22 },
   { key: 'jobTitle', header: 'Chức danh', width: 26 },
   { key: 'hiredAt', header: 'Ngày vào làm (dd/mm/yyyy)', width: 26 },
-  { key: 'managerCode', header: 'Mã quản lý trực tiếp', width: 22 },
+  { key: 'managerCode', header: 'Mã quản lý (nhiều mã cách nhau dấu phẩy)', width: 30 },
   { key: 'roleCodes', header: 'Mã vai trò (bắt buộc, cách nhau bằng dấu phẩy)', width: 44 },
   { key: 'password', header: 'Mật khẩu (bắt buộc)', width: 22 },
 ] as const;
@@ -54,6 +54,18 @@ export const commitUserImportInput = z.object({
   mustChangePassword: z.boolean(),
 });
 
+/** A12: ô Mã quản lý nhận nhiều mã cách nhau dấu phẩy hoặc chấm phẩy; bỏ mã trùng. */
+export function splitManagerCodes(value: string): string[] {
+  return [
+    ...new Set(
+      value
+        .split(/[,;\n]/)
+        .map((code) => code.trim().toUpperCase())
+        .filter(Boolean),
+    ),
+  ];
+}
+
 function splitRoleCodes(value: string): string[] {
   return value
     .split(/[,;]/)
@@ -66,7 +78,7 @@ const importRowFields = z.object({
   ...userProfileFields,
   hiredAt: z.string().trim(),
   orgUnitCode: z.string().trim().toUpperCase().min(1, 'Thiếu mã đơn vị'),
-  managerCode: z.string().trim().toUpperCase(),
+  managerCode: z.string().transform(splitManagerCodes),
   roleCodes: z
     .string()
     .transform(splitRoleCodes)
@@ -83,21 +95,29 @@ export type UserImportLookups = {
   managerCodes: ReadonlySet<string>;
 };
 
-// Tra ve cac ma nam tren mot vong quan ly, tinh ca truong hop tu quan ly chinh minh.
+/**
+ * Tra ve cac ma nam tren mot vong quan ly, tinh ca truong hop tu quan ly chinh minh. A12: mot nhan vien co
+ * nhieu Quan ly nen di theo moi canh nhan vien sang Quan ly.
+ */
 export function findManagerCycles(
-  rows: ReadonlyArray<{ employeeCode: string; managerCode: string }>,
+  rows: ReadonlyArray<{ employeeCode: string; managerCodes: readonly string[] }>,
 ): Set<string> {
-  const managerOf = new Map(rows.map((row) => [row.employeeCode, row.managerCode]));
+  const managersOf = new Map(rows.map((row) => [row.employeeCode, row.managerCodes]));
   const inCycle = new Set<string>();
 
   for (const { employeeCode } of rows) {
-    const path = new Set<string>();
-    let current: string | undefined = employeeCode;
-    while (current && managerOf.has(current) && !path.has(current)) {
-      path.add(current);
-      current = managerOf.get(current);
+    const seen = new Set<string>();
+    const stack = [...(managersOf.get(employeeCode) ?? [])];
+    while (stack.length > 0) {
+      const current = stack.pop();
+      if (current === undefined || seen.has(current)) continue;
+      if (current === employeeCode) {
+        inCycle.add(employeeCode);
+        break;
+      }
+      seen.add(current);
+      stack.push(...(managersOf.get(current) ?? []));
     }
-    if (current === employeeCode) inCycle.add(employeeCode);
   }
   return inCycle;
 }
@@ -118,7 +138,7 @@ export function validateUserImportRows(
     result: importRowFields.safeParse(raw),
     employeeCode: raw.employeeCode.trim().toUpperCase(),
     orgUnitCode: raw.orgUnitCode.trim().toUpperCase(),
-    managerCode: raw.managerCode.trim().toUpperCase(),
+    managerCodes: splitManagerCodes(raw.managerCode),
     roleCodes: splitRoleCodes(raw.roleCodes),
     hiredAt: raw.hiredAt.trim(),
   }));
@@ -130,7 +150,7 @@ export function validateUserImportRows(
   const cycles = findManagerCycles(rowsWithKeys);
 
   return rowsWithKeys.map((row) => {
-    const { raw, result, employeeCode, orgUnitCode, managerCode } = row;
+    const { raw, result, employeeCode, orgUnitCode, managerCodes } = row;
     const errors = result.success ? [] : result.error.issues.map((issue) => issue.message);
 
     if ((countByCode.get(employeeCode) ?? 0) > 1) {
@@ -147,11 +167,13 @@ export function validateUserImportRows(
         errors.push(`Mã vai trò ${code} không tồn tại hoặc bạn không được gán`);
       }
     }
-    if (managerCode && !countByCode.has(managerCode) && !lookups.managerCodes.has(managerCode)) {
-      errors.push(`Mã quản lý ${managerCode} không tồn tại`);
+    for (const managerCode of managerCodes) {
+      if (!countByCode.has(managerCode) && !lookups.managerCodes.has(managerCode)) {
+        errors.push(`Mã quản lý ${managerCode} không tồn tại hoặc chưa có vai trò Quản lý`);
+      }
     }
     if (cycles.has(employeeCode)) {
-      errors.push('Quản lý trực tiếp tạo thành vòng lặp');
+      errors.push('Quản lý tạo thành vòng lặp');
     }
 
     const hiredAt = row.hiredAt ? parseDisplayDate(row.hiredAt) : '';

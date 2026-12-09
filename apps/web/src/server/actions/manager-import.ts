@@ -59,7 +59,10 @@ export async function commitManagerImportAction(
     const parsed = commitManagerImportInput.safeParse(raw);
     if (!parsed.success) return validationError(parsed.error);
 
-    const [changes, ip] = await Promise.all([commitManagerImport(parsed.data.rows), getClientIp()]);
+    const [changes, ip] = await Promise.all([
+      commitManagerImport(user, parsed.data.rows),
+      getClientIp(),
+    ]);
     after(() =>
       writeAuditMany(
         changes.map((row) => ({

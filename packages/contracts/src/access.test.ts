@@ -32,6 +32,7 @@ const PAGE_PROBES = [
   '/quan-tri/ho-tro',
   '/quan-tri/tai-khoan',
   '/quan-tri/diem-check-in',
+  '/quan-tri/diem-check-in/diem-moi',
   '/quan-tri/diem-check-in/nhap-excel',
   '/quan-tri/ket-noi',
   '/quan-tri/tinh-nang',
@@ -39,6 +40,7 @@ const PAGE_PROBES = [
 
 // Ma tran mong doi viet tay de phat hien khi quyen cua vai tro bi doi ngoai y muon.
 // A11: danh sach diem check-in chi Quan tri xem, Kinh doanh khong con trang Dai ly.
+// A12: Quan tri don vi chi duyet Diem moi, toa do; Nhan vien chi con trang Check-in.
 const EXPECTED_PAGES: Record<string, ReadonlyArray<(typeof PAGE_PROBES)[number]>> = {
   // A12: Kết nối, Tính năng ẩn theo cờ advancedAdmin.
   admin: PAGE_PROBES.filter((page) => !isHiddenPath(page)),
@@ -48,11 +50,11 @@ const EXPECTED_PAGES: Record<string, ReadonlyArray<(typeof PAGE_PROBES)[number]>
     '/kinh-doanh/bao-cao',
     '/quan-tri/ho-tro',
     '/quan-tri/tai-khoan',
-    '/quan-tri/diem-check-in',
+    '/quan-tri/diem-check-in/diem-moi',
   ],
   'unit-leader': ['/dashboard', '/kinh-doanh/check-in', '/kinh-doanh/bao-cao'],
   manager: ['/dashboard', '/kinh-doanh/check-in', '/kinh-doanh/bao-cao'],
-  staff: ['/dashboard', '/kinh-doanh/check-in'],
+  staff: ['/kinh-doanh/check-in'],
 };
 
 const EXPECTED_DEPARTMENTS: Record<string, readonly string[]> = {

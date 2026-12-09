@@ -264,7 +264,7 @@ export type ScopeContext = {
   userId: string;
   orgUnitId: string | null;
   orgUnitTreeIds: readonly string[];
-  /** Pham vi TEAM: id cua chinh minh va nhan vien co minh la Quan ly truc tiep. */
+  /** Pham vi TEAM: id cua chinh minh va nguoi duoc gan cho minh, nhieu tang (A12, bang user_managers). */
   teamUserIds: readonly string[];
 };
 
@@ -332,12 +332,28 @@ type RolePreset = {
 
 const ALL_CODES = PERMISSIONS.map((permission) => permission.code);
 
-function codesInModule(moduleName: string): PermissionCode[] {
-  return ALL_CODES.filter((code) => code.startsWith(`${moduleName}.`));
-}
+/**
+ * A12 (09/12/2026, quyết định 37): SeedGW chỉ phục vụ check-in. Nhân viên check-in, đề xuất điểm mới, báo lỗi;
+ * Quản lý xem thêm nhóm được gán cho mình; Quản trị đơn vị lo thêm tài khoản, điểm mới, báo lỗi của đơn vị.
+ * Đổi danh sách ở đây thì viết migration đồng bộ bảng _role_permissions (xem 20261209100000_user_managers).
+ */
+const CHECK_IN_STAFF: readonly PermissionCode[] = [
+  'sales.check-in.read',
+  'sales.check-in.create',
+  'sales.dealer.propose',
+  'support.request.create',
+];
 
-// Ba vai tro theo quyet dinh 28 (13/11/2026). Chuc danh ghi o ho so tai khoan, khong tach vai tro.
-// Task A3 van cho tao them vai tro tren giao dien neu can.
+/** Xem check-in, Bản đồ, tab Tổng hợp và xuất Excel trong phạm vi của vai trò. */
+const CHECK_IN_VIEWER: readonly PermissionCode[] = [
+  ...CHECK_IN_STAFF,
+  'sales.dashboard.read',
+  'sales.report.read',
+];
+
+/** A12: Lãnh đạo đơn vị không gán cho ai nữa, ẩn khỏi ô chọn vai trò; giữ vai trò để không mất lịch sử. */
+export const RETIRED_ROLE_CODES: ReadonlySet<string> = new Set(['unit-leader']);
+
 export const ROLE_PRESETS: readonly RolePreset[] = [
   { code: 'admin', name: 'Quản trị hệ thống', dataScope: 'ALL', permissions: ALL_CODES },
   {
@@ -345,99 +361,32 @@ export const ROLE_PRESETS: readonly RolePreset[] = [
     name: 'Quản trị đơn vị',
     dataScope: 'ORG_UNIT_TREE',
     permissions: [
-      // Quyet dinh 31: nguoi duyet chi la Quan ly va Lanh dao don vi; Quan tri don vi chi xem de ho tro.
-      ...codesInModule('sales').filter(
-        (code) =>
-          code !== 'sales.approval.review' &&
-          code !== 'sales.approval.override' &&
-          code !== 'sales.target.register' &&
-          code !== 'sales.target.assign' &&
-          code !== 'sales.route.register',
-      ),
-      ...codesInModule('support'),
+      ...CHECK_IN_VIEWER,
+      'support.request.manage',
       'admin.user.read',
       'admin.user.manage',
       'admin.user.export',
-      'admin.org-unit.read',
-      'admin.org-unit.assign',
-      'admin.dealer.read',
       'admin.dealer-location.approve',
       'admin.dealer-proposal.approve',
-      'admin.dealer.cleanup',
     ],
   },
   {
-    // Quyet dinh 31: Lanh dao don vi la Truong don vi, duyet cuoi Tuyen va Chi tieu (A10b).
     code: 'unit-leader',
     name: 'Lãnh đạo đơn vị',
     dataScope: 'ORG_UNIT_TREE',
-    permissions: [
-      'executive.overview.read',
-      'sales.dashboard.read',
-      'sales.approval.read',
-      'sales.approval.review',
-      'sales.target.read',
-      'sales.target.register',
-      'sales.target.assign',
-      'sales.dealer.read',
-      'sales.dealer.propose',
-      'sales.customer.read',
-      'sales.customer.create',
-      'sales.customer.update',
-      'sales.route.read',
-      'sales.route.register',
-      'sales.check-in.read',
-      'sales.check-in.create',
-      'sales.report.read',
-      'support.request.create',
-    ],
+    permissions: CHECK_IN_VIEWER,
   },
   {
-    // Quan ly cap tren truc tiep cua NVKD, chi thay nhom cua minh (pham vi TEAM).
+    // Thấy mình và người được gán cho mình, nhiều tầng (bảng user_managers).
     code: 'manager',
     name: 'Quản lý',
     dataScope: 'TEAM',
-    permissions: [
-      'sales.dashboard.read',
-      'sales.approval.read',
-      'sales.approval.review',
-      'sales.target.read',
-      'sales.target.register',
-      'sales.dealer.read',
-      'sales.dealer.propose',
-      'sales.dealer.create',
-      'sales.dealer.update',
-      'sales.customer.read',
-      'sales.customer.create',
-      'sales.customer.update',
-      'sales.route.read',
-      'sales.route.register',
-      'sales.check-in.read',
-      'sales.check-in.create',
-      'sales.report.read',
-      'support.request.create',
-    ],
+    permissions: CHECK_IN_VIEWER,
   },
   {
     code: 'staff',
     name: 'Nhân viên kinh doanh',
     dataScope: 'OWN',
-    permissions: [
-      'sales.dashboard.read',
-      'sales.target.read',
-      'sales.target.register',
-      'sales.dealer.read',
-      'sales.dealer.propose',
-      'sales.dealer.create',
-      'sales.dealer.update',
-      'sales.customer.read',
-      'sales.customer.create',
-      'sales.customer.update',
-      'sales.route.read',
-      'sales.route.register',
-      'sales.check-in.read',
-      'sales.check-in.create',
-      'support.request.create',
-    ],
+    permissions: CHECK_IN_STAFF,
   },
 ];

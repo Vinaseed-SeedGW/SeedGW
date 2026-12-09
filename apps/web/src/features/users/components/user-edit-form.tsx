@@ -31,7 +31,7 @@ export function UserEditForm({ user, options, children }: UserEditFormProps) {
       jobTitle: user.jobTitle,
       hiredAt: user.hiredAt,
       orgUnitId: user.orgUnitId ?? '',
-      managerId: user.managerId,
+      managerIds: user.managerIds,
       roleIds: user.roleIds,
     },
   });

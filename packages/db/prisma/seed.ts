@@ -9,7 +9,8 @@ const SEED_USERS = [
   { employeeCode: 'QT001', fullName: 'Nhân viên Quản trị', roleCode: 'operations' },
   // Quyet dinh 31: tai khoan mau cho luong NVKD, Quan ly, Lanh dao don vi.
   { employeeCode: 'QL001', fullName: 'Quản lý Kinh doanh', roleCode: 'manager' },
-  { employeeCode: 'LD001', fullName: 'Lãnh đạo đơn vị', roleCode: 'unit-leader' },
+  // A12: Lãnh đạo đơn vị không gán cho ai nữa, tài khoản mẫu chuyển sang Quản trị đơn vị.
+  { employeeCode: 'LD001', fullName: 'Lãnh đạo đơn vị', roleCode: 'operations' },
 ];
 
 async function main() {
@@ -75,7 +76,17 @@ async function main() {
       db.user.findUniqueOrThrow({ where: { employeeCode: 'QL001' } }),
       db.user.findUniqueOrThrow({ where: { employeeCode: 'LD001' } }),
     ]);
-    await db.user.update({ where: { employeeCode: 'KD001' }, data: { managerId: manager.id } });
+    const staff = await db.user.update({
+      where: { employeeCode: 'KD001' },
+      data: { managerId: manager.id },
+      select: { id: true },
+    });
+    // A12: pham vi Quan ly doc bang user_managers.
+    await db.userManager.upsert({
+      where: { userId_managerId: { userId: staff.id, managerId: manager.id } },
+      update: {},
+      create: { userId: staff.id, managerId: manager.id },
+    });
     await db.orgUnit.update({
       where: { id: company.id },
       data: { managerId: leader.id, hasManagerLevel: true },

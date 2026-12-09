@@ -15,7 +15,7 @@ type SlotProps = { children: ReactNode };
 function Sidebar({ homeHref, children }: SlotProps & { homeHref: string }) {
   return (
     <aside className="app-sidebar" aria-label="Menu chính">
-      <Link href={homeHref} className="app-sidebar-brand" aria-label="Về Hub">
+      <Link href={homeHref} className="app-sidebar-brand" aria-label="Về trang chính">
         <span className="when-expanded">
           <Logo variant="white" size="m" />
         </span>
