@@ -149,6 +149,10 @@ Dữ liệu trên màn hình là dữ liệu đợt thử, nói rõ khi trình b
   - **Xong khi**: web không còn mục Đại lý, Khách hàng, Tuyến; nhân viên chỉ thấy điểm gần; báo cáo, Dashboard tính theo điểm được ghé; phần lớn điểm có toạ độ.
 - [ ] **A12. SeedGW tối giản, chỉ phục vụ check-in** (yêu cầu 09/12, duyệt 09/12, quyết định 37, kế hoạch `docs/KE_HOACH_TOI_GIAN_CHECK_IN.md`, khoảng 7 buổi): bỏ Hub, vào thẳng Check-in; 4 vai trò Nhân viên, Quản lý, Quản trị đơn vị, Quản trị hệ thống; gán một nhân viên cho một hoặc nhiều Quản lý, Quản lý thấy nhiều tầng; tab Tổng hợp 8 khối biểu đồ thay Dashboard, Báo cáo; Báo lỗi có mã phiếu và email tới địa chỉ chỉ định; app rút Hôm nay, Tôi.
   - Các bước: P0 tài liệu, P1 cờ và menu, P2 vai trò và `user_managers`, P3 Tổng hợp, P4 Báo lỗi và email, P5 app, P6 thử và lên CDSV2.
+  - Đã làm 09/12: P0 đến P5 xong, mỗi bước một commit trên `main` (c0df6ab, 3b84d3e, 13e30e9, 8f3d353, 6fd66c2, d76354a), `pnpm check` đạt. Báo lỗi thay Hỗ trợ trên web và app; email phiếu mới và phiếu chuyển lên gửi qua worker (nodemailer, thử lại 5 lần, không gửi trùng, bảng `email_messages`).
+  - Đã thử 09/12 trên bản sao dữ liệu: gửi báo lỗi bằng Nhân viên và Quản trị đơn vị, nhận, Chuyển lên, email tới máy chủ thư giả đúng nội dung, gửi lại khi lỗi, không gửi trùng; trang Báo lỗi không tràn ở 1440, 1024, 768, 375 px.
+  - Lên CDSV2 09/12: sao lưu seedgw-20261209-1607, bản d76354a, migration `user_managers` và `email_messages` chạy xong; LD001 sang Quản trị đơn vị, ADMIN bỏ vai trò Lãnh đạo đơn vị (có nhật ký); tính lại bảng gộp lượt ghé 01/12 đến 09/12 (15 lượt). Gửi bản cập nhật app kênh thử nghiệm (nhóm 19b8c3d8), giữ đường hầm đang dùng.
+  - Chưa thử: đăng nhập web thật sau khi lên, app trên điện thoại, email thật (chưa có tài khoản gửi thư), worker gửi qua hàng đợi Redis thật.
   - Còn cần bạn: địa chỉ email nhận báo lỗi, tài khoản gửi thư (SMTP), danh sách Quản trị đơn vị, Excel mã quản lý và mã nhân viên, có bật link Zalo không.
   - **Xong khi**: như mục "Xong khi" trong kế hoạch.
 
