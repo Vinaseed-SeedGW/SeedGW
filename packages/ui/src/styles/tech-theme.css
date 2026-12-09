@@ -254,7 +254,57 @@
   animation-delay: 240ms;
 }
 
+/* Tab Tổng hợp (A12): ô lưới nhiệt hiện dần, thanh chạy ra, chấm mới nhấp nháy. Dưới 1 giây, chạy một lần. */
+@keyframes seedgw-cell-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes seedgw-bar-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes seedgw-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.tech-cell-in {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: seedgw-cell-in 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--cell-delay, 0ms);
+}
+
+.tech-bar-grow {
+  transform-origin: left center;
+  animation: seedgw-bar-grow 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.tech-blink {
+  animation: seedgw-blink 1.2s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .tech-cell-in,
+  .tech-bar-grow,
+  .tech-blink,
   .tech-orb-1,
   .tech-orb-2,
   .tech-live-dot,

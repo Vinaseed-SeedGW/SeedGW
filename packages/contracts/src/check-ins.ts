@@ -211,7 +211,7 @@ export type MobileHistoryResult = z.infer<typeof mobileHistoryResult>;
 
 // ---------- Bản đồ hành trình một ngày trên web (V2b) ----------
 
-export const CHECK_IN_TABS = ['danh-sach', 'ban-do'] as const;
+export const CHECK_IN_TABS = ['danh-sach', 'ban-do', 'tong-hop'] as const;
 export type CheckInTab = (typeof CHECK_IN_TABS)[number];
 
 export const checkInTabParam = z.object({
