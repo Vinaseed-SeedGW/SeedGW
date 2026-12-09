@@ -16,7 +16,6 @@ import {
   type TesterProfile,
 } from '../sync/track-db';
 import { COLORS, FONT, RADIUS, SHADOW, SPACE } from '../theme';
-import { SUPPORT_FAB_CLEARANCE } from './support-fab';
 import { AppFooter } from './app-footer';
 import { Button } from './button';
 import { cardStyle, InfoRow } from './info-row';
@@ -24,7 +23,6 @@ import { StatusPill } from './status-pill';
 import { Text, TextInput } from './text';
 import type { SyncControl } from './use-sync';
 import type { TrackingControl } from './use-tracking';
-import { getPushRegistrationError, type PushState } from '../sync/push';
 
 const PERMISSION_LABEL = {
   ALWAYS: 'Luôn cho phép',
@@ -39,29 +37,12 @@ type Props = {
   onWithdrawConsent: () => void;
   /** Sổ đồng ý, giấy xác nhận (25/11/2026); null ở bản thử chưa nối máy chủ. */
   onOpenConsents: (() => void) | null;
-  /** Màn hình Hỗ trợ (T3); null ở bản thử chưa nối máy chủ. */
+  /** Màn Báo lỗi (T3, A12); null ở bản thử chưa nối máy chủ. */
   support: { unreadCount: number; pendingCount: number; onOpen: () => void } | null;
-  /** Trạng thái thông báo đẩy (M7); null ở bản thử chưa nối máy chủ. */
-  notifications: { state: PushState | null; onRefresh: () => void } | null;
 };
 
-const PUSH_LABEL: Record<PushState, string> = {
-  GRANTED: 'Đang bật',
-  DENIED:
-    'Đang tắt. Bật trong Cài đặt của điện thoại để nhận trả lời Hỗ trợ, kết quả duyệt điểm mới.',
-  UNDETERMINED: 'Chưa bật',
-  UNSUPPORTED: 'Bản app đang cài chưa có thông báo, cần cài bản mới.',
-};
-
-/** Tab Tôi (IA): thông tin, Hỗ trợ, quyền vị trí, rút lại đồng ý, đăng xuất, thông tin kỹ thuật, chân trang. */
-export function MeTab({
-  control,
-  account,
-  onWithdrawConsent,
-  onOpenConsents,
-  support,
-  notifications,
-}: Props) {
+/** Tab Tôi (IA): thông tin, Báo lỗi, quyền vị trí, rút lại đồng ý, đăng xuất, thông tin kỹ thuật, chân trang. */
+export function MeTab({ control, account, onWithdrawConsent, onOpenConsents, support }: Props) {
   const { state, actions } = control;
   const [showTech, setShowTech] = useState(false);
 
@@ -115,7 +96,7 @@ export function MeTab({
 
       <View style={[styles.card, SHADOW.card]}>
         <View style={styles.cardHead}>
-          <Text style={styles.section}>Hỗ trợ</Text>
+          <Text style={styles.section}>Báo lỗi</Text>
           {support && support.unreadCount > 0 ? (
             <StatusPill tone="danger" label={`${support.unreadCount} trả lời mới`} />
           ) : null}
@@ -124,8 +105,8 @@ export function MeTab({
           <>
             <Text style={styles.body}>
               {support.unreadCount > 0
-                ? `${support.unreadCount} yêu cầu có trả lời mới`
-                : 'Hỏi đáp, báo lỗi, góp ý gửi tới Quản trị đơn vị của bạn.'}
+                ? `${support.unreadCount} phiếu có trả lời mới`
+                : 'App chạy sai, không lưu được: báo ở đây, xem trả lời ở Lỗi tôi đã báo.'}
             </Text>
             {support.pendingCount > 0 ? (
               <Text style={styles.muted}>
@@ -133,7 +114,7 @@ export function MeTab({
               </Text>
             ) : null}
             <View style={styles.actions}>
-              <Button label="Mở Hỗ trợ" onPress={support.onOpen} variant="ghost" />
+              <Button label="Báo lỗi, Lỗi tôi đã báo" onPress={support.onOpen} variant="ghost" />
             </View>
           </>
         ) : (
@@ -143,35 +124,6 @@ export function MeTab({
           </Text>
         )}
       </View>
-
-      {notifications ? (
-        <View style={[styles.card, SHADOW.card]}>
-          <View style={styles.cardHead}>
-            <Text style={styles.section}>Thông báo</Text>
-            {notifications.state ? (
-              <StatusPill
-                tone={notifications.state === 'GRANTED' ? 'brand' : 'warning'}
-                label={notifications.state === 'GRANTED' ? 'Đang bật' : 'Chưa bật'}
-              />
-            ) : null}
-          </View>
-          {notifications.state ? (
-            <Text style={styles.body}>{PUSH_LABEL[notifications.state]}</Text>
-          ) : null}
-          {notifications.state === 'GRANTED' && getPushRegistrationError() ? (
-            <Text style={styles.muted}>{getPushRegistrationError()}</Text>
-          ) : null}
-          {notifications.state === 'DENIED' ? (
-            <View style={styles.actions}>
-              <Button
-                label="Mở Cài đặt"
-                onPress={() => void Linking.openSettings().then(notifications.onRefresh)}
-                variant="ghost"
-              />
-            </View>
-          ) : null}
-        </View>
-      ) : null}
 
       <View style={[styles.card, SHADOW.card]}>
         <View style={styles.cardHead}>
@@ -206,7 +158,7 @@ export function MeTab({
         <ProfileForm />
       )}
       <Text style={[styles.muted, styles.deleteNote]}>
-        {`Muốn xoá tài khoản SeedGW, gửi yêu cầu ở mục Hỗ trợ hoặc liên hệ ${FOOTER.department}: ${FOOTER.email}, SĐT ${FOOTER.phone}.`}
+        {`Muốn xoá tài khoản SeedGW, gửi ở mục Báo lỗi hoặc liên hệ ${FOOTER.department}: ${FOOTER.email}, SĐT ${FOOTER.phone}.`}
       </Text>
       {onOpenConsents ? (
         <Pressable accessibilityRole="button" onPress={onOpenConsents} style={styles.link}>
@@ -332,7 +284,7 @@ function ClearTestData() {
 
 const styles = StyleSheet.create({
   scroll: { flex: 1, backgroundColor: COLORS.canvas },
-  content: { padding: SPACE.lg, gap: SPACE.md, paddingBottom: SUPPORT_FAB_CLEARANCE },
+  content: { padding: SPACE.lg, gap: SPACE.md, paddingBottom: SPACE.xl },
   profileHero: {
     backgroundColor: COLORS.brand,
     borderRadius: RADIUS.xl,

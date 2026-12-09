@@ -6,7 +6,6 @@ import type { DealerChoice } from '../api/dealers';
 import { startOfVnDay } from '../sync/geo';
 import { readLocalHistory } from '../sync/track-db';
 import { COLORS, FONT, RADIUS, SPACE } from '../theme';
-import { SUPPORT_FAB_CLEARANCE } from './support-fab';
 import { Button } from './button';
 import { DealerResults, toChoice, useDealerSearch } from './dealer-picker';
 import { BackBar } from './back-bar';
@@ -131,7 +130,7 @@ export function NearbyScreen({ onPick, onClose }: Props) {
 
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: COLORS.canvas },
-  content: { padding: SPACE.lg, gap: SPACE.sm, paddingBottom: SUPPORT_FAB_CLEARANCE },
+  content: { padding: SPACE.lg, gap: SPACE.sm, paddingBottom: SPACE.xl },
   title: { fontSize: 20, fontWeight: FONT.bold, color: COLORS.brand },
   muted: { fontSize: 14, color: COLORS.textMuted },
   danger: { fontSize: 14, color: COLORS.danger },

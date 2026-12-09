@@ -23,6 +23,8 @@ export const GET = mobileRoute(async (request: Request) => {
     pendingApprovalCount,
     // M10 (20/11/2026): nút Thêm đại lý ở tab Tuyến.
     canProposeDealer: user.permissions.has('sales.dealer.propose'),
+    // A12 (09/12/2026): Quản trị đơn vị thấy dòng Điểm mới chờ duyệt dẫn lên web. App cũ bỏ qua.
+    canApproveDealerProposal: user.permissions.has('admin.dealer-proposal.approve'),
     serverTime: new Date().toISOString(),
   });
 });

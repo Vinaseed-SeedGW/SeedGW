@@ -25,6 +25,8 @@ export type Capabilities = {
   pendingApprovalCount: number;
   /** M10: nút Thêm đại lý ở tab Tuyến. */
   canProposeDealer: boolean;
+  /** A12: Quản trị đơn vị, dòng Điểm mới chờ duyệt dẫn lên web. */
+  canApproveDealerProposal: boolean;
 };
 
 export async function loadCapabilities(): Promise<Capabilities | null> {
@@ -35,6 +37,7 @@ export async function loadCapabilities(): Promise<Capabilities | null> {
     canReviewApprovals: result.data.canReviewApprovals === true,
     pendingApprovalCount: result.data.pendingApprovalCount ?? 0,
     canProposeDealer: result.data.canProposeDealer === true,
+    canApproveDealerProposal: result.data.canApproveDealerProposal === true,
   };
 }
 

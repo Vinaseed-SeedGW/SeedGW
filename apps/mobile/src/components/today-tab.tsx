@@ -6,7 +6,6 @@ import { searchDealers, type DealerChoice } from '../api/dealers';
 import { formatKm, formatVnDate, formatVnTime, startOfVnDay } from '../sync/geo';
 import { computeDayStats, getOpenSession, readLocalHistory } from '../sync/track-db';
 import { COLORS, FONT, RADIUS, SHADOW, SPACE } from '../theme';
-import { SUPPORT_FAB_CLEARANCE } from './support-fab';
 import { Button } from './button';
 import { distanceText, toChoice } from './dealer-picker';
 import { StatusPill } from './status-pill';
@@ -80,10 +79,12 @@ type Props = {
   onOpenRoute: (() => void) | null;
   /** Có khi đã đăng nhập máy chủ: mở màn Chỉ tiêu của tôi (K3a). */
   showTarget: boolean;
-  /** Mở Hỗ trợ điền sẵn báo lỗi gửi dữ liệu (T3). */
+  /** Mở Báo lỗi điền sẵn lỗi gửi dữ liệu (T3). */
   onReportProblem: ((detail: string) => void) | null;
   /** Quản lý và Lãnh đạo đơn vị có mục Cần duyệt (A10b), đặt ở trang chủ cho dễ thấy. */
   approvals: { pendingCount: number; onOpen: () => void } | null;
+  /** A12: Quản trị đơn vị mở trang Điểm mới trên web để duyệt. */
+  onReviewOnWeb: (() => void) | null;
   refreshKey: number;
 };
 
@@ -97,6 +98,7 @@ export function TodayTab({
   showTarget,
   onReportProblem,
   approvals,
+  onReviewOnWeb,
   refreshKey,
 }: Props) {
   const { state, actions } = control;
@@ -194,6 +196,18 @@ export function TodayTab({
         </View>
       ) : null}
 
+      {onReviewOnWeb ? (
+        <View style={[styles.card, SHADOW.card]}>
+          <Text style={styles.cardTitle}>Điểm mới chờ duyệt</Text>
+          <Text style={styles.body}>
+            Duyệt Điểm mới nhân viên đề xuất trên web, trang Quản trị, Điểm check-in.
+          </Text>
+          <View style={styles.actions}>
+            <Button label="Mở trên web" onPress={onReviewOnWeb} variant="ghost" />
+          </View>
+        </View>
+      ) : null}
+
       {showTarget ? <TargetCard refreshKey={refreshKey} /> : null}
 
       {next ? (
@@ -287,7 +301,7 @@ function Figure({ value, label }: { value: string; label: string }) {
 
 const styles = StyleSheet.create({
   scroll: { flex: 1, backgroundColor: COLORS.canvas },
-  content: { padding: SPACE.lg, gap: SPACE.md, paddingBottom: SUPPORT_FAB_CLEARANCE },
+  content: { padding: SPACE.lg, gap: SPACE.md, paddingBottom: SPACE.xl },
   hero: {
     backgroundColor: COLORS.brand,
     borderRadius: RADIUS.xl,

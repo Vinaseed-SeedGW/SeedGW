@@ -11,18 +11,13 @@ import {
   View,
 } from 'react-native';
 import {
-  SUPPORT_SEVERITY_LABEL,
+  bugReportForm,
   SUPPORT_STATUS_LABEL,
-  SUPPORT_TYPE_LABEL,
-  supportRequestForm,
-  supportSeverity,
-  supportType,
+  supportTitleFromBody,
   type SupportContext,
   type SupportDetail,
-  type SupportSeverity,
   type SupportStatus,
   type SupportSummary,
-  type SupportType,
 } from '@seedgw/contracts/support';
 import { freshAccessToken } from '../api/client';
 import { API_URL, newId } from '../api/session';
@@ -44,7 +39,7 @@ import { BackBar } from './back-bar';
 import { Button } from './button';
 import { Text, TextInput } from './text';
 
-// Màn hình Hỗ trợ trên app (T3), mở từ tab Tôi: yêu cầu của tôi, tạo yêu cầu, trao đổi.
+// Màn Báo lỗi trên app (T3, A12), mở từ tab Tôi: gửi báo lỗi một ô nội dung, Lỗi tôi đã báo, trao đổi.
 // Mọi thứ soạn ra vào hàng đợi trên máy trước, có mạng mới gửi, nên mất mạng vẫn soạn được.
 
 const POLL_MS = 30_000;
@@ -101,48 +96,6 @@ function StatusTag({ status }: { status: SupportStatus | 'PENDING' }) {
   );
 }
 
-function Choice<T extends string>({
-  options,
-  value,
-  onChange,
-  label,
-}: {
-  options: readonly { value: T; label: string }[];
-  value: T | null;
-  onChange: (value: T) => void;
-  label: string;
-}) {
-  return (
-    <View style={styles.choices} accessibilityRole="radiogroup" accessibilityLabel={label}>
-      {options.map((option) => {
-        const selected = option.value === value;
-        return (
-          <Pressable
-            key={option.value}
-            accessibilityRole="radio"
-            accessibilityState={{ selected }}
-            onPress={() => onChange(option.value)}
-            style={[styles.choice, selected && styles.choiceSelected]}
-          >
-            <Text style={[styles.choiceText, selected && styles.choiceTextSelected]}>
-              {option.label}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
-
-const TYPE_OPTIONS = supportType.options.map((value) => ({
-  value,
-  label: SUPPORT_TYPE_LABEL[value],
-}));
-const SEVERITY_OPTIONS = supportSeverity.options.map((value) => ({
-  value,
-  label: SUPPORT_SEVERITY_LABEL[value],
-}));
-
 function ScreenshotToggle({
   shot,
   attached,
@@ -180,16 +133,18 @@ function CreateForm({
   prefill: SupportPrefill | null;
   onCreated: (requestClientId: string) => void;
 }) {
-  const [type, setType] = useState<SupportType>(prefill ? 'BUG' : 'QUESTION');
-  const [severity, setSeverity] = useState<SupportSeverity | null>(prefill ? 'MAJOR' : null);
-  const [title, setTitle] = useState(prefill?.title ?? '');
-  const [body, setBody] = useState(prefill?.body ?? '');
+  const [body, setBody] = useState(
+    prefill
+      ? `${prefill.title}
+${prefill.body}`
+      : '',
+  );
   const shot = prefill?.screenshot ?? recentScreen();
   const [attach, setAttach] = useState(Boolean(prefill?.screenshot));
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   async function submit() {
-    const parsed = supportRequestForm.safeParse({ type, severity, title, body });
+    const parsed = bugReportForm.safeParse({ body });
     if (!parsed.success) {
       setErrors(
         Object.fromEntries(
@@ -204,9 +159,9 @@ function CreateForm({
         ? [{ clientId: newId(), fileName: `man-hinh-${shot.screen}.jpg`, base64: shot.base64 }]
         : [];
     const requestClientId = queueSupportRequest({
-      type: parsed.data.type,
-      severity: parsed.data.severity,
-      title: parsed.data.title,
+      type: 'BUG',
+      severity: null,
+      title: supportTitleFromBody(parsed.data.body),
       body: parsed.data.body,
       context: {
         ...(prefill?.context ?? {}),
@@ -221,37 +176,14 @@ function CreateForm({
 
   return (
     <View style={styles.form}>
-      <Text style={styles.label}>Loại yêu cầu</Text>
-      <Choice options={TYPE_OPTIONS} value={type} onChange={setType} label="Loại yêu cầu" />
-      {type === 'BUG' ? (
-        <>
-          <Text style={styles.label}>Mức độ</Text>
-          <Choice
-            options={SEVERITY_OPTIONS}
-            value={severity}
-            onChange={setSeverity}
-            label="Mức độ"
-          />
-          {errors.severity ? <Text style={styles.error}>{errors.severity}</Text> : null}
-        </>
-      ) : null}
-      <Text style={styles.label}>Tiêu đề</Text>
-      <TextInput
-        value={title}
-        onChangeText={setTitle}
-        maxLength={120}
-        accessibilityLabel="Tiêu đề"
-        style={styles.input}
-      />
-      {errors.title ? <Text style={styles.error}>{errors.title}</Text> : null}
-      <Text style={styles.label}>Nội dung</Text>
+      <Text style={styles.label}>Nội dung lỗi</Text>
       <TextInput
         value={body}
         onChangeText={setBody}
         multiline
         maxLength={4000}
-        accessibilityLabel="Nội dung"
-        placeholder="Bạn đang làm gì, thấy gì, mong muốn gì"
+        accessibilityLabel="Nội dung lỗi"
+        placeholder="Bạn đang làm gì, thấy lỗi gì, lỗi lặp lại hay chỉ một lần"
         style={[styles.input, styles.multiline]}
       />
       {errors.body ? <Text style={styles.error}>{errors.body}</Text> : null}
@@ -260,7 +192,7 @@ function CreateForm({
         App tự gửi kèm phiên bản app và loại máy để quản trị dễ kiểm tra.
       </Text>
       <View style={styles.actions}>
-        <Button label="Gửi yêu cầu" onPress={() => void submit()} />
+        <Button label="Gửi báo lỗi" onPress={() => void submit()} />
       </View>
     </View>
   );
@@ -390,7 +322,7 @@ function PendingList({
         <View key={item.id} style={styles.pendingRow}>
           <Text style={styles.body}>
             {item.kind === 'REQUEST'
-              ? `Yêu cầu: ${item.title ?? ''}`
+              ? `Báo lỗi: ${item.title ?? ''}`
               : `Tin: ${item.body || 'Tệp đính kèm'}`}
           </Text>
           <Text style={styles.muted}>
@@ -460,12 +392,12 @@ function Detail({
 
   return (
     <View style={styles.fill}>
-      <BackBar title={code ? `Yêu cầu ${code}` : 'Yêu cầu chờ gửi'} onBack={onBack} />
+      <BackBar title={code ? `Phiếu ${code}` : 'Báo lỗi chờ gửi'} onBack={onBack} />
       <ScrollView contentContainerStyle={styles.content}>
         {error ? <Text style={styles.error}>{error}</Text> : null}
         {!code ? (
           <Text style={styles.muted}>
-            Yêu cầu đang chờ gửi lên máy chủ. Có mạng app tự gửi, không cần làm gì thêm.
+            Báo lỗi đang chờ gửi lên máy chủ. Có mạng app tự gửi, không cần làm gì thêm.
           </Text>
         ) : null}
         {code && !detail && !error ? <ActivityIndicator color={COLORS.brand} /> : null}
@@ -477,8 +409,7 @@ function Detail({
                 <StatusTag status={detail.status} />
               </View>
               <Text style={styles.muted}>
-                {SUPPORT_TYPE_LABEL[detail.type]}
-                {detail.severity ? `, ${SUPPORT_SEVERITY_LABEL[detail.severity]}` : ''}
+                {detail.code}
                 {detail.assigneeName ? `, ${detail.assigneeName} đang xử lý` : ''}
               </Text>
             </View>
@@ -494,7 +425,7 @@ function Detail({
         />
         {detail?.actions.canReopen ? (
           <View style={styles.card}>
-            <Text style={styles.muted}>Chưa ổn? Mở lại trong 7 ngày kể từ khi xong.</Text>
+            <Text style={styles.muted}>Chưa ổn? Mở lại trong 7 ngày kể từ khi Đã xử lý.</Text>
             <View style={styles.actions}>
               <Button label="Mở lại" onPress={() => void reopen()} variant="ghost" />
             </View>
@@ -516,7 +447,7 @@ function RequestRow({ item, onOpen }: { item: SupportSummary; onOpen: () => void
         <StatusTag status={item.status} />
       </View>
       <Text style={styles.muted}>
-        {item.code}, {SUPPORT_TYPE_LABEL[item.type]}, {when(item.lastActivityAt)}
+        {item.code}, {when(item.lastActivityAt)}
       </Text>
       {item.unread ? <Text style={styles.newReply}>Có trả lời mới</Text> : null}
     </Pressable>
@@ -530,7 +461,7 @@ export function SupportScreen({
 }: {
   onClose: () => void;
   prefill: SupportPrefill | null;
-  /** Mở thẳng yêu cầu này, ví dụ khi bấm thông báo Quản trị đã trả lời (M7). */
+  /** Mở thẳng phiếu này, ví dụ khi bấm thông báo Quản trị đã trả lời (M7). */
   openCode: string | null;
 }) {
   const [view, setView] = useState<View_>(
@@ -580,7 +511,7 @@ export function SupportScreen({
     return (
       <View style={styles.fill}>
         <BackBar
-          title="Gửi yêu cầu hỗ trợ"
+          title="Gửi báo lỗi"
           onBack={() => (prefill ? onClose() : setView({ name: 'list' }))}
         />
         <ScrollView contentContainerStyle={styles.content}>
@@ -597,15 +528,16 @@ export function SupportScreen({
 
   return (
     <View style={styles.fill}>
-      <BackBar title="Hỗ trợ" onBack={onClose} />
+      <BackBar title="Báo lỗi" onBack={onClose} />
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.body}>
-          Hỏi đáp, báo lỗi, góp ý gửi tới Quản trị đơn vị của bạn. Mất mạng vẫn soạn được, có mạng
-          app tự gửi.
+          App chạy sai, không lưu được, không mở được trang: báo ở đây để có mã phiếu và theo dõi
+          trả lời. Mất mạng vẫn soạn được, có mạng app tự gửi.
         </Text>
         <View style={styles.actions}>
-          <Button label="Gửi yêu cầu mới" onPress={() => setView({ name: 'create' })} />
+          <Button label="Gửi báo lỗi" onPress={() => setView({ name: 'create' })} />
         </View>
+        <Text style={styles.section}>Lỗi tôi đã báo</Text>
         {error ? <Text style={styles.error}>{error}</Text> : null}
         {pending.map((item) => (
           <Pressable
@@ -628,7 +560,7 @@ export function SupportScreen({
         ))}
         {list === null && !error ? <ActivityIndicator color={COLORS.brand} /> : null}
         {list && list.length === 0 && pending.length === 0 ? (
-          <Text style={styles.muted}>Bạn chưa gửi yêu cầu nào.</Text>
+          <Text style={styles.muted}>Bạn chưa báo lỗi nào.</Text>
         ) : null}
         {list?.map((item) => (
           <RequestRow

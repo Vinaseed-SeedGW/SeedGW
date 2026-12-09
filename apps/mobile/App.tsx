@@ -6,6 +6,7 @@ import brandRegular from './assets/fonts/UTMNeoSansIntel-Regular.ttf';
 import {
   ActivityIndicator,
   Alert,
+  Linking,
   Platform,
   SafeAreaView,
   StatusBar,
@@ -20,22 +21,21 @@ import { refreshTrackingSettings } from './src/api/tracking-settings';
 import type { DealerChoice } from './src/api/dealers';
 import { ConsentScreen } from './src/components/consent-screen';
 import { stopTracking } from './src/sync/background-tracking';
-import { serverEnabled } from './src/api/session';
+import { API_URL, serverEnabled } from './src/api/session';
 import { AppHeader } from './src/components/app-header';
 import { ApprovalsScreen } from './src/components/approvals-screen';
 import { ConsentRecordsScreen } from './src/components/consent-records-screen';
-import { SupportFab } from './src/components/support-fab';
 import { SupportScreen, type SupportPrefill } from './src/components/support-screen';
 import { readSupportBadge } from './src/api/support';
 import { countPendingSupport } from './src/sync/support-outbox';
 import { rememberScreen } from './src/sync/support-screenshot';
 import { installErrorReporter } from './src/sync/error-report';
-import { onPushOpened, readPushState, registerForPush, type PushState } from './src/sync/push';
+import { onPushOpened, registerForPush } from './src/sync/push';
 import { HistoryTab } from './src/components/history-tab';
 import { LoginScreen } from './src/components/login-screen';
 import { MeTab } from './src/components/me-tab';
 import { NearbyScreen } from './src/components/nearby-screen';
-import { TabBar, TABS, type TabKey } from './src/components/tab-bar';
+import { TabBar, type TabKey } from './src/components/tab-bar';
 import { TodayTab } from './src/components/today-tab';
 import { useTracking } from './src/components/use-tracking';
 import { useAutoSync, useSession } from './src/components/use-sync';
@@ -85,14 +85,13 @@ function Main({ signedIn }: { signedIn: boolean }) {
   const [presetDealer, setPresetDealer] = useState<DealerChoice | null>(null);
   const [cameraIntent, setCameraIntent] = useState<CameraIntent>('check-in');
   const [consent, setConsent] = useState<ConsentState | 'checking'>('checking');
-  // Màn mở chồng lên tab (app tinh gọn 25/11): Điểm gần tôi, Cần duyệt (A10b), Hỗ trợ.
+  // Màn mở chồng lên tab (app tinh gọn 25/11): Điểm gần tôi, Cần duyệt (A10b), Báo lỗi.
   const [overlay, setOverlay] = useState<'nearby' | 'approvals' | 'support' | 'consents' | null>(
     null,
   );
   const [supportPrefill, setSupportPrefill] = useState<SupportPrefill | null>(null);
   const [supportUnread, setSupportUnread] = useState(0);
   const [supportCode, setSupportCode] = useState<string | null>(null);
-  const [pushState, setPushState] = useState<PushState | null>(null);
   const [capabilities, setCapabilities] = useState<Capabilities | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
 
@@ -111,13 +110,7 @@ function Main({ signedIn }: { signedIn: boolean }) {
   // Thông báo đẩy (M7): đã đồng ý chia sẻ vị trí và đăng nhập thì xin quyền, gửi mã lên máy chủ.
   useEffect(() => {
     if (!session || consent !== 'accepted') return;
-    let cancelled = false;
-    void registerForPush().then((state) => {
-      if (!cancelled) setPushState(state);
-    });
-    return () => {
-      cancelled = true;
-    };
+    void registerForPush();
   }, [session, consent]);
 
   // Mở màn tương ứng một thông báo: bấm thông báo đẩy hoặc bấm trong màn Thông báo (D4).
@@ -143,7 +136,7 @@ function Main({ signedIn }: { signedIn: boolean }) {
     return onPushOpened(openTarget);
   }, [session, openTarget]);
 
-  // Số đỏ Hỗ trợ: hỏi khi mở app và mỗi 60 giây khi app đang mở.
+  // Số đỏ Báo lỗi: hỏi khi mở app và mỗi 60 giây khi app đang mở.
   useEffect(() => {
     if (!session) return;
     let cancelled = false;
@@ -229,15 +222,6 @@ function Main({ signedIn }: { signedIn: boolean }) {
 
   const account = session ? { user: session.user, sync } : null;
 
-  // Nút nổi Hỗ trợ (quyết định 32): chụp màn hình đang xem để người dùng chọn đính kèm, rồi mở Hỗ trợ.
-  function openSupport() {
-    const label = TABS.find((item) => item.key === tab)?.label ?? '';
-    void rememberScreen(label).finally(() => {
-      setSupportPrefill(null);
-      setOverlay('support');
-    });
-  }
-
   function reportProblem(detail: string) {
     void rememberScreen('Hôm nay').then((screenshot) => {
       setSupportPrefill({
@@ -297,6 +281,11 @@ function Main({ signedIn }: { signedIn: boolean }) {
                   }
                 : null
             }
+            onReviewOnWeb={
+              account && capabilities?.canApproveDealerProposal
+                ? () => void Linking.openURL(`${API_URL}/quan-tri/diem-check-in/diem-moi`)
+                : null
+            }
             refreshKey={refreshKey}
           />
         ) : null}
@@ -316,19 +305,7 @@ function Main({ signedIn }: { signedIn: boolean }) {
                   }
                 : null
             }
-            notifications={
-              account
-                ? {
-                    state: pushState,
-                    onRefresh: () => void readPushState().then(setPushState),
-                  }
-                : null
-            }
           />
-        ) : null}
-        {/* Nút nổi Hỗ trợ chỉ ở tab Tôi (app tinh gọn 25/11), các tab khác để dành chỗ cho check-in. */}
-        {account && tab === 'me' ? (
-          <SupportFab count={supportUnread} onPress={openSupport} />
         ) : null}
       </View>
       <TabBar active={tab} onChange={setTab} badges={{ me: supportUnread }} />
