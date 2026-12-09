@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { FEATURES } from '@seedgw/contracts/features';
 import {
   SUPPORT_INBOX_VIEW_LABEL,
   supportInboxView,
@@ -14,10 +15,12 @@ export function SupportInboxTabs({ active }: { active: SupportInboxView | 'STATS
       label: SUPPORT_INBOX_VIEW_LABEL[view],
       href: `/quan-tri/ho-tro?xem=${supportInboxViewSlug(view)}`,
     })),
-    { key: 'STATS' as const, label: 'Thống kê', href: '/quan-tri/ho-tro/thong-ke' },
+    ...(FEATURES.supportSla
+      ? [{ key: 'STATS' as const, label: 'Thống kê', href: '/quan-tri/ho-tro/thong-ke' }]
+      : []),
   ];
   return (
-    <nav aria-label="Nhóm yêu cầu" className="mt-4 flex flex-wrap gap-2 border-b border-border">
+    <nav aria-label="Nhóm phiếu" className="mt-4 flex flex-wrap gap-2 border-b border-border">
       {tabs.map((tab) => (
         <Link
           key={tab.key}

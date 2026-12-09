@@ -11,7 +11,6 @@ import { BackArrowLink } from '@/features/shell/components/back-arrow';
 import { GlobalSearch } from '@/features/shell/components/global-search';
 import { ImpersonationBanner } from '@/features/shell/components/impersonation-banner';
 import { SystemFeaturesButton } from '@/features/shell/components/system-features-button';
-import { SupportLauncher } from '@/features/support/components/support-launcher';
 
 type HubLayoutProps = {
   userName: string;
@@ -63,7 +62,6 @@ export function HubLayout({ userName, searchPages, backHref, children }: HubLayo
         <div className="mx-auto max-w-285">{children}</div>
       </main>
       <AppFooter variant="full" />
-      <SupportLauncher />
     </div>
   );
 }

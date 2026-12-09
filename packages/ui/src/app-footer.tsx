@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { FOOTER } from '@seedgw/config/footer';
 import { cn } from './cn';
 import { Logo } from './logo';
@@ -30,12 +31,16 @@ function Contact() {
 const FOOTER_CLASS =
   'border-border bg-surface text-text-muted flex flex-wrap items-center justify-between border-t text-sm';
 
-export function AppFooter({ variant }: { variant: 'full' | 'compact' }) {
+/** `extra`: lối tắt đặt cuối chân trang, ví dụ link Báo lỗi (A12). */
+export function AppFooter({ variant, extra }: { variant: 'full' | 'compact'; extra?: ReactNode }) {
   if (variant === 'compact') {
     return (
       <footer className={cn(FOOTER_CLASS, 'gap-x-6 gap-y-1 px-5 py-2')}>
         <Copyright />
-        <Contact />
+        <span className="flex flex-wrap items-center gap-x-6 gap-y-1">
+          <Contact />
+          {extra}
+        </span>
       </footer>
     );
   }

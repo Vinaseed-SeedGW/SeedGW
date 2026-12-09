@@ -1,6 +1,6 @@
 import Link from 'next/link';
-import type { ReactNode } from 'react';
-import { canAccessDepartment, canAccessPath } from '@seedgw/contracts/access';
+import { Suspense, type ReactNode } from 'react';
+import { canAccessDepartment, canAccessPath, supportButtonMode } from '@seedgw/contracts/access';
 import { DEPARTMENTS, type DepartmentSlug } from '@seedgw/contracts/departments';
 import { FEATURES } from '@seedgw/contracts/features';
 import { DEFAULT_LANDING_PATH } from '@seedgw/contracts/landing';
@@ -16,8 +16,8 @@ import { ImpersonationBanner } from '@/features/shell/components/impersonation-b
 import { SystemFeaturesButton } from '@/features/shell/components/system-features-button';
 import { listSearchPages } from '@/features/shell/search-pages';
 import { getNavCounts } from '@/features/shell/nav-counts';
-import { navItemPages, sidebarNav } from '@/features/shell/navigation';
-import { SupportLauncher } from '@/features/support/components/support-launcher';
+import { BUG_REPORT_PATH, navItemPages, sidebarNav } from '@/features/shell/navigation';
+import { LastPageTracker } from '@/features/support/components/last-page-tracker';
 import { requireDepartmentAccess } from '@/server/auth/can';
 
 type DepartmentLayoutProps = {
@@ -30,13 +30,17 @@ const SWITCHER_LINK_CLASS = 'hover:bg-brand-soft block rounded-sm px-2.5 py-1.5 
 export async function DepartmentLayout({ slug, children }: DepartmentLayoutProps) {
   const user = await requireDepartmentAccess(slug);
   const current = DEPARTMENTS.find((department) => department.slug === slug);
+  // Quản trị hệ thống nhận báo lỗi, không tự gửi cho mình.
+  const hideBugReport = supportButtonMode(user.permissions, user.dataScope) === 'SYSTEM_HANDLER';
   // Mục có tab hiện khi mở được ít nhất một tab, bấm vào mở tab đầu tiên được phép; số chờ cộng của các tab.
   const groups = sidebarNav(slug)
     .map((group) => ({
       ...group,
       items: group.items.flatMap((item) => {
-        const allowed = navItemPages(item).filter((page) =>
-          canAccessPath(user.permissions, page.href),
+        const allowed = navItemPages(item).filter(
+          (page) =>
+            canAccessPath(user.permissions, page.href) &&
+            !(hideBugReport && page.href === BUG_REPORT_PATH),
         );
         const first = allowed[0];
         return first
@@ -122,8 +126,19 @@ export async function DepartmentLayout({ slug, children }: DepartmentLayoutProps
             <LogoutButton />
           </AppShell.Header>
           <AppShell.Content>{children}</AppShell.Content>
-          <AppFooter variant="compact" />
-          <SupportLauncher />
+          <AppFooter
+            variant="compact"
+            extra={
+              hideBugReport ? undefined : (
+                <Link href={BUG_REPORT_PATH} className="font-bold text-brand hover:underline">
+                  Báo lỗi
+                </Link>
+              )
+            }
+          />
+          <Suspense fallback={null}>
+            <LastPageTracker />
+          </Suspense>
         </BackTargetProvider>
       </AppShell.Main>
     </AppShell.Root>

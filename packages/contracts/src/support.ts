@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { MAX_PAGE_SIZE, pageResult } from './common';
+import { FEATURES } from './features';
 import { parseDisplayDate, vietnamToday } from './format';
 
 // Hỗ trợ (T1 tới T5, quyết định 29, 30): CBNV gửi yêu cầu cho Quản trị đơn vị, chuyển lên Quản trị hệ thống.
@@ -26,7 +27,7 @@ export const SUPPORT_STATUS_LABEL: Record<SupportStatus, string> = {
   NEW: 'Mới',
   IN_PROGRESS: 'Đang xử lý',
   WAITING_REQUESTER: 'Chờ người gửi',
-  DONE: 'Đã xong',
+  DONE: 'Đã xử lý',
   CLOSED: 'Đã đóng',
 };
 export const OPEN_SUPPORT_STATUSES: readonly SupportStatus[] = [
@@ -108,22 +109,39 @@ const bodyField = z
   .trim()
   .max(SUPPORT_BODY_MAX, `Nội dung tối đa ${SUPPORT_BODY_MAX} ký tự`);
 
+/** Tiêu đề lấy từ dòng đầu nội dung khi form Báo lỗi (A12) không còn ô Tiêu đề. */
+export const SUPPORT_TITLE_FROM_BODY_MAX = 80;
+export function supportTitleFromBody(body: string): string {
+  const line =
+    body
+      .split(/\r?\n/)
+      .map((part) => part.trim())
+      .find((part) => part.length > 0) ?? '';
+  const title =
+    line.length > SUPPORT_TITLE_FROM_BODY_MAX
+      ? `${line.slice(0, SUPPORT_TITLE_FROM_BODY_MAX - 3).trimEnd()}...`
+      : line;
+  return title.length >= 3 ? title : 'Báo lỗi';
+}
+
+// A12: form Báo lỗi chỉ còn nội dung và ảnh. App cũ vẫn gửi loại, mức độ, tiêu đề nên các trường đó còn nhận.
 export const createSupportRequestInput = z
   .object({
     clientId: z.uuid(),
-    type: supportType,
+    type: supportType.default('BUG'),
     severity: supportSeverity.optional(),
-    title: titleField,
-    body: bodyField.min(1, 'Nhập nội dung yêu cầu'),
+    title: titleField.optional(),
+    body: bodyField.min(1, 'Nhập nội dung lỗi'),
     context: supportContext.default({}),
   })
   .superRefine((value, ctx) => {
-    if (value.type === 'BUG' && !value.severity) {
+    if (FEATURES.supportSla && value.type === 'BUG' && !value.severity) {
       ctx.addIssue({ code: 'custom', path: ['severity'], message: 'Chọn mức độ của lỗi' });
     }
   })
   .transform((value) => ({
     ...value,
+    title: value.title ?? supportTitleFromBody(value.body),
     // Mức độ chỉ có ý nghĩa với Báo lỗi; loại khác tính thời hạn như mức Nhẹ.
     severity: value.type === 'BUG' ? value.severity : undefined,
   }));
@@ -349,6 +367,10 @@ export const supportRequestForm = z
     }
   });
 export type SupportRequestForm = z.infer<typeof supportRequestForm>;
+
+/** Form Báo lỗi trên web (A12): một ô nội dung, ảnh chọn riêng. */
+export const bugReportForm = z.object({ body: bodyField.min(1, 'Nhập nội dung lỗi') });
+export type BugReportForm = z.infer<typeof bugReportForm>;
 
 // ---------- Thống kê (T4) ----------
 

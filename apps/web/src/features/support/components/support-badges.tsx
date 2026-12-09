@@ -1,3 +1,4 @@
+import { FEATURES } from '@seedgw/contracts/features';
 import {
   SUPPORT_DUE_LABEL,
   SUPPORT_SEVERITY_LABEL,
@@ -23,15 +24,19 @@ export function SupportStatusBadge({ status }: { status: SupportStatus }) {
   return <StatusBadge tone={STATUS_TONE[status]}>{SUPPORT_STATUS_LABEL[status]}</StatusBadge>;
 }
 
-/** Loại, kèm mức độ nếu là Báo lỗi. */
-export function supportKindText(type: SupportType, severity: SupportSeverity | null): string {
+/** Loại, kèm mức độ nếu là Báo lỗi. A12 ẩn loại và mức độ: trả null để không hiện. */
+export function supportKindText(
+  type: SupportType,
+  severity: SupportSeverity | null,
+): string | null {
+  if (!FEATURES.supportSla) return null;
   return severity
     ? `${SUPPORT_TYPE_LABEL[type]}, ${SUPPORT_SEVERITY_LABEL[severity]}`
     : SUPPORT_TYPE_LABEL[type];
 }
 
 export function SupportSeverityBadge({ severity }: { severity: SupportSeverity | null }) {
-  if (severity !== 'BLOCKER') return null;
+  if (!FEATURES.supportSla || severity !== 'BLOCKER') return null;
   return <StatusBadge tone="danger">{SUPPORT_SEVERITY_LABEL.BLOCKER}</StatusBadge>;
 }
 

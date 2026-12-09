@@ -56,7 +56,6 @@ import { GlobalSearch } from '@/features/shell/components/global-search';
 import { ImpersonationBanner } from '@/features/shell/components/impersonation-banner';
 import { SystemFeaturesButton } from '@/features/shell/components/system-features-button';
 import { listSearchPages } from '@/features/shell/search-pages';
-import { SupportLauncher } from '@/features/support/components/support-launcher';
 import { can, requirePermission } from '@/server/auth/can';
 import { getDashboard, getDashboardFilterOptions } from '@/server/queries/dashboard';
 import { getExecutiveExtras, type ExecutiveExtras } from '@/server/queries/executive';
@@ -145,7 +144,6 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         </div>
       </main>
       <AppFooter variant="compact" />
-      <SupportLauncher />
     </div>
   );
 }

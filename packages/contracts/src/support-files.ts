@@ -3,10 +3,13 @@
 
 export const SUPPORT_MAX_FILE_BYTES = 10 * 1024 * 1024;
 export const SUPPORT_MAX_FILES_PER_MESSAGE = 5;
+/** A12: form Báo lỗi trên web cho tối đa 3 ảnh; trả lời trong phiếu vẫn 5 tệp. */
+export const BUG_REPORT_MAX_FILES = 3;
 export const SUPPORT_FILE_ACCEPT =
   'image/jpeg,image/png,image/webp,image/heic,.pdf,.xlsx,.xls,.docx,.doc';
-export const SUPPORT_FILE_RULE_TEXT =
-  'Ảnh, PDF, Excel hoặc Word, mỗi tệp dưới 10 MB, tối đa 5 tệp.';
+export function supportFileRuleText(max: number = SUPPORT_MAX_FILES_PER_MESSAGE): string {
+  return `Ảnh, PDF, Excel hoặc Word, mỗi tệp dưới 10 MB, tối đa ${max} tệp.`;
+}
 
 export type SupportFileKind = { mimeType: string; extension: string; isImage: boolean };
 

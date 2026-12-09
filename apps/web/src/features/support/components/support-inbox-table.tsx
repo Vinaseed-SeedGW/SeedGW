@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { FEATURES } from '@seedgw/contracts/features';
 import { formatDateTime } from '@seedgw/contracts/format';
 import {
   SUPPORT_LEVEL_LABEL,
@@ -48,8 +49,8 @@ function columns(query: string): ColumnDef<SupportSummary>[] {
   return [
     {
       id: 'title',
-      header: 'Yêu cầu',
-      meta: { label: 'Yêu cầu', className: 'min-w-60 whitespace-normal!' },
+      header: 'Báo lỗi',
+      meta: { label: 'Báo lỗi', className: 'min-w-60 whitespace-normal!' },
       cell: ({ row }) => (
         <>
           <Link
@@ -59,7 +60,9 @@ function columns(query: string): ColumnDef<SupportSummary>[] {
             {row.original.title}
           </Link>
           <span className="block text-sm text-text-muted">
-            {row.original.code}, {supportKindText(row.original.type, row.original.severity)}
+            {[row.original.code, supportKindText(row.original.type, row.original.severity)]
+              .filter(Boolean)
+              .join(', ')}
           </span>
           <span className="mt-1 flex flex-wrap gap-1">
             {row.original.needsReply ? (
@@ -105,12 +108,16 @@ function columns(query: string): ColumnDef<SupportSummary>[] {
         </>
       ),
     },
-    {
-      id: 'due',
-      header: 'Thời hạn',
-      meta: { label: 'Thời hạn', className: SECONDARY_COLUMN },
-      cell: ({ row }) => <SupportDueBadge due={row.original.due} />,
-    },
+    ...(FEATURES.supportSla
+      ? [
+          {
+            id: 'due',
+            header: 'Thời hạn',
+            meta: { label: 'Thời hạn', className: SECONDARY_COLUMN },
+            cell: ({ row }) => <SupportDueBadge due={row.original.due} />,
+          } satisfies ColumnDef<SupportSummary>,
+        ]
+      : []),
     {
       id: 'lastActivityAt',
       header: 'Cập nhật',
@@ -133,7 +140,7 @@ export function SupportInboxTable({ data, query }: { data: SupportListResult; qu
       pageSize={data.pageSize}
     >
       <DataTable.Toolbar>
-        <DataTable.Search placeholder="Tìm mã, tiêu đề, tên người gửi" />
+        <DataTable.Search placeholder="Tìm mã, nội dung, tên người gửi" />
         <DataTable.Filters>
           <DataTable.SelectFilter
             param="trang-thai"
@@ -141,34 +148,40 @@ export function SupportInboxTable({ data, query }: { data: SupportListResult; qu
             allLabel="Mọi trạng thái"
             options={STATUS_OPTIONS}
           />
-          <DataTable.SelectFilter
-            param="loai"
-            label="Lọc theo loại"
-            allLabel="Mọi loại"
-            options={TYPE_OPTIONS}
-          />
-          <DataTable.SelectFilter
-            param="muc-do"
-            label="Lọc theo mức độ"
-            allLabel="Mọi mức độ"
-            options={SEVERITY_OPTIONS}
-          />
+          {FEATURES.supportSla ? (
+            <>
+              <DataTable.SelectFilter
+                param="loai"
+                label="Lọc theo loại"
+                allLabel="Mọi loại"
+                options={TYPE_OPTIONS}
+              />
+              <DataTable.SelectFilter
+                param="muc-do"
+                label="Lọc theo mức độ"
+                allLabel="Mọi mức độ"
+                options={SEVERITY_OPTIONS}
+              />
+            </>
+          ) : null}
           <DataTable.SelectFilter
             param="cap"
             label="Lọc theo cấp xử lý"
             allLabel="Mọi cấp xử lý"
             options={LEVEL_OPTIONS}
           />
-          <DataTable.SelectFilter
-            param="han"
-            label="Lọc theo thời hạn"
-            allLabel="Mọi thời hạn"
-            options={DUE_OPTIONS}
-          />
+          {FEATURES.supportSla ? (
+            <DataTable.SelectFilter
+              param="han"
+              label="Lọc theo thời hạn"
+              allLabel="Mọi thời hạn"
+              options={DUE_OPTIONS}
+            />
+          ) : null}
         </DataTable.Filters>
       </DataTable.Toolbar>
-      <DataTable.Body emptyMessage="Không có yêu cầu hỗ trợ nào khớp bộ lọc này." />
-      <DataTable.Pagination itemLabel="yêu cầu" />
+      <DataTable.Body emptyMessage="Không có báo lỗi nào khớp bộ lọc này." />
+      <DataTable.Pagination itemLabel="phiếu" />
     </DataTable.Root>
   );
 }

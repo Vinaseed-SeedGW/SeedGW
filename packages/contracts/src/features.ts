@@ -32,6 +32,11 @@ export const FEATURES = {
   notifications: false,
   /** A12: Vai trò và quyền, Vùng và tỉnh, Kết nối, Tính năng. Vai trò gán ở trang Tài khoản. */
   advancedAdmin: false,
+  /**
+   * A12: Hỗ trợ rút gọn thành Báo lỗi. Ẩn loại yêu cầu, mức độ, thời hạn theo giờ làm việc và trang Thống kê;
+   * máy chủ vẫn tính thời hạn để bật lại là có số.
+   */
+  supportSla: false,
 } as const;
 
 /** Trang tạm ẩn: vào bằng đường dẫn cũng như không có quyền. */
@@ -44,6 +49,7 @@ export const HIDDEN_PATHS: readonly string[] = [
   ...(FEATURES.advancedAdmin
     ? []
     : ['/quan-tri/vai-tro', '/quan-tri/vung-tinh', '/quan-tri/ket-noi', '/quan-tri/tinh-nang']),
+  ...(FEATURES.supportSla ? [] : ['/quan-tri/ho-tro/thong-ke']),
 ];
 
 export function isHiddenPath(pathname: string): boolean {
@@ -67,4 +73,18 @@ export const HIDDEN_SETTING_KEYS: ReadonlySet<string> = new Set([
   'dealerUnvisitedDaysLevel1',
   'dealerUnvisitedDaysLevel2',
   'dealerUnvisitedDaysLevel3',
+  ...(FEATURES.supportSla
+    ? []
+    : [
+        'supportWorkStartHour',
+        'supportWorkEndHour',
+        'supportWorkDaysPerWeek',
+        'supportFirstResponseHoursBlocker',
+        'supportResolveHoursBlocker',
+        'supportFirstResponseHoursMajor',
+        'supportResolveHoursMajor',
+        'supportFirstResponseHoursMinor',
+        'supportResolveHoursMinor',
+        'supportDueSoonPercent',
+      ]),
 ]);

@@ -2,13 +2,14 @@ import 'server-only';
 import { getPendingApprovalCount } from '@/server/queries/approvals';
 import { getLocationProposalPendingCount } from '@/server/queries/dealer-locations';
 import { getDealerProposalPendingCount } from '@/server/queries/dealer-proposals';
-import { getSupportPendingCount } from '@/server/queries/support';
+import { getMyBugReportUnreadCount, getSupportPendingCount } from '@/server/queries/support';
 import { getPendingDeviceUserCount } from '@/server/queries/users';
 
 // Trang có số việc đang chờ cạnh tên trên menu và trên tab (A10b).
 const NAV_COUNTS: Partial<Record<string, () => Promise<number>>> = {
   '/kinh-doanh/can-duyet': getPendingApprovalCount,
   '/quan-tri/ho-tro': getSupportPendingCount,
+  '/kinh-doanh/bao-loi': getMyBugReportUnreadCount,
   '/quan-tri/diem-check-in/diem-moi': getDealerProposalPendingCount,
   '/quan-tri/diem-check-in/duyet-toa-do': getLocationProposalPendingCount,
   '/quan-tri/tai-khoan': getPendingDeviceUserCount,

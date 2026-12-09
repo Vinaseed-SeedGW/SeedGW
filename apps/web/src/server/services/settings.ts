@@ -12,6 +12,16 @@ import {
   type SystemSettings,
   type SystemSettingsView,
 } from '@seedgw/contracts/settings';
+import {
+  EMAIL_LOG_SIZE,
+  emailStatus,
+  resolveSupportNotify,
+  SUPPORT_NOTIFY_SETTINGS_KEY,
+  supportEmailKind,
+  type EmailLogRow,
+  type SaveSupportNotifyInput,
+  type SupportNotifyView,
+} from '@seedgw/contracts/support-notify';
 import { db } from '@seedgw/db/client';
 import { DomainError } from '@/server/services/domain-error';
 import { APP_NAME } from '@seedgw/config/brand';
@@ -187,4 +197,59 @@ export async function saveDealerCodeSequence(
   if (count === 0) throw new DomainError('CONFLICT', STALE_FORM_MESSAGE);
   invalidateSystemSettingsCache();
   return outcome;
+}
+
+// ---------- Báo lỗi: email nhận và link Zalo (A12) ----------
+
+export async function readSupportNotify(): Promise<SupportNotifyView> {
+  const row = await db.systemSetting.findUnique({
+    where: { key: SUPPORT_NOTIFY_SETTINGS_KEY },
+    select: { value: true, updatedAt: true },
+  });
+  return { ...resolveSupportNotify(row?.value), updatedAt: row?.updatedAt.toISOString() ?? null };
+}
+
+export async function saveSupportNotify(input: SaveSupportNotifyInput): Promise<SettingOutcome> {
+  const current = await db.systemSetting.findUnique({
+    where: { key: SUPPORT_NOTIFY_SETTINGS_KEY },
+    select: { id: true, value: true },
+  });
+  const before = resolveSupportNotify(current?.value);
+  const changes = auditChanges(
+    { supportNotifyEmails: before.emails.join(', '), supportZaloLink: before.zaloLink },
+    { supportNotifyEmails: input.emails.join(', '), supportZaloLink: input.zaloLink },
+  );
+  const value = { emails: input.emails, zaloLink: input.zaloLink };
+  const row = await db.systemSetting.upsert({
+    where: { key: SUPPORT_NOTIFY_SETTINGS_KEY },
+    create: { key: SUPPORT_NOTIFY_SETTINGS_KEY, value },
+    update: { value },
+    select: { id: true },
+  });
+  return { id: row.id, label: 'Email nhận báo lỗi', changes };
+}
+
+export async function listEmailLog(): Promise<EmailLogRow[]> {
+  const rows = await db.emailMessage.findMany({
+    orderBy: { createdAt: 'desc' },
+    take: EMAIL_LOG_SIZE,
+    select: {
+      id: true,
+      kind: true,
+      refCode: true,
+      recipients: true,
+      status: true,
+      error: true,
+      attempts: true,
+      createdAt: true,
+      sentAt: true,
+    },
+  });
+  return rows.map((row) => ({
+    ...row,
+    kind: supportEmailKind.catch('CREATED').parse(row.kind),
+    status: emailStatus.catch('PENDING').parse(row.status),
+    createdAt: row.createdAt.toISOString(),
+    sentAt: row.sentAt?.toISOString() ?? null,
+  }));
 }

@@ -44,6 +44,7 @@ import { vietnamDayStart, vietnamNextDayStart } from '@seedgw/contracts/format';
 import { db } from '@seedgw/db/client';
 import { getOrgUnitAncestorIds, getOrgUnitTreeIds } from '@seedgw/db/org-units';
 import type { ScopedDb } from '@seedgw/db/scoped-client';
+import { queueSupportEmail } from '@/server/integrations/support-email-queue';
 import { publishSupportChange } from '@/server/integrations/support-events';
 import {
   getObject,
@@ -517,7 +518,7 @@ function eventText(
     case 'REOPEN':
       return 'Mở lại yêu cầu';
     case 'AUTO_CLOSE':
-      return 'Tự đóng sau 7 ngày ở Đã xong';
+      return 'Tự đóng sau 7 ngày ở Đã xử lý';
     case 'STATUS':
       return `Đổi trạng thái${fromStatus ? ` từ ${SUPPORT_STATUS_LABEL[fromStatus]}` : ''} sang ${
         toStatus ? SUPPORT_STATUS_LABEL[toStatus] : ''
@@ -710,7 +711,7 @@ export async function createSupportRequest(
   if (isSystemHandler(actor)) {
     throw new DomainError(
       'FORBIDDEN',
-      'Quản trị hệ thống nhận và xử lý yêu cầu ở trang Hỗ trợ trong Quản trị, không gửi yêu cầu cho chính mình',
+      'Quản trị hệ thống nhận và xử lý ở Hộp báo lỗi, không gửi báo lỗi cho chính mình',
     );
   }
   const files = checkSupportFiles(uploads);
@@ -781,6 +782,7 @@ export async function createSupportRequest(
   });
   const warnings = await attachAfterCommit(request.id, messageId, files);
   changed(request);
+  await queueSupportEmail('CREATED', request.code);
   const changes = auditChanges(
     {},
     {
@@ -1025,7 +1027,7 @@ export async function escalateSupport(
     throw new DomainError('CONFLICT', 'Yêu cầu đã xong, không chuyển lên được');
   }
   // Chuyển lên thì Quản trị hệ thống nhận như yêu cầu mới, chưa ai nhận.
-  return applyHandlerChange(
+  const outcome = await applyHandlerChange(
     actor,
     row,
     {
@@ -1041,6 +1043,8 @@ export async function escalateSupport(
     },
     now,
   );
+  await queueSupportEmail('ESCALATED', row.code);
+  return outcome;
 }
 
 export async function changeSupportStatus(

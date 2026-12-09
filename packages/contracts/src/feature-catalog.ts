@@ -64,6 +64,7 @@ export const FEATURE_FLAG_LABEL: Record<FeatureFlagKey, string> = {
   approvals: 'Cần duyệt',
   notifications: 'Trang Thông báo và chuông trên web',
   advancedAdmin: 'Vai trò và quyền, Vùng và tỉnh, Kết nối, Tính năng',
+  supportSla: 'Loại, mức độ, thời hạn và Thống kê của Báo lỗi',
 };
 
 function flagStatus(key: FeatureFlagKey): FeatureStatus {
@@ -197,12 +198,12 @@ export function getSystemFeatures(): readonly SystemFeatureItem[] {
     {
       id: 'support-desk',
       code: 'T1-T6',
-      name: 'Hỗ trợ nội bộ (nút nổi, hộp chung đơn vị, SLA, SSE)',
+      name: 'Báo lỗi (hộp chung đơn vị, chuyển lên, email, SSE)',
       area: 'ADMIN',
       status: 'ACTIVE',
       platform: 'BOTH',
       summary:
-        'CBNV gửi yêu cầu hỗ trợ bằng nút nổi trên web hoặc màn Hỗ trợ trên app; Quản trị đơn vị tiếp nhận, chuyển lên, theo dõi quá hạn và thống kê.',
+        'CBNV gửi Báo lỗi ở menu, chân trang web hoặc app; Quản trị đơn vị tiếp nhận, trả lời, chuyển lên Quản trị hệ thống; email báo quản trị qua worker (A12).',
       href: '/quan-tri/ho-tro',
     },
     {

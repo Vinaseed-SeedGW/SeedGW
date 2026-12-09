@@ -9,7 +9,7 @@ import { SupportLiveRefresh } from '@/features/support/components/support-live-r
 import { requirePermission } from '@/server/auth/can';
 import { getSupportInbox } from '@/server/queries/support';
 
-export const metadata: Metadata = { title: 'Hỗ trợ' };
+export const metadata: Metadata = { title: 'Hộp báo lỗi' };
 
 type PageProps = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -31,10 +31,10 @@ export default async function SupportInboxPage({ searchParams }: PageProps) {
     <>
       <PageHeader.Root>
         <PageHeader.Heading>
-          <PageHeader.Title>Hỗ trợ</PageHeader.Title>
+          <PageHeader.Title>Hộp báo lỗi</PageHeader.Title>
           <PageHeader.Description>
-            Yêu cầu hỏi đáp, báo lỗi, góp ý của cán bộ nhân viên. Quản trị đơn vị nhận ở hộp chung
-            của đơn vị, cần thì Chuyển lên Quản trị hệ thống. Danh sách tự cập nhật khi có yêu cầu
+            Báo lỗi của cán bộ nhân viên. Quản trị đơn vị nhận ở hộp chung của đơn vị, lỗi phần mềm
+            hoặc vượt quyền thì Chuyển lên Quản trị hệ thống. Danh sách tự cập nhật khi có phiếu
             hoặc trả lời mới.
           </PageHeader.Description>
         </PageHeader.Heading>

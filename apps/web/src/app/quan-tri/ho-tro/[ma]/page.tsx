@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { FEATURES } from '@seedgw/contracts/features';
 import { BackTarget } from '@/features/shell/components/back-target';
 import type { ReactNode } from 'react';
 import { formatDateTime } from '@seedgw/contracts/format';
@@ -33,7 +34,7 @@ type PageProps = {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { ma } = await params;
-  return { title: `Yêu cầu ${decodeURIComponent(ma)}` };
+  return { title: `Phiếu ${decodeURIComponent(ma)}` };
 }
 
 function InfoRow({ label, children }: { label: string; children: ReactNode }) {
@@ -67,7 +68,7 @@ function SideList({
   query: string;
 }) {
   return (
-    <nav aria-label="Danh sách yêu cầu" className="max-lg:hidden">
+    <nav aria-label="Danh sách phiếu" className="max-lg:hidden">
       <ul className="grid gap-1.5">
         {list.items.map((item) => (
           <li key={item.code}>
@@ -88,7 +89,7 @@ function SideList({
       </ul>
       {list.total > list.items.length ? (
         <p className="mt-2 text-sm text-text-muted">
-          Đang hiện {list.items.length} trên {list.total} yêu cầu.
+          Đang hiện {list.items.length} trên {list.total} phiếu.
         </p>
       ) : null}
     </nav>
@@ -134,7 +135,9 @@ export default async function SupportDetailPage({ params, searchParams }: PagePr
             <SupportStatusBadge status={detail.status} />
           </div>
           <p className="mt-1 text-text-muted">
-            {detail.code}, {supportKindText(detail.type, detail.severity)}
+            {[detail.code, supportKindText(detail.type, detail.severity)]
+              .filter(Boolean)
+              .join(', ')}
           </p>
           <div className="mt-4 grid gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
             <div className="min-w-0">
@@ -157,7 +160,7 @@ export default async function SupportDetailPage({ params, searchParams }: PagePr
                 <InfoRow label="Gửi lúc">{formatDateTime(detail.createdAt)}</InfoRow>
                 <InfoRow label="Cấp xử lý">{SUPPORT_LEVEL_LABEL[detail.level]}</InfoRow>
                 <InfoRow label="Người nhận">{detail.assigneeName ?? 'Chưa ai nhận'}</InfoRow>
-                {detail.due ? (
+                {FEATURES.supportSla && detail.due ? (
                   <InfoRow label="Thời hạn">
                     <SupportDueBadge due={detail.due} />
                   </InfoRow>

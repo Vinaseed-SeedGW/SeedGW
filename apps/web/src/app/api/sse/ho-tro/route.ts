@@ -21,7 +21,7 @@ export async function GET(request: Request): Promise<Response> {
   const canCreate = user.permissions.has('support.request.create');
   if (!canManage && !canCreate) {
     return Response.json(
-      { code: 'FORBIDDEN', message: 'Không có quyền dùng Hỗ trợ' },
+      { code: 'FORBIDDEN', message: 'Không có quyền dùng Báo lỗi' },
       { status: 403 },
     );
   }

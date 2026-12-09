@@ -1241,6 +1241,26 @@ model PushMessage {
   @@map("push_messages")
 }
 
+// A12 (09/12/2026): email báo phiếu Báo lỗi mới, chuyển lên, gửi thử. Worker gửi qua SMTP, khoá chống gửi trùng.
+// Chỉ lưu tiêu đề và người nhận; nội dung dựng lại từ phiếu lúc gửi nên xoá nội dung phiếu sau 18 tháng là đủ.
+model EmailMessage {
+  id             String    @id @default(uuid()) @db.Uuid
+  kind           String
+  refCode        String?   @map("ref_code")
+  recipients     String[]
+  subject        String    @default("")
+  idempotencyKey String    @unique @map("idempotency_key")
+  status         String    @default("PENDING")
+  error          String?
+  attempts       Int       @default(0)
+  sentAt         DateTime? @map("sent_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  @@index([createdAt(sort: Desc)])
+  @@index([status, createdAt])
+  @@map("email_messages")
+}
+
 enum CustomerKind {
   FARMER
   COOPERATIVE

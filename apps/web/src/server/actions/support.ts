@@ -27,11 +27,9 @@ import {
   escalateSupport,
   listMySupport,
   markSupportRead,
-  readSupportButtonSummary,
   readSupportDetail,
   reopenSupport,
   replySupport,
-  type SupportButtonSummary,
   type SupportMutation,
   type SupportUpload,
 } from '@/server/services/support';
@@ -104,17 +102,6 @@ export async function loadSupportDetailAction(raw: unknown): Promise<ActionResul
     const detail = await readSupportDetail(user, scoped, parsed.data.code, 'web');
     await markSupportRead(user, scoped, parsed.data.code);
     return { ok: true, data: { ...detail, unread: false } };
-  } catch (error) {
-    return toActionError(error);
-  }
-}
-
-export async function loadSupportButtonSummaryAction(): Promise<
-  ActionResult<SupportButtonSummary>
-> {
-  try {
-    const user = await requireUser();
-    return { ok: true, data: await readSupportButtonSummary(user, await getScopedDb()) };
   } catch (error) {
     return toActionError(error);
   }

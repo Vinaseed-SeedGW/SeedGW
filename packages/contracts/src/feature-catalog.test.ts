@@ -44,6 +44,7 @@ describe('danh muc tinh nang he thong', () => {
       'sales',
       'salesTargets',
       'seasons',
+      'supportSla',
     ]);
     if (!FEATURES.routePlans) expect(info.hiddenPaths).toContain('/kinh-doanh/tuyen-vieng-tham');
     if (!FEATURES.seasons) expect(info.hiddenPaths).toContain('/quan-tri/lich-vu');

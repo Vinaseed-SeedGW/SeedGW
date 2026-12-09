@@ -3,9 +3,10 @@ import {
   FileCheck,
   CalendarDays,
   ClipboardCheck,
+  Inbox,
+  MessageSquareWarning,
   FileChartColumn,
   Layers,
-  LifeBuoy,
   Map as MapIcon,
   MapPin,
   MapPinned,
@@ -23,6 +24,9 @@ import type { DepartmentSlug } from '@seedgw/contracts/departments';
 import { FEATURES } from '@seedgw/contracts/features';
 
 export type NavTab = { label: string; href: string };
+
+/** A12: trang Báo lỗi của người gửi. Quản trị hệ thống không gửi cho chính mình nên không thấy mục này. */
+export const BUG_REPORT_PATH = '/kinh-doanh/bao-loi';
 /** `tabs`: trang con hiện thành tab trong trang của mục, không hiện riêng trên menu. */
 export type NavItem = { label: string; href: string; icon: LucideIcon; tabs?: NavTab[] };
 export type NavGroup = { label?: string; items: NavItem[] };
@@ -54,11 +58,12 @@ export const DEPARTMENT_NAV: Record<DepartmentSlug, NavGroup[]> = {
       label: 'Đối soát',
       items: [{ label: 'Báo cáo', href: '/kinh-doanh/bao-cao', icon: FileChartColumn }],
     },
+    { items: [{ label: 'Báo lỗi', href: BUG_REPORT_PATH, icon: MessageSquareWarning }] },
   ],
   'quan-tri': [
     {
       label: 'Tiếp nhận',
-      items: [{ label: 'Hỗ trợ', href: '/quan-tri/ho-tro', icon: LifeBuoy }],
+      items: [{ label: 'Hộp báo lỗi', href: '/quan-tri/ho-tro', icon: Inbox }],
     },
     {
       label: 'Người dùng',
@@ -105,7 +110,12 @@ export const DEPARTMENT_NAV: Record<DepartmentSlug, NavGroup[]> = {
  * Bật lại cờ `hub` thì mỗi bộ phận quay về menu riêng.
  */
 const APP_NAV: NavGroup[] = [
-  { items: [{ label: 'Check-in', href: '/kinh-doanh/check-in', icon: MapPin }] },
+  {
+    items: [
+      { label: 'Check-in', href: '/kinh-doanh/check-in', icon: MapPin },
+      { label: 'Báo lỗi', href: BUG_REPORT_PATH, icon: MessageSquareWarning },
+    ],
+  },
   {
     label: 'Quản trị',
     items: [
@@ -124,7 +134,7 @@ const APP_NAV: NavGroup[] = [
   {
     label: 'Hệ thống',
     items: [
-      { label: 'Hỗ trợ', href: '/quan-tri/ho-tro', icon: LifeBuoy },
+      { label: 'Hộp báo lỗi', href: '/quan-tri/ho-tro', icon: Inbox },
       { label: 'Nhật ký', href: '/quan-tri/nhat-ky', icon: ScrollText },
       { label: 'Lỗi hệ thống', href: '/quan-tri/loi-he-thong', icon: Bug },
     ],

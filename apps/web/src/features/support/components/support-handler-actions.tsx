@@ -1,6 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { FEATURES } from '@seedgw/contracts/features';
 import { useState, useTransition } from 'react';
 import type { ActionResult } from '@seedgw/contracts/common';
 import {
@@ -39,7 +40,10 @@ export function SupportHandlerActions({ detail }: { detail: SupportDetail }) {
     setNote('');
     router.refresh();
   };
-  const statuses = supportManualStatus.options.filter((status) => status !== detail.status);
+  // A12: chỉ còn Đang xử lý và Đã xử lý; Chờ người gửi đi cùng thời hạn nên ẩn theo cờ.
+  const statuses = supportManualStatus.options.filter(
+    (status) => status !== detail.status && (FEATURES.supportSla || status !== 'WAITING_REQUESTER'),
+  );
 
   function claim() {
     startTransition(async () => {
@@ -70,7 +74,7 @@ export function SupportHandlerActions({ detail }: { detail: SupportDetail }) {
               onClick={() => setDialog(status)}
             >
               {status === 'DONE'
-                ? 'Đánh dấu Đã xong'
+                ? `Đánh dấu ${SUPPORT_STATUS_LABEL.DONE}`
                 : `Chuyển sang ${SUPPORT_STATUS_LABEL[status]}`}
             </button>
           ))}
@@ -93,7 +97,10 @@ export function SupportHandlerActions({ detail }: { detail: SupportDetail }) {
             toConfirm(await escalateSupportAction({ code: detail.code, note }))
           }
         >
-          <p>Quản trị hệ thống nhận như yêu cầu mới. Bạn vẫn xem và trao đổi được trong yêu cầu.</p>
+          <p>
+            Quản trị hệ thống nhận như phiếu mới và được báo qua email. Bạn vẫn xem và trao đổi được
+            trong phiếu.
+          </p>
           <label className="mt-3 block font-bold" htmlFor="escalate-note">
             Ghi chú cho Quản trị hệ thống (không bắt buộc)
           </label>
@@ -119,7 +126,7 @@ export function SupportHandlerActions({ detail }: { detail: SupportDetail }) {
           }
         >
           {dialog === 'DONE' ? (
-            <p>Người gửi được Mở lại trong 7 ngày; quá 7 ngày yêu cầu tự đóng.</p>
+            <p>Người gửi được Mở lại trong 7 ngày; quá 7 ngày phiếu tự đóng.</p>
           ) : dialog === 'WAITING_REQUESTER' ? (
             <p>
               Dùng khi cần người gửi bổ sung thông tin. Thời hạn tạm dừng tới khi người gửi trả lời.

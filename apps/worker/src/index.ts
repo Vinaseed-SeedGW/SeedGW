@@ -4,6 +4,7 @@ import { ensureTrackPointPartitions, purgeExpiredTrackingData } from '@seedgw/db
 import { backfillConsentLedger } from '@seedgw/db/consent-ledger';
 import { purgeOldErrors, recordError } from '@seedgw/db/error-log';
 import { FAST_SYNC_QUEUE } from '@seedgw/contracts/fast';
+import { SUPPORT_EMAIL_QUEUE, type SupportEmailJob } from '@seedgw/contracts/support-notify';
 import {
   PUSH_QUEUE,
   PUSH_RECEIPT_DELAY_MS,
@@ -29,12 +30,20 @@ import { checkPushReceipts, createCheckInReminders, sendPushMessages } from './p
 import { roadDistanceProvider } from './osrm';
 import { computeRoadDay, userDaysWithCheckIns } from './road-distance';
 import { autoCloseDone, purgeExpired } from './support';
+import { pendingEmails, sendSupportEmail } from './support-email';
 
 // Worker chạy nền (F8): km theo GPS và địa chỉ sau check-in, km theo đường đi (V1b), việc định kỳ của Hỗ trợ (T5), đồng bộ FAST (A8), bảng gộp lượt
 // ghé thăm theo ngày (K1).
 const REDIS_URL = process.env.REDIS_URL?.trim();
 const DAY_MS = 86_400_000;
 const SUPPORT_QUEUE = 'support';
+const SUPPORT_EMAIL_CATCH_UP_MS = 10 * 60_000;
+const SUPPORT_EMAIL_JOB_OPTIONS = {
+  attempts: 5,
+  backoff: { type: 'exponential' as const, delay: 60_000 },
+  removeOnComplete: 1000,
+  removeOnFail: 1000,
+};
 const DAILY_STATS_QUEUE = 'daily-visit-stats';
 const DATA_RETENTION_QUEUE = 'data-retention';
 const GEOCODE_POINTS_QUEUE = 'geocode-points';
@@ -317,6 +326,46 @@ async function startDataRetention(connection: Connection): Promise<Array<Queue |
   return [queue, worker];
 }
 
+/**
+ * A12: email báo lỗi. Web ghi nhật ký và xếp việc; worker gửi qua SMTP, thử lại 5 lần giãn dần. Lúc khởi động xếp
+ * lại email chưa gửi trong 3 ngày, để phiếu tạo khi chưa có tài khoản gửi thư vẫn tới người nhận.
+ */
+async function startSupportEmail(connection: Connection): Promise<Array<Queue | Worker>> {
+  const queue = new Queue(SUPPORT_EMAIL_QUEUE, { connection });
+  const worker = new Worker(
+    SUPPORT_EMAIL_QUEUE,
+    async (job: Job) =>
+      sendSupportEmail((job.data as SupportEmailJob).messageId, {
+        made: job.attemptsMade,
+        max: job.opts.attempts ?? 1,
+      }),
+    { connection, concurrency: 2 },
+  );
+  logJobs(worker, 'Email báo lỗi');
+  await catchUpEmails(queue);
+  return [queue, worker];
+}
+
+/** Xếp lại email chưa gửi lúc khởi động và mỗi 10 phút. Lỗi chỉ ghi log. */
+async function catchUpEmails(queue: Queue): Promise<void> {
+  const run = async () => {
+    try {
+      const items = await pendingEmails();
+      for (const item of items) {
+        await queue.add('send', { messageId: item.messageId } satisfies SupportEmailJob, {
+          ...SUPPORT_EMAIL_JOB_OPTIONS,
+          jobId: item.jobId,
+        });
+      }
+      if (items.length > 0) console.log(`Email báo lỗi: xếp lại ${items.length} email chưa gửi.`);
+    } catch (error) {
+      console.error('Không xếp lại được email báo lỗi chưa gửi', error);
+    }
+  };
+  await run();
+  setInterval(() => void run(), SUPPORT_EMAIL_CATCH_UP_MS).unref();
+}
+
 function logJobs(worker: Worker, label: string) {
   worker.on('completed', (job, result) =>
     console.log(`${label}: xong ${job.name} ${job.id}`, JSON.stringify(result ?? null)),
@@ -357,6 +406,7 @@ async function main() {
     ...(await startRoadDistance(connection)),
     ...(await startCheckInFollowup(connection)),
     ...(await startSupport(connection)),
+    ...(await startSupportEmail(connection)),
     ...(await startDailyStats(connection)),
     ...(await startFastSync(connection)),
     ...(await startPush(connection)),

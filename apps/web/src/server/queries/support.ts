@@ -16,9 +16,8 @@ import {
   listSupportInbox,
   markSupportRead,
   readSupportDetail,
-  readSupportButtonSummary,
+  countMyUnread,
   readSupportStats,
-  type SupportButtonSummary,
 } from '@/server/services/support';
 
 // Trang Quản trị › Hỗ trợ (T2). Khung nút nổi của nhân viên đọc qua Server Action ở actions/support.ts.
@@ -46,13 +45,14 @@ export async function getSupportPendingCount(): Promise<number> {
   return countSupportBadge(user, await getScopedDb());
 }
 
-/** Số trên nút nổi Hỗ trợ. Lỗi thì trả 0 để không làm hỏng trang. */
-export async function getSupportButtonSummary(): Promise<SupportButtonSummary> {
+/** Số báo lỗi của tôi có trả lời mới, hiện cạnh mục Báo lỗi trên menu. Lỗi thì 0 để không làm hỏng trang. */
+export async function getMyBugReportUnreadCount(): Promise<number> {
   const user = await requireUser();
+  if (!can(user, 'support.request.create')) return 0;
   try {
-    return await readSupportButtonSummary(user, await getScopedDb());
+    return await countMyUnread(user, await getScopedDb());
   } catch {
-    return { unread: 0, pending: 0, overdue: 0 };
+    return 0;
   }
 }
 

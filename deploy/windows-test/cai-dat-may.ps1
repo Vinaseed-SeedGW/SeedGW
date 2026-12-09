@@ -117,6 +117,14 @@ OSRM_URL=
 # Khoa Vietmap lay dia chi tu toa do, chi nam tren may chu.
 VIETMAP_API_KEY=
 EXPO_ACCESS_TOKEN=
+# A12: email bao loi. De trong SMTP_HOST thi chua gui.
+SMTP_HOST=
+SMTP_PORT=587
+SMTP_SECURE=
+SMTP_USER=
+SMTP_PASSWORD=
+SMTP_FROM=
+APP_PUBLIC_URL=
 MAP_TILE_URL=
 MAP_TILE_API_KEY=
 MAP_TILE_ATTRIBUTION=

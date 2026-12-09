@@ -7,7 +7,7 @@ import type { SupportDetail } from '@seedgw/contracts/support';
 import {
   formatFileSize,
   SUPPORT_FILE_ACCEPT,
-  SUPPORT_FILE_RULE_TEXT,
+  supportFileRuleText,
   SUPPORT_MAX_FILES_PER_MESSAGE,
 } from '@seedgw/contracts/support-files';
 import { cn } from '@seedgw/ui/cn';
@@ -109,10 +109,10 @@ function Messages({ detail }: { detail: SupportDetail }) {
 }
 
 /** Ô chọn tệp và dán ảnh chụp màn hình; dùng ở form tạo yêu cầu và ô trả lời. */
-export function useAttachmentPicker() {
+export function useAttachmentPicker(max: number = SUPPORT_MAX_FILES_PER_MESSAGE) {
   const [files, setFiles] = useState<File[]>([]);
   const add = (incoming: readonly File[]) =>
-    setFiles((current) => [...current, ...incoming].slice(0, SUPPORT_MAX_FILES_PER_MESSAGE));
+    setFiles((current) => [...current, ...incoming].slice(0, max));
   const onPaste = (event: ClipboardEvent) => {
     const pasted = [...event.clipboardData.files].filter((file) => file.type.startsWith('image/'));
     if (pasted.length === 0) return;
@@ -139,7 +139,7 @@ export function useAttachmentPicker() {
       remove: (index: number) => setFiles((current) => current.filter((_, i) => i !== index)),
       clear: () => setFiles([]),
     },
-    meta: { onPaste },
+    meta: { onPaste, max },
   };
 }
 
@@ -147,7 +147,7 @@ type Picker = ReturnType<typeof useAttachmentPicker>;
 
 export function AttachmentField({ picker, inputId }: { picker: Picker; inputId: string }) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const full = picker.state.files.length >= SUPPORT_MAX_FILES_PER_MESSAGE;
+  const full = picker.state.files.length >= picker.meta.max;
   return (
     <div className="mt-2">
       <div className="flex flex-wrap items-center gap-2">
@@ -161,7 +161,7 @@ export function AttachmentField({ picker, inputId }: { picker: Picker; inputId: 
           Đính kèm tệp
         </button>
         <span id={`${inputId}-hint`} className="text-sm text-text-muted">
-          {SUPPORT_FILE_RULE_TEXT} Có thể dán ảnh chụp màn hình vào ô nội dung.
+          {supportFileRuleText(picker.meta.max)} Có thể dán ảnh chụp màn hình vào ô nội dung.
         </span>
       </div>
       <input

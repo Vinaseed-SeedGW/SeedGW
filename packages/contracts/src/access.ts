@@ -83,6 +83,8 @@ export const ROUTE_RULES: readonly RouteRule[] = [
     department: 'kinh-doanh',
   },
   { path: '/kinh-doanh/check-in', permission: 'sales.check-in.read', department: 'kinh-doanh' },
+  // A12: Báo lỗi của người gửi (form và Lỗi tôi đã báo), thay nút nổi Hỗ trợ.
+  { path: '/kinh-doanh/bao-loi', permission: 'support.request.create', department: 'kinh-doanh' },
   { path: '/kinh-doanh/bao-cao', permission: 'sales.report.read', department: 'kinh-doanh' },
 
   { path: '/quan-tri/ho-tro', permission: 'support.request.manage', department: 'quan-tri' },

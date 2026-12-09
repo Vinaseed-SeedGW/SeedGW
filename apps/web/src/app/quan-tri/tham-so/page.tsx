@@ -2,9 +2,10 @@ import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { CodeSequenceForm } from '@/features/settings/components/code-sequence-form';
 import { SettingsReadOnly } from '@/features/settings/components/settings-read-only';
+import { SupportNotifySection } from '@/features/settings/components/support-notify-section';
 import { SystemSettingsForm } from '@/features/settings/components/system-settings-form';
 import { can, requirePermission } from '@/server/auth/can';
-import { getSettingsOverview } from '@/server/queries/settings';
+import { getSettingsOverview, getSupportNotifyOverview } from '@/server/queries/settings';
 
 export const metadata: Metadata = { title: 'Tham số' };
 
@@ -19,6 +20,11 @@ export default async function SettingsPage() {
         <Suspense fallback={<p className="text-text-muted">Đang tải tham số...</p>}>
           {can(user, 'admin.setting.manage') ? <EditorResults /> : <ReadOnlyResults />}
         </Suspense>
+        <div className="mt-4">
+          <Suspense fallback={<p className="text-text-muted">Đang tải phần Báo lỗi...</p>}>
+            <SupportNotifyResults canManage={can(user, 'admin.setting.manage')} />
+          </Suspense>
+        </div>
       </div>
     </>
   );
@@ -39,4 +45,8 @@ async function EditorResults() {
 
 async function ReadOnlyResults() {
   return <SettingsReadOnly overview={await getSettingsOverview()} />;
+}
+
+async function SupportNotifyResults({ canManage }: { canManage: boolean }) {
+  return <SupportNotifySection overview={await getSupportNotifyOverview()} canManage={canManage} />;
 }
