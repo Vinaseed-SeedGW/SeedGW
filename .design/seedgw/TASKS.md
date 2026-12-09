@@ -147,6 +147,10 @@ Dữ liệu trên màn hình là dữ liệu đợt thử, nói rõ khi trình b
   - 07/12 chiều: bạn đã thử app trên điện thoại, đạt. Job toạ độ lên CDSV2 bản 6dcf2d0 (gọi cách 400 ms), xét 595 điểm, 514 điểm có toạ độ, rồi từ 15:45 Vietmap trả HTTP 429 cho mọi lượt tìm (`search/v3`), kể cả lượt đầu sau 1 giờ nghỉ, nên là hạn mức lượt tìm của khoá chứ không phải giới hạn theo phút. Lấy địa chỉ lúc check-in (`reverse/v4`) vẫn chạy bình thường. Job vẫn thử lại 15 phút một lần, bị chặn thì dừng ngay, không ảnh hưởng check-in.
   - Còn: xem hạn mức lượt tìm của khoá Vietmap (theo ngày hay theo tháng) để biết khi nào chạy tiếp; còn 15.140 điểm chưa có toạ độ.
   - **Xong khi**: web không còn mục Đại lý, Khách hàng, Tuyến; nhân viên chỉ thấy điểm gần; báo cáo, Dashboard tính theo điểm được ghé; phần lớn điểm có toạ độ.
+- [ ] **A12. SeedGW tối giản, chỉ phục vụ check-in** (yêu cầu 09/12, duyệt 09/12, quyết định 37, kế hoạch `docs/KE_HOACH_TOI_GIAN_CHECK_IN.md`, khoảng 7 buổi): bỏ Hub, vào thẳng Check-in; 4 vai trò Nhân viên, Quản lý, Quản trị đơn vị, Quản trị hệ thống; gán một nhân viên cho một hoặc nhiều Quản lý, Quản lý thấy nhiều tầng; tab Tổng hợp 8 khối biểu đồ thay Dashboard, Báo cáo; Báo lỗi có mã phiếu và email tới địa chỉ chỉ định; app rút Hôm nay, Tôi.
+  - Các bước: P0 tài liệu, P1 cờ và menu, P2 vai trò và `user_managers`, P3 Tổng hợp, P4 Báo lỗi và email, P5 app, P6 thử và lên CDSV2.
+  - Còn cần bạn: địa chỉ email nhận báo lỗi, tài khoản gửi thư (SMTP), danh sách Quản trị đơn vị, Excel mã quản lý và mã nhân viên, có bật link Zalo không.
+  - **Xong khi**: như mục "Xong khi" trong kế hoạch.
 
 **Cộng giai đoạn 2: 17 buổi** (thêm F3b, A10b, K3a và 0,5 buổi cho S8 theo quyết định 31; lịch các giai đoạn sau dời khoảng 1,5 tuần, xem lại ở bản kế hoạch v7).
 

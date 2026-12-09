@@ -4,7 +4,7 @@ Claude xây dựng toàn bộ Backend và Frontend. Cách làm việc nằm ở 
 
 ## 1. Dự án
 
-Phần mềm nội bộ của Vinaseed, gồm web và app điện thoại cho 300-400 người dùng. Tên hiện cho người dùng là **SeedGW** (`APP_NAME` trong `@seedgw/config/brand`), mã gói `vn.vinaseed.seedgw`, package `@seedgw/*`. Phần mềm cũ gọi là "hệ thống cũ". Sau đăng nhập, người dùng luôn đi qua **Hub** chia 2 bộ phận: Kinh doanh, Quản trị. Cán bộ nhân viên gửi yêu cầu hỗ trợ bằng nút nổi trên web, quản trị xử lý ở Quản trị › Hỗ trợ. Hệ thống kết nối FAST Business Online, Mattermost và có dashboard chỉ số, chỉ tiêu.
+Phần mềm nội bộ của Vinaseed, gồm web và app điện thoại cho 300-400 người dùng. Tên hiện cho người dùng là **SeedGW** (`APP_NAME` trong `@seedgw/config/brand`), mã gói `vn.vinaseed.seedgw`, package `@seedgw/*`. Phần mềm cũ gọi là "hệ thống cũ". Từ A12 (quyết định 37, 09/12/2026) SeedGW tối giản, chỉ phục vụ check-in: đăng nhập vào thẳng trang Check-in, **không dựng lại Hub**; Hub, Dashboard, Chỉ tiêu và các phần khác đang ẩn bằng cờ trong `@seedgw/contracts/features`. Còn 4 vai trò: Nhân viên, Quản lý, Quản trị đơn vị, Quản trị hệ thống. Người dùng gửi Báo lỗi (module Hỗ trợ rút gọn), quản trị xử lý ở Quản trị › Báo lỗi. Hệ thống kết nối FAST Business Online, Mattermost và có dashboard chỉ số, chỉ tiêu.
 
 ## 2. Nguồn sự thật
 

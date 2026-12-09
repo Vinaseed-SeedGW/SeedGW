@@ -2,6 +2,8 @@
 
 Ngày: 2026-11-09, cập nhật 2026-11-13 · Dựa trên: DESIGN_BRIEF.md · Task tương ứng: TASKS.md v4
 
+> **Cập nhật 09/12/2026 (quyết định 37, A12):** SeedGW tối giản, chỉ phục vụ check-in. **Bỏ Hub**: đăng nhập vào thẳng `/kinh-doanh/check-in`, `/hub` chuyển về đó. Check-in có 3 tab Danh sách, Bản đồ, **Tổng hợp** `?tab=tong-hop`; Dashboard, Báo cáo, Tổng quan chuyển về tab Tổng hợp. Ẩn Cần duyệt, Chỉ tiêu, Thông báo, Vai trò và quyền, Vùng và tỉnh, Lịch vụ, Kết nối, Tính năng. Hỗ trợ đổi tên thành **Báo lỗi**. Còn 4 vai trò: Nhân viên, Quản lý (thấy nhân viên được gán, nhiều tầng), Quản trị đơn vị, Quản trị hệ thống. Menu theo vai trò ở `docs/KE_HOACH_TOI_GIAN_CHECK_IN.md` mục 4. Các mục dưới đây nói về Hub, Dashboard, Tuyến, Chỉ tiêu là phần đang ẩn, bật lại được bằng cờ.
+>
 > **Cập nhật 14/11/2026 (quyết định 30):** bỏ bộ phận Trao đổi, Hub còn **Kinh doanh, Quản trị**. Hỗ trợ chia theo vai trò: trên web, Cán bộ nhân viên dùng **nút nổi Hỗ trợ** ở góc dưới bên phải mọi trang; Quản trị đơn vị và Quản trị hệ thống xử lý ở trang **Quản trị › Hỗ trợ** `/quan-tri/ho-tro`. Trên app, Hỗ trợ là một màn hình riêng mở từ tab Tôi.
 >
 > **Cập nhật 14/11/2026 (quyết định 29):** Trao đổi chỉ còn giữa CBNV và quản trị, gộp Tin nhắn và Báo lỗi thành một trang **Hỗ trợ** `/trao-doi/ho-tro`.
@@ -16,7 +18,7 @@ Tài liệu này là **nguồn duy nhất** về cấu trúc trang, điều hư�
 
 | Câu hỏi | Quyết định |
 |---|---|
-| Sau đăng nhập đi đâu? | **Luôn qua Hub**, kể cả người chỉ có quyền 1 bộ phận. Ngoại lệ: bấm link từ thông báo/Mattermost thì tới thẳng trang đó (chưa đăng nhập → đăng nhập → tới trang đó). |
+| Sau đăng nhập đi đâu? | **Từ A12 (09/12/2026): vào thẳng trang Check-in**, không qua Hub. Trước đó: **Luôn qua Hub**, kể cả người chỉ có quyền 1 bộ phận. Ngoại lệ: bấm link từ thông báo/Mattermost thì tới thẳng trang đó (chưa đăng nhập → đăng nhập → tới trang đó). |
 | Hub có mấy bộ phận? | **2**: Kinh doanh · Quản trị (quyết định 30). Hỗ trợ không phải bộ phận: nhân viên dùng nút nổi, quản trị dùng trang trong Quản trị. "Tổng quan điều hành" là lối vào riêng cho người có quyền, không phải bộ phận thứ 4. |
 | Menu sâu mấy cấp? | **Tối đa 2 cấp** trong bộ phận: nhóm (chỉ là nhãn, không bấm được) → trang. Chi tiết của một đối tượng dùng **tab**, không thêm cấp menu. |
 | Dashboard đặt ở đâu? | `/tong-quan` cho người được cấp quyền; Dashboard trong Kinh doanh; thống kê yêu cầu hỗ trợ trong Quản trị › Hỗ trợ. Mỗi người chỉ thấy số trong phạm vi của mình. |

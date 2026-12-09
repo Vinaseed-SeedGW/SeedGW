@@ -9,7 +9,7 @@ Yêu cầu 09/12/2026: phần mềm đơn giản tối đa, chỉ để CBNV che
 
 Bản 3, 09/12: **giữ chức vụ Quản lý** để xem nhân viên của mình đi đâu, làm gì; gán được một hoặc nhiều người.
 
-Tài liệu này chờ bạn duyệt trước khi sửa code. Sau khi duyệt, ghi thành quyết định 37 trong `DESIGN_BRIEF.md`, sửa IA, AGENTS (§1 Hub), TASKS (task A12).
+Bạn duyệt bản 3 ngày 09/12 (gồm thư viện `nodemailer` và Quản lý thấy nhiều tầng). Đã ghi quyết định 37 trong `DESIGN_BRIEF.md`, sửa IA, AGENTS (§1 Hub), TASKS (task A12).
 
 ## 1. Mục tiêu
 
