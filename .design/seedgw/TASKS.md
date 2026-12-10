@@ -156,6 +156,11 @@ Dữ liệu trên màn hình là dữ liệu đợt thử, nói rõ khi trình b
   - Còn cần bạn: địa chỉ email nhận báo lỗi, tài khoản gửi thư (SMTP), danh sách Quản trị đơn vị, Excel mã quản lý và mã nhân viên, có bật link Zalo không.
   - **Xong khi**: như mục "Xong khi" trong kế hoạch.
 
+- [ ] **A13. Menu trên cùng, Quản trị trong menu tên người dùng, trang Hỗ trợ** (yêu cầu 10/12): bỏ menu trái; menu trên cùng Check-in, Bản đồ, Tổng hợp, Hỗ trợ cho mọi vai trò; tên người dùng góc phải mở Quản trị hệ thống, Hồ sơ của tôi, Đăng xuất; khu Quản trị có thanh nhóm chức năng thả xuống theo quyền; Tổng hợp cho Nhân viên (số của bản thân, mặc định hôm nay); trang Hỗ trợ có Zalo, điện thoại, email kèm hình; đổi chữ Báo lỗi thành Hỗ trợ trên web. Chi tiết ở IA mục cập nhật 10/12.
+  - Đã làm 10/12: `pnpm check` đạt. Đã thử trên bản sao dữ liệu: ADMIN (menu tên người dùng, khu Quản trị 4 nhóm, Tham số lưu Zalo, số điện thoại, email, Hộp hỗ trợ), KD001 (không có Quản trị hệ thống; Tổng hợp mặc định hôm nay, kỳ 01/11 tới 10/12 ra 108 lượt, 33 ngày, khớp CSDL; Bản đồ mở sẵn của mình; Hồ sơ của tôi; Hỗ trợ có form), QL001 (Tổng hợp theo nhóm); link cũ chuyển đúng; 1440, 1024, 768, 375 px không tràn ngang.
+  - Chưa thử: Quản trị đơn vị (tài khoản thử trên bản sao chưa đồng ý vị trí), app điện thoại (chưa đổi chữ Báo lỗi).
+  - **Xong khi**: bạn thử trên CDSV2 thấy đúng menu theo từng vai trò và nhập Zalo, số điện thoại, email ở Tham số.
+
 **Cộng giai đoạn 2: 17 buổi** (thêm F3b, A10b, K3a và 0,5 buổi cho S8 theo quyết định 31; lịch các giai đoạn sau dời khoảng 1,5 tuần, xem lại ở bản kế hoạch v7).
 
 ## Giai đoạn 3: Hỗ trợ: yêu cầu gửi quản trị (15/12 đến 25/12/2026)
