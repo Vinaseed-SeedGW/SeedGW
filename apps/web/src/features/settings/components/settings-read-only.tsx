@@ -1,12 +1,6 @@
 import { formatNumber } from '@seedgw/contracts/format';
-import {
-  SETTING_GROUPS,
-  formatSequenceCode,
-  type SettingsOverview,
-} from '@seedgw/contracts/settings';
-import { CodeSequenceStatus } from '@/features/settings/components/code-sequence-status';
+import { SETTING_GROUPS, type SettingsOverview } from '@seedgw/contracts/settings';
 import { SettingsSection } from '@/features/settings/components/settings-section';
-import { APP_NAME } from '@seedgw/config/brand';
 
 function ReadOnlyValue({ label, value }: { label: string; value: string }) {
   return (
@@ -18,9 +12,7 @@ function ReadOnlyValue({ label, value }: { label: string; value: string }) {
 }
 
 export function SettingsReadOnly({ overview }: { overview: SettingsOverview }) {
-  const { settings, codeSequence } = overview;
-  const code = (value: number) =>
-    formatSequenceCode(codeSequence.prefix, codeSequence.digits, value);
+  const { settings } = overview;
 
   return (
     <>
@@ -37,13 +29,6 @@ export function SettingsReadOnly({ overview }: { overview: SettingsOverview }) {
           </dl>
         </SettingsSection>
       ))}
-      <SettingsSection title={`Dải mã khách hàng của ${APP_NAME}`}>
-        <CodeSequenceStatus sequence={codeSequence} />
-        <dl className="mt-3.5 grid gap-3.5 sm:grid-cols-2">
-          <ReadOnlyValue label="Mã đầu dải" value={code(codeSequence.rangeStart)} />
-          <ReadOnlyValue label="Mã cuối dải" value={code(codeSequence.rangeEnd)} />
-        </dl>
-      </SettingsSection>
     </>
   );
 }

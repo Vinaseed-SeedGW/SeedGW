@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
-import { CodeSequenceForm } from '@/features/settings/components/code-sequence-form';
 import { SettingsReadOnly } from '@/features/settings/components/settings-read-only';
 import { SupportNotifySection } from '@/features/settings/components/support-notify-section';
 import { SystemSettingsForm } from '@/features/settings/components/system-settings-form';
@@ -31,16 +30,9 @@ export default async function SettingsPage() {
 }
 
 async function EditorResults() {
-  const { settings, codeSequence } = await getSettingsOverview();
+  const { settings } = await getSettingsOverview();
   // Dat lai form sau moi lan luu de gia tri moc so sanh khop du lieu moi tu may chu.
-  return (
-    <>
-      <SystemSettingsForm key={settings.updatedAt} settings={settings} />
-      <div className="mt-4">
-        <CodeSequenceForm key={codeSequence.updatedAt} sequence={codeSequence} />
-      </div>
-    </>
-  );
+  return <SystemSettingsForm key={settings.updatedAt} settings={settings} />;
 }
 
 async function ReadOnlyResults() {

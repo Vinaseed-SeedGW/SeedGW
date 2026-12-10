@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { after } from 'next/server';
 import type { AuditAction, AuditEntityType } from '@seedgw/contracts/audit';
 import type { ActionResult } from '@seedgw/contracts/common';
-import { saveCodeSequenceInput, saveSystemSettingsInput } from '@seedgw/contracts/settings';
+import { saveSystemSettingsInput } from '@seedgw/contracts/settings';
 import { saveSupportNotifyInput } from '@seedgw/contracts/support-notify';
 import { queueTestEmail } from '@/server/integrations/support-email-queue';
 import { toActionError, validationError } from '@/server/auth/action-error';
@@ -12,7 +12,6 @@ import { assertCan } from '@/server/auth/can';
 import { requireUser, type CurrentUser } from '@/server/auth/current-user';
 import { getClientIp, writeAudit } from '@/server/services/audit';
 import {
-  saveDealerCodeSequence,
   saveSupportNotify,
   saveSystemSettings,
   type SettingOutcome,
@@ -57,20 +56,6 @@ export async function saveSystemSettingsAction(
 
     const outcome = await saveSystemSettings(parsed.data);
     await recordChange(user, 'setting.update', 'SystemSetting', outcome);
-    return { ok: true, data: { id: outcome.id } };
-  } catch (error) {
-    return toActionError(error);
-  }
-}
-
-export async function saveCodeSequenceAction(raw: unknown): Promise<ActionResult<{ id: string }>> {
-  try {
-    const user = await requireSettingManager();
-    const parsed = saveCodeSequenceInput.safeParse(raw);
-    if (!parsed.success) return validationError(parsed.error);
-
-    const outcome = await saveDealerCodeSequence(parsed.data);
-    await recordChange(user, 'code-sequence.update', 'CodeSequence', outcome);
     return { ok: true, data: { id: outcome.id } };
   } catch (error) {
     return toActionError(error);
