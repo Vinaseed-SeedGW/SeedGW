@@ -126,5 +126,59 @@ const textX = PAD + SYM + SYM_GAP;
   );
 }
 
+// Phương án C: lưới lá Vinaseed bỏ 2 lá góc dưới, còn 7 lá thành hình ghim vị trí.
+const PIN = new Set(['2,0', '2,2']);
+function symbolC(x, y, fill) {
+  let out = '';
+  for (let r = 0; r < 3; r++)
+    for (let c = 0; c < 3; c++) {
+      if (PIN.has(`${r},${c}`)) continue;
+      out += `<path fill="${fill}" transform="translate(${(x + c * CELL).toFixed(3)} ${(y + r * CELL).toFixed(3)})" d="${LEAF}"/>`;
+    }
+  return out;
+}
+
+// Phương án D: ghim vị trí, trong đầu ghim là lưới 3x3 lá Vinaseed.
+function symbolD(x, y, pinFill, leafFill) {
+  // Ghim gốc cao 250, rộng 180; thu về cao bằng chữ.
+  const k = CAP / 250;
+  const pin = 'M90 250L15.6 140.6A90 90 0 1 1 164.4 140.6Z';
+  const g = 114;
+  const ls = g / (CELL * 3);
+  let leaves = '';
+  for (let r = 0; r < 3; r++)
+    for (let c = 0; c < 3; c++)
+      leaves += `<path fill="${leafFill}" transform="translate(${(c * CELL).toFixed(3)} ${(r * CELL).toFixed(3)})" d="${LEAF}"/>`;
+  return `<g transform="translate(${x} ${y}) scale(${k.toFixed(4)})"><path fill="${pinFill}" d="${pin}"/><g transform="translate(${90 - g / 2} ${90 - g / 2}) scale(${ls.toFixed(4)})">${leaves}</g></g>`;
+}
+
+{
+  const wd = word('SEEDGW', Array(6).fill(GREEN), textX);
+  const W = Math.ceil(wd.end + PAD);
+  files['seedgw-c-ngang.svg'] = svg(W, CAP, symbolC(PAD, 0, GREEN) + wd.svg, 'SeedGW');
+  const wdw = word('SEEDGW', Array(6).fill('#ffffff'), textX);
+  files['seedgw-c-ngang-trang.svg'] = svg(W, CAP, symbolC(PAD, 0, '#ffffff') + wdw.svg, 'SeedGW');
+  const S1 = 1024;
+  const g = 580;
+  const off = (S1 - g) / 2;
+  const scale = g / (CELL * 3);
+  files['seedgw-c-icon.svg'] = svg(S1, S1, `<rect width="${S1}" height="${S1}" rx="224" fill="${GREEN}"/><g transform="translate(${off} ${off}) scale(${scale.toFixed(4)})">${symbolC(0, 0, '#ffffff')}</g>`, 'SeedGW');
+}
+
+{
+  const dW = 180 * (CAP / 250);
+  const tx = PAD + dW + SYM_GAP;
+  const wd = word('SEEDGW', [BROWN, BROWN, BROWN, BROWN, GREEN, GREEN], tx);
+  const W = Math.ceil(wd.end + PAD);
+  files['seedgw-d-ngang.svg'] = svg(W, CAP, symbolD(PAD, 0, GREEN, '#ffffff') + wd.svg, 'SeedGW');
+  const wdw = word('SEEDGW', Array(6).fill('#ffffff'), tx);
+  files['seedgw-d-ngang-trang.svg'] = svg(W, CAP, symbolD(PAD, 0, '#ffffff', GREEN) + wdw.svg, 'SeedGW');
+  const S1 = 1024;
+  const h = 660;
+  const k = h / CAP;
+  const w = dW * k;
+  files['seedgw-d-icon.svg'] = svg(S1, S1, `<rect width="${S1}" height="${S1}" rx="224" fill="${GREEN}"/><g transform="translate(${((S1 - w) / 2).toFixed(2)} ${((S1 - h) / 2).toFixed(2)}) scale(${k.toFixed(4)})">${symbolD(0, 0, '#ffffff', GREEN)}</g>`, 'SeedGW');
+}
+
 for (const [name, body] of Object.entries(files)) fs.writeFileSync(path.join(OUT, name), body);
 console.log(Object.keys(files).join('\n'));
