@@ -7,7 +7,7 @@ export type ScreenShot = { base64: string; screen: string; at: number };
 
 let last: ScreenShot | null = null;
 
-/** Chụp màn hình đang hiện, ví dụ ngay trước khi chuyển sang tab Tôi hoặc khi bấm Báo lỗi này. */
+/** Chụp màn hình đang hiện, ví dụ ngay trước khi chuyển sang tab Tôi hoặc khi bấm Gửi hỗ trợ lỗi này. */
 export async function rememberScreen(screen: string): Promise<ScreenShot | null> {
   try {
     const base64 = await captureScreen({ format: 'jpg', quality: 0.6, result: 'base64' });

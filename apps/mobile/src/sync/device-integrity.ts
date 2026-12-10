@@ -23,7 +23,7 @@ export function getDeviceIntegrity(): Promise<DeviceIntegrity> {
 
 let model: Promise<string | undefined> | null = null;
 
-/** Hãng và đời máy để gắn vào phiếu báo lỗi (T3). Bản cài chưa có phần native thì bỏ trống, không làm app tắt. */
+/** Hãng và đời máy để gắn vào phiếu hỗ trợ (T3). Bản cài chưa có phần native thì bỏ trống, không làm app tắt. */
 export function getDeviceModel(): Promise<string | undefined> {
   model ??= (async () => {
     if (!requireOptionalNativeModule('ExpoDevice')) return undefined;

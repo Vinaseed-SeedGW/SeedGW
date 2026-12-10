@@ -37,11 +37,11 @@ type Props = {
   onWithdrawConsent: () => void;
   /** Sổ đồng ý, giấy xác nhận (25/11/2026); null ở bản thử chưa nối máy chủ. */
   onOpenConsents: (() => void) | null;
-  /** Màn Báo lỗi (T3, A12); null ở bản thử chưa nối máy chủ. */
+  /** Màn Hỗ trợ (T3, A12, A13); null ở bản thử chưa nối máy chủ. */
   support: { unreadCount: number; pendingCount: number; onOpen: () => void } | null;
 };
 
-/** Tab Tôi (IA): thông tin, Báo lỗi, quyền vị trí, rút lại đồng ý, đăng xuất, thông tin kỹ thuật, chân trang. */
+/** Tab Tôi (IA): thông tin, Hỗ trợ, quyền vị trí, rút lại đồng ý, đăng xuất, thông tin kỹ thuật, chân trang. */
 export function MeTab({ control, account, onWithdrawConsent, onOpenConsents, support }: Props) {
   const { state, actions } = control;
   const [showTech, setShowTech] = useState(false);
@@ -96,7 +96,7 @@ export function MeTab({ control, account, onWithdrawConsent, onOpenConsents, sup
 
       <View style={[styles.card, SHADOW.card]}>
         <View style={styles.cardHead}>
-          <Text style={styles.section}>Báo lỗi</Text>
+          <Text style={styles.section}>Hỗ trợ</Text>
           {support && support.unreadCount > 0 ? (
             <StatusPill tone="danger" label={`${support.unreadCount} trả lời mới`} />
           ) : null}
@@ -106,7 +106,7 @@ export function MeTab({ control, account, onWithdrawConsent, onOpenConsents, sup
             <Text style={styles.body}>
               {support.unreadCount > 0
                 ? `${support.unreadCount} phiếu có trả lời mới`
-                : 'App chạy sai, không lưu được: báo ở đây, xem trả lời ở Lỗi tôi đã báo.'}
+                : 'Cần giúp đỡ, app chạy sai, không lưu được: gửi yêu cầu ở đây, xem trả lời ở Yêu cầu tôi đã gửi.'}
             </Text>
             {support.pendingCount > 0 ? (
               <Text style={styles.muted}>
@@ -114,7 +114,7 @@ export function MeTab({ control, account, onWithdrawConsent, onOpenConsents, sup
               </Text>
             ) : null}
             <View style={styles.actions}>
-              <Button label="Báo lỗi, Lỗi tôi đã báo" onPress={support.onOpen} variant="ghost" />
+              <Button label="Hỗ trợ, Yêu cầu tôi đã gửi" onPress={support.onOpen} variant="ghost" />
             </View>
           </>
         ) : (
@@ -158,7 +158,7 @@ export function MeTab({ control, account, onWithdrawConsent, onOpenConsents, sup
         <ProfileForm />
       )}
       <Text style={[styles.muted, styles.deleteNote]}>
-        {`Muốn xoá tài khoản SeedGW, gửi ở mục Báo lỗi hoặc liên hệ ${FOOTER.department}: ${FOOTER.email}, SĐT ${FOOTER.phone}.`}
+        {`Muốn xoá tài khoản SeedGW, gửi ở mục Hỗ trợ hoặc liên hệ ${FOOTER.department}: ${FOOTER.email}, SĐT ${FOOTER.phone}.`}
       </Text>
       {onOpenConsents ? (
         <Pressable accessibilityRole="button" onPress={onOpenConsents} style={styles.link}>
@@ -176,7 +176,7 @@ export function MeTab({ control, account, onWithdrawConsent, onOpenConsents, sup
         style={styles.link}
       >
         <Text style={styles.linkText}>
-          {showTech ? 'Ẩn thông tin kỹ thuật' : 'Thông tin kỹ thuật (dùng khi báo lỗi)'}
+          {showTech ? 'Ẩn thông tin kỹ thuật' : 'Thông tin kỹ thuật (gửi kèm khi cần hỗ trợ)'}
         </Text>
       </Pressable>
       {showTech ? <TechInfo /> : null}

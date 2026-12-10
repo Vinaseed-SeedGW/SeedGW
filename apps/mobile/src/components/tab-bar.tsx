@@ -14,7 +14,7 @@ export const TABS: { key: TabKey; label: string; icon: ImageSourcePropType }[] =
   { key: 'me', label: 'Tôi', icon: tabMe },
 ];
 
-/** Số đỏ trên tab, ví dụ tab Tôi khi có trả lời Báo lỗi chưa đọc (T3). */
+/** Số đỏ trên tab, ví dụ tab Tôi khi có trả lời Hỗ trợ chưa đọc (T3). */
 export type TabBadges = Partial<Record<TabKey, number>>;
 
 export function TabBar({

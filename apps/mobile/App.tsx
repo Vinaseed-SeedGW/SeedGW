@@ -85,7 +85,7 @@ function Main({ signedIn }: { signedIn: boolean }) {
   const [presetDealer, setPresetDealer] = useState<DealerChoice | null>(null);
   const [cameraIntent, setCameraIntent] = useState<CameraIntent>('check-in');
   const [consent, setConsent] = useState<ConsentState | 'checking'>('checking');
-  // Màn mở chồng lên tab (app tinh gọn 25/11): Điểm gần tôi, Cần duyệt (A10b), Báo lỗi.
+  // Màn mở chồng lên tab (app tinh gọn 25/11): Điểm gần tôi, Cần duyệt (A10b), Hỗ trợ.
   const [overlay, setOverlay] = useState<'nearby' | 'approvals' | 'support' | 'consents' | null>(
     null,
   );
@@ -136,7 +136,7 @@ function Main({ signedIn }: { signedIn: boolean }) {
     return onPushOpened(openTarget);
   }, [session, openTarget]);
 
-  // Số đỏ Báo lỗi: hỏi khi mở app và mỗi 60 giây khi app đang mở.
+  // Số đỏ Hỗ trợ: hỏi khi mở app và mỗi 60 giây khi app đang mở.
   useEffect(() => {
     if (!session) return;
     let cancelled = false;

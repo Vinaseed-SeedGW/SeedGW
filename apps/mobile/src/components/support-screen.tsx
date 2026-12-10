@@ -39,12 +39,12 @@ import { BackBar } from './back-bar';
 import { Button } from './button';
 import { Text, TextInput } from './text';
 
-// Màn Báo lỗi trên app (T3, A12), mở từ tab Tôi: gửi báo lỗi một ô nội dung, Lỗi tôi đã báo, trao đổi.
+// Màn Hỗ trợ trên app (T3, A12, A13), mở từ tab Tôi: gửi yêu cầu một ô nội dung, Yêu cầu tôi đã gửi, trao đổi.
 // Mọi thứ soạn ra vào hàng đợi trên máy trước, có mạng mới gửi, nên mất mạng vẫn soạn được.
 
 const POLL_MS = 30_000;
 
-/** Điền sẵn khi mở từ nút Báo lỗi này. */
+/** Điền sẵn khi mở từ nút Gửi hỗ trợ lỗi này. */
 export type SupportPrefill = {
   title: string;
   body: string;
@@ -176,14 +176,14 @@ ${prefill.body}`
 
   return (
     <View style={styles.form}>
-      <Text style={styles.label}>Nội dung lỗi</Text>
+      <Text style={styles.label}>Nội dung cần hỗ trợ</Text>
       <TextInput
         value={body}
         onChangeText={setBody}
         multiline
         maxLength={4000}
-        accessibilityLabel="Nội dung lỗi"
-        placeholder="Bạn đang làm gì, thấy lỗi gì, lỗi lặp lại hay chỉ một lần"
+        accessibilityLabel="Nội dung cần hỗ trợ"
+        placeholder="Bạn cần hỗ trợ gì; nếu app lỗi, bạn đang làm gì và thấy gì"
         style={[styles.input, styles.multiline]}
       />
       {errors.body ? <Text style={styles.error}>{errors.body}</Text> : null}
@@ -192,7 +192,7 @@ ${prefill.body}`
         App tự gửi kèm phiên bản app và loại máy để quản trị dễ kiểm tra.
       </Text>
       <View style={styles.actions}>
-        <Button label="Gửi báo lỗi" onPress={() => void submit()} />
+        <Button label="Gửi yêu cầu" onPress={() => void submit()} />
       </View>
     </View>
   );
@@ -322,7 +322,7 @@ function PendingList({
         <View key={item.id} style={styles.pendingRow}>
           <Text style={styles.body}>
             {item.kind === 'REQUEST'
-              ? `Báo lỗi: ${item.title ?? ''}`
+              ? `Yêu cầu: ${item.title ?? ''}`
               : `Tin: ${item.body || 'Tệp đính kèm'}`}
           </Text>
           <Text style={styles.muted}>
@@ -392,12 +392,12 @@ function Detail({
 
   return (
     <View style={styles.fill}>
-      <BackBar title={code ? `Phiếu ${code}` : 'Báo lỗi chờ gửi'} onBack={onBack} />
+      <BackBar title={code ? `Phiếu ${code}` : 'Yêu cầu chờ gửi'} onBack={onBack} />
       <ScrollView contentContainerStyle={styles.content}>
         {error ? <Text style={styles.error}>{error}</Text> : null}
         {!code ? (
           <Text style={styles.muted}>
-            Báo lỗi đang chờ gửi lên máy chủ. Có mạng app tự gửi, không cần làm gì thêm.
+            Yêu cầu đang chờ gửi lên máy chủ. Có mạng app tự gửi, không cần làm gì thêm.
           </Text>
         ) : null}
         {code && !detail && !error ? <ActivityIndicator color={COLORS.brand} /> : null}
@@ -511,7 +511,7 @@ export function SupportScreen({
     return (
       <View style={styles.fill}>
         <BackBar
-          title="Gửi báo lỗi"
+          title="Gửi yêu cầu hỗ trợ"
           onBack={() => (prefill ? onClose() : setView({ name: 'list' }))}
         />
         <ScrollView contentContainerStyle={styles.content}>
@@ -528,16 +528,16 @@ export function SupportScreen({
 
   return (
     <View style={styles.fill}>
-      <BackBar title="Báo lỗi" onBack={onClose} />
+      <BackBar title="Hỗ trợ" onBack={onClose} />
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.body}>
-          App chạy sai, không lưu được, không mở được trang: báo ở đây để có mã phiếu và theo dõi
-          trả lời. Mất mạng vẫn soạn được, có mạng app tự gửi.
+          Cần giúp đỡ hoặc app chạy sai, không lưu được, không mở được trang: gửi yêu cầu ở đây để
+          có mã phiếu và theo dõi trả lời. Mất mạng vẫn soạn được, có mạng app tự gửi.
         </Text>
         <View style={styles.actions}>
-          <Button label="Gửi báo lỗi" onPress={() => setView({ name: 'create' })} />
+          <Button label="Gửi yêu cầu" onPress={() => setView({ name: 'create' })} />
         </View>
-        <Text style={styles.section}>Lỗi tôi đã báo</Text>
+        <Text style={styles.section}>Yêu cầu tôi đã gửi</Text>
         {error ? <Text style={styles.error}>{error}</Text> : null}
         {pending.map((item) => (
           <Pressable
@@ -560,7 +560,7 @@ export function SupportScreen({
         ))}
         {list === null && !error ? <ActivityIndicator color={COLORS.brand} /> : null}
         {list && list.length === 0 && pending.length === 0 ? (
-          <Text style={styles.muted}>Bạn chưa báo lỗi nào.</Text>
+          <Text style={styles.muted}>Bạn chưa gửi yêu cầu nào.</Text>
         ) : null}
         {list?.map((item) => (
           <RequestRow

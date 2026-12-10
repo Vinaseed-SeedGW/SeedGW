@@ -79,7 +79,7 @@ type Props = {
   onOpenRoute: (() => void) | null;
   /** Có khi đã đăng nhập máy chủ: mở màn Chỉ tiêu của tôi (K3a). */
   showTarget: boolean;
-  /** Mở Báo lỗi điền sẵn lỗi gửi dữ liệu (T3). */
+  /** Mở Hỗ trợ điền sẵn lỗi gửi dữ liệu (T3). */
   onReportProblem: ((detail: string) => void) | null;
   /** Quản lý và Lãnh đạo đơn vị có mục Cần duyệt (A10b), đặt ở trang chủ cho dễ thấy. */
   approvals: { pendingCount: number; onOpen: () => void } | null;
@@ -266,7 +266,7 @@ export function TodayTab({
             <Button label="Gửi ngay" onPress={() => void sync.actions.syncNow()} variant="ghost" />
             {onReportProblem && (pending.failedCheckIns > 0 || sync.state.lastError) ? (
               <Button
-                label="Báo lỗi này"
+                label="Gửi hỗ trợ lỗi này"
                 variant="ghost"
                 onPress={() =>
                   onReportProblem(
