@@ -1,5 +1,6 @@
 import 'server-only';
 import type { SettingsOverview } from '@seedgw/contracts/settings';
+import type { SupportContacts } from '@seedgw/contracts/support-notify';
 import { assertCan } from '@/server/auth/can';
 import { requireUser } from '@/server/auth/current-user';
 import {
@@ -20,7 +21,7 @@ export async function getSettingsOverview(): Promise<SettingsOverview> {
   return { settings, codeSequence };
 }
 
-/** Email nhận báo lỗi, link Zalo và 20 email gần nhất ở trang Tham số. */
+/** Email nhận phiếu hỗ trợ, thông tin liên hệ và 20 email gần nhất ở trang Tham số. */
 export async function getSupportNotifyOverview() {
   const user = await requireUser();
   assertCan(user, 'admin.setting.read');
@@ -28,9 +29,10 @@ export async function getSupportNotifyOverview() {
   return { notify, log, smtpConfigured: Boolean(process.env.SMTP_HOST?.trim()) };
 }
 
-/** Link Zalo cần gấp dưới form Báo lỗi; để trống là ẩn. */
-export async function getSupportZaloLink(): Promise<string> {
+/** Zalo, số điện thoại, email liên hệ trên trang Hỗ trợ; trường để trống là ẩn thẻ đó. */
+export async function getSupportContacts(): Promise<SupportContacts> {
   const user = await requireUser();
   assertCan(user, 'support.request.create');
-  return (await readSupportNotify()).zaloLink;
+  const { zaloLink, phone, contactEmail } = await readSupportNotify();
+  return { zaloLink, phone, contactEmail };
 }

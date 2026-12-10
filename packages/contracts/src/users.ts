@@ -275,3 +275,16 @@ export type DirectReportsPanelData = {
   /** Đơn vị chọn sẵn khi mở ô thêm: đơn vị của người quản lý. */
   defaultOrgUnitId: string | null;
 };
+
+/** Trang Hồ sơ của tôi (10/12/2026), mở từ menu tên người dùng ở góc phải. */
+export type MyProfile = {
+  employeeCode: string;
+  fullName: string;
+  jobTitle: string | null;
+  phone: string | null;
+  email: string | null;
+  orgUnitName: string | null;
+  roleNames: string[];
+  dataScopeLabel: string;
+  managers: { employeeCode: string; fullName: string }[];
+};

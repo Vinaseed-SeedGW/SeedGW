@@ -83,8 +83,14 @@ export const ROUTE_RULES: readonly RouteRule[] = [
     department: 'kinh-doanh',
   },
   { path: '/kinh-doanh/check-in', permission: 'sales.check-in.read', department: 'kinh-doanh' },
-  // A12: Báo lỗi của người gửi (form và Lỗi tôi đã báo), thay nút nổi Hỗ trợ.
+  // 10/12/2026: Bản đồ và Tổng hợp thành mục riêng trên menu trên cùng, mọi vai trò đều xem (Nhân viên thấy của mình).
+  { path: '/kinh-doanh/ban-do', permission: 'sales.check-in.read', department: 'kinh-doanh' },
+  { path: '/kinh-doanh/tong-hop', permission: 'sales.check-in.read', department: 'kinh-doanh' },
+  // 10/12/2026: Hỗ trợ thay Báo lỗi: liên hệ Zalo, điện thoại, email và gửi yêu cầu. Link cũ bao-loi chuyển sang.
+  { path: '/kinh-doanh/ho-tro', permission: 'support.request.create', department: 'kinh-doanh' },
   { path: '/kinh-doanh/bao-loi', permission: 'support.request.create', department: 'kinh-doanh' },
+  // Hồ sơ của tôi, mở từ menu tên người dùng ở góc phải; mọi vai trò đều có quyền xem check-in.
+  { path: '/kinh-doanh/ho-so', permission: 'sales.check-in.read', department: 'kinh-doanh' },
   { path: '/kinh-doanh/bao-cao', permission: 'sales.report.read', department: 'kinh-doanh' },
 
   { path: '/quan-tri/ho-tro', permission: 'support.request.manage', department: 'quan-tri' },

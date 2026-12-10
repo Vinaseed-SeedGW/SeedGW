@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="Zalo">
+  <rect width="96" height="96" rx="22" fill="#0068ff"/>
+  <path d="M26 62 L18 78 L40 66 Z" fill="#fff"/>
+  <rect x="12" y="20" width="72" height="48" rx="24" fill="#fff"/>
+  <g fill="none" stroke="#0068ff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M22 35 H35 L22 53 H35"/>
+    <circle cx="45" cy="47" r="6"/>
+    <path d="M51 41 V53"/>
+    <path d="M58 33 V53"/>
+    <circle cx="68" cy="47" r="6"/>
+  </g>
+</svg>

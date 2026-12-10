@@ -2,8 +2,13 @@
 // A12 (09/12/2026): bo Hub, dang nhap vao thang trang Check-in.
 export const DEFAULT_LANDING_PATH = '/kinh-doanh/check-in';
 
-/** A12: Dashboard, Tong quan, Bao cao chuyen ve tab Tong hop cua Check-in. */
-export const SUMMARY_PATH = '/kinh-doanh/check-in?tab=tong-hop';
+/** A12: Dashboard, Tong quan, Bao cao chuyen ve trang Tong hop (10/12/2026 tach khoi tab cua Check-in). */
+export const SUMMARY_PATH = '/kinh-doanh/tong-hop';
+/** Ban do hanh trinh trong ngay, tach khoi tab cua Check-in ngay 10/12/2026. */
+export const MAP_PATH = '/kinh-doanh/ban-do';
+/** Ho tro: lien he Zalo, dien thoai, email va gui yeu cau (thay trang Bao loi). */
+export const SUPPORT_PATH = '/kinh-doanh/ho-tro';
+export const PROFILE_PATH = '/kinh-doanh/ho-so';
 
 function toSameHostPath(target: string, host: string | undefined): string | null {
   if (!/^https?:\/\//i.test(target)) return target;

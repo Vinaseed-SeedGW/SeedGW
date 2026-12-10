@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildSupportEmail,
+  phoneHref,
   resolveSupportNotify,
   saveSupportNotifyInput,
   splitEmailList,
@@ -14,21 +15,48 @@ describe('dia chi nhan email bao loi', () => {
   });
 
   it('bao loi dia chi sai va link Zalo sai', () => {
-    expect(saveSupportNotifyInput.safeParse({ emails: 'a@x.vn, sai', zaloLink: '' }).success).toBe(
+    const blank = { emails: '', zaloLink: '', phone: '', contactEmail: '' };
+    expect(saveSupportNotifyInput.safeParse({ ...blank, emails: 'a@x.vn, sai' }).success).toBe(
       false,
     );
     expect(
-      saveSupportNotifyInput.safeParse({ emails: '', zaloLink: 'http://zalo.me/0900' }).success,
+      saveSupportNotifyInput.safeParse({ ...blank, zaloLink: 'http://zalo.me/0900' }).success,
     ).toBe(false);
     const ok = saveSupportNotifyInput.parse({
+      ...blank,
       emails: 'a@x.vn',
       zaloLink: 'https://zalo.me/0900000000',
     });
     expect(ok.emails).toEqual(['a@x.vn']);
   });
 
-  it('gia tri luu hong thi coi nhu chua dat', () => {
-    expect(resolveSupportNotify({ emails: ['sai'] })).toEqual({ emails: [], zaloLink: '' });
+  it('so dien thoai va email lien he tren trang Ho tro', () => {
+    const blank = { emails: '', zaloLink: '', phone: '', contactEmail: '' };
+    const ok = saveSupportNotifyInput.parse({
+      ...blank,
+      phone: '0243 123 4567',
+      contactEmail: ' CDS@Vinaseed.vn ',
+    });
+    expect([ok.phone, ok.contactEmail]).toEqual(['0243 123 4567', 'cds@vinaseed.vn']);
+    expect(saveSupportNotifyInput.safeParse({ ...blank, phone: '123' }).success).toBe(false);
+    expect(saveSupportNotifyInput.safeParse({ ...blank, phone: '09a1234567' }).success).toBe(false);
+    expect(saveSupportNotifyInput.safeParse({ ...blank, contactEmail: 'sai' }).success).toBe(false);
+    expect(phoneHref('0243 123.4567')).toBe('tel:02431234567');
+  });
+
+  it('gia tri luu hong thi coi nhu chua dat, gia tri cu chua co so dien thoai van doc duoc', () => {
+    expect(resolveSupportNotify({ emails: ['sai'] })).toEqual({
+      emails: [],
+      zaloLink: '',
+      phone: '',
+      contactEmail: '',
+    });
+    expect(resolveSupportNotify({ emails: ['a@x.vn'], zaloLink: '' })).toEqual({
+      emails: ['a@x.vn'],
+      zaloLink: '',
+      phone: '',
+      contactEmail: '',
+    });
   });
 });
 
@@ -48,7 +76,7 @@ describe('noi dung email bao loi', () => {
 
   it('cat noi dung 500 ky tu, thoat HTML, co link', () => {
     const mail = buildSupportEmail(facts);
-    expect(mail.subject).toBe('[SeedGW] Báo lỗi mới HT-2026-00012');
+    expect(mail.subject).toBe('[SeedGW] Yêu cầu hỗ trợ mới HT-2026-00012');
     expect(mail.text).toContain(`${'x'.repeat(497)}...`);
     expect(mail.text).not.toContain('x'.repeat(498));
     expect(mail.html).toContain('Nguyễn &lt;b&gt;A&lt;/b&gt; (NV001)');
@@ -75,6 +103,6 @@ describe('form bao loi rut gon', () => {
 
   it('tieu de dai thi cat, qua ngan thi dung Bao loi', () => {
     expect(supportTitleFromBody('a'.repeat(100))).toHaveLength(80);
-    expect(supportTitleFromBody('ok')).toBe('Báo lỗi');
+    expect(supportTitleFromBody('ok')).toBe('Yêu cầu hỗ trợ');
   });
 });

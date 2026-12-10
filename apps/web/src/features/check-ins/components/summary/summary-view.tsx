@@ -21,7 +21,7 @@ import {
 } from './summary-lazy';
 import { SummaryRanking } from './summary-ranking';
 
-function Block({
+export function Block({
   title,
   question,
   className = '',
@@ -46,7 +46,7 @@ function Block({
 }
 
 /** So kỳ trước bằng biểu tượng tăng giảm và phần trăm, không dùng ký tự mũi tên (BRAND.md §2). */
-function Change({
+export function Change({
   current,
   previous,
   higherIsBetter = true,
@@ -71,7 +71,7 @@ function Change({
   );
 }
 
-function Kpi({
+export function Kpi({
   label,
   children,
   change,
@@ -89,7 +89,7 @@ function Kpi({
   );
 }
 
-/** Tab Tổng hợp (A12, IA mục Check-in): 8 khối, mỗi khối trả lời một câu hỏi. */
+/** Trang Tổng hợp cho Quản lý trở lên (A12, IA mục Check-in): 8 khối, mỗi khối trả lời một câu hỏi. */
 export function CheckInSummaryView({
   data,
   input,

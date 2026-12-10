@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-// A12 (quyết định 37): mỗi phiếu Báo lỗi mới và mỗi phiếu được chuyển lên gửi một email tới địa chỉ quản trị đặt ở
+// A12 (quyết định 37): mỗi phiếu hỗ trợ mới và mỗi phiếu được chuyển lên gửi một email tới địa chỉ quản trị đặt ở
 // Quản trị, Tham số. Gửi qua worker, thử lại giãn dần, không gửi trùng theo mã phiếu.
 
 export const SUPPORT_NOTIFY_SETTINGS_KEY = 'supportNotify';
@@ -15,8 +15,8 @@ export const supportEmailKind = z.enum(['CREATED', 'ESCALATED', 'TEST']);
 export type SupportEmailKind = z.infer<typeof supportEmailKind>;
 
 export const SUPPORT_EMAIL_KIND_LABEL: Record<SupportEmailKind, string> = {
-  CREATED: 'Báo lỗi mới',
-  ESCALATED: 'Báo lỗi được chuyển lên',
+  CREATED: 'Yêu cầu hỗ trợ mới',
+  ESCALATED: 'Yêu cầu hỗ trợ được chuyển lên',
   TEST: 'Email thử',
 };
 
@@ -74,15 +74,49 @@ const zaloLink = z
     'Link Zalo có dạng https://zalo.me/ kèm số điện thoại hoặc mã nhóm',
   );
 
+/** Số điện thoại hỗ trợ: chữ số, có thể có dấu cộng đầu, dấu cách hoặc dấu chấm; 8 tới 15 chữ số. */
+const supportPhone = z
+  .string()
+  .trim()
+  .max(30)
+  .refine(
+    (value) => value === '' || (/^\+?[0-9 .]+$/.test(value) && /^(\D*\d){8,15}\D*$/.test(value)),
+    'Số điện thoại gồm 8 tới 15 chữ số, có thể có dấu cách hoặc dấu chấm',
+  );
+
+const supportEmail = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .max(200)
+  .refine((value) => value === '' || email.safeParse(value).success, 'Địa chỉ email không đúng');
+
+// 10/12/2026: trang Hỗ trợ hiện Zalo, số điện thoại và email liên hệ. Hai trường mới có mặc định rỗng để giá trị đã
+// lưu trước đó vẫn đọc được.
 export const supportNotifySettings = z.object({
   emails: z.array(email).max(MAX_NOTIFY_EMAILS),
   zaloLink: zaloLink,
+  phone: supportPhone.default(''),
+  contactEmail: supportEmail.default(''),
 });
 export type SupportNotifySettings = z.infer<typeof supportNotifySettings>;
 
 export type SupportNotifyView = SupportNotifySettings & { updatedAt: string | null };
 
-export const DEFAULT_SUPPORT_NOTIFY: SupportNotifySettings = { emails: [], zaloLink: '' };
+export const DEFAULT_SUPPORT_NOTIFY: SupportNotifySettings = {
+  emails: [],
+  zaloLink: '',
+  phone: '',
+  contactEmail: '',
+};
+
+/** Thông tin liên hệ hiện trên trang Hỗ trợ; trường rỗng là ẩn thẻ đó. */
+export type SupportContacts = Pick<SupportNotifySettings, 'zaloLink' | 'phone' | 'contactEmail'>;
+
+/** Đường dẫn gọi điện: bỏ dấu cách và dấu chấm. */
+export function phoneHref(phone: string): string {
+  return `tel:${phone.replace(/[ .]/g, '')}`;
+}
 
 /** Đọc giá trị đã lưu; dòng hỏng hoặc thiếu thì coi như chưa đặt. */
 export function resolveSupportNotify(value: unknown): SupportNotifySettings {
@@ -109,6 +143,8 @@ export const saveSupportNotifyInput = z.object({
       return list;
     }),
   zaloLink,
+  phone: supportPhone,
+  contactEmail: supportEmail,
 });
 export type SaveSupportNotifyInput = z.infer<typeof saveSupportNotifyInput>;
 
@@ -116,6 +152,8 @@ export type SaveSupportNotifyInput = z.infer<typeof saveSupportNotifyInput>;
 export const supportNotifyForm = z.object({
   emails: z.string().max(2000),
   zaloLink: z.string().max(200),
+  phone: z.string().max(30),
+  contactEmail: z.string().max(200),
 });
 export type SupportNotifyForm = z.infer<typeof supportNotifyForm>;
 

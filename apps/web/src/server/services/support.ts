@@ -711,7 +711,7 @@ export async function createSupportRequest(
   if (isSystemHandler(actor)) {
     throw new DomainError(
       'FORBIDDEN',
-      'Quản trị hệ thống nhận và xử lý ở Hộp báo lỗi, không gửi báo lỗi cho chính mình',
+      'Quản trị hệ thống nhận và xử lý ở Hộp hỗ trợ, không gửi yêu cầu cho chính mình',
     );
   }
   const files = checkSupportFiles(uploads);

@@ -20,7 +20,7 @@ export default async function SettingsPage() {
           {can(user, 'admin.setting.manage') ? <EditorResults /> : <ReadOnlyResults />}
         </Suspense>
         <div className="mt-4">
-          <Suspense fallback={<p className="text-text-muted">Đang tải phần Báo lỗi...</p>}>
+          <Suspense fallback={<p className="text-text-muted">Đang tải phần Hỗ trợ...</p>}>
             <SupportNotifyResults canManage={can(user, 'admin.setting.manage')} />
           </Suspense>
         </div>

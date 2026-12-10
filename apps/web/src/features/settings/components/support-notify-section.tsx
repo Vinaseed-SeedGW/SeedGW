@@ -23,7 +23,7 @@ const STATUS_TONE: Record<EmailStatus, StatusTone> = {
 
 type Overview = { notify: SupportNotifyView; log: EmailLogRow[]; smtpConfigured: boolean };
 
-/** Khung Báo lỗi ở trang Tham số: người nhận, link Zalo, gửi thử và 20 email gần nhất. */
+/** Khung Hỗ trợ ở trang Tham số: người nhận phiếu, liên hệ, gửi thử và 20 email gần nhất. */
 export function SupportNotifySection({
   overview,
   canManage,
@@ -33,7 +33,7 @@ export function SupportNotifySection({
 }) {
   const { notify, log, smtpConfigured } = overview;
   return (
-    <SettingsSection title="Báo lỗi">
+    <SettingsSection title="Hỗ trợ">
       {smtpConfigured ? null : (
         <p className="mb-3 rounded-md bg-warning-soft px-2.5 py-2 text-sm">
           Máy chủ chưa có tài khoản gửi thư. Phiếu vẫn ghi nhận đủ; email được gửi bù cho phiếu
@@ -41,20 +41,24 @@ export function SupportNotifySection({
         </p>
       )}
       {canManage ? (
-        <SupportNotifyForm
-          key={notify.updatedAt ?? 'new'}
-          emails={notify.emails}
-          zaloLink={notify.zaloLink}
-        />
+        <SupportNotifyForm key={notify.updatedAt ?? 'new'} notify={notify} />
       ) : (
         <dl className="grid gap-2 text-sm">
           <div>
-            <dt className="text-text-muted">Email nhận báo lỗi</dt>
+            <dt className="text-text-muted">Email nhận phiếu hỗ trợ</dt>
             <dd>{notify.emails.length > 0 ? notify.emails.join(', ') : 'Chưa đặt'}</dd>
           </div>
           <div>
-            <dt className="text-text-muted">Link Zalo cần gấp</dt>
+            <dt className="text-text-muted">Link Zalo</dt>
             <dd className="break-all">{notify.zaloLink || 'Không dùng'}</dd>
+          </div>
+          <div>
+            <dt className="text-text-muted">Số điện thoại</dt>
+            <dd>{notify.phone || 'Không dùng'}</dd>
+          </div>
+          <div>
+            <dt className="text-text-muted">Email liên hệ</dt>
+            <dd className="break-all">{notify.contactEmail || 'Không dùng'}</dd>
           </div>
         </dl>
       )}

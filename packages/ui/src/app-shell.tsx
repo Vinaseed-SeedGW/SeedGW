@@ -1,65 +1,57 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import {
-  ShellCollapseButton,
-  ShellDeptSwitcher,
+  ShellDropdown,
+  ShellDropdownLink,
   ShellMenuButton,
   ShellNavItem,
   ShellRoot,
 } from './app-shell-client';
-import { Logo, LogoSymbol } from './logo';
+import { Logo } from './logo';
 import { MAIN_CONTENT_ID } from './skip-link';
 
 type SlotProps = { children: ReactNode };
 
-function Sidebar({ homeHref, children }: SlotProps & { homeHref: string }) {
+/** Thanh xanh trên cùng: nút ba gạch (dưới 1024 px), logo, menu chính, phần bên phải. */
+function TopBar({ homeHref, children }: SlotProps & { homeHref: string }) {
   return (
-    <aside className="app-sidebar" aria-label="Menu chính">
-      <Link href={homeHref} className="app-sidebar-brand" aria-label="Về trang chính">
-        <span className="when-expanded">
-          <Logo variant="white" size="m" />
-        </span>
-        <span className="when-collapsed">
-          <LogoSymbol variant="white" width={32} />
-        </span>
+    <div className="app-topbar">
+      <ShellMenuButton />
+      <Link href={homeHref} className="app-topbar-brand" aria-label="Về trang chính">
+        <Logo variant="white" size="s" />
       </Link>
-      <nav>{children}</nav>
-      <ShellCollapseButton />
-    </aside>
-  );
-}
-
-function NavGroup({ label, children }: SlotProps & { label?: string }) {
-  return (
-    <div className="app-nav-group">
-      {label ? <div className="app-nav-group-label when-expanded">{label}</div> : null}
       {children}
     </div>
   );
 }
 
-function Main({ children }: SlotProps) {
-  return <div className="flex min-h-dvh min-w-0 flex-col">{children}</div>;
-}
-
-function Header({ children }: SlotProps) {
+/** Menu chính. Từ 1024 px nằm ngang trên thanh xanh, nhỏ hơn thành ngăn kéo. */
+function TopNav({ children }: SlotProps) {
   return (
-    <header className="tech-header sticky top-0 z-30 flex h-14 flex-none items-center gap-3 border-b border-border px-5">
-      <ShellMenuButton />
-      {children}
-    </header>
-  );
-}
-
-function Breadcrumb({ children }: SlotProps) {
-  return (
-    <nav
-      aria-label="Vị trí hiện tại"
-      className="min-w-0 flex-1 truncate text-sm text-text-muted max-sm:invisible"
-    >
+    <nav id="app-topnav" className="app-topnav" aria-label="Menu chính">
       {children}
     </nav>
   );
+}
+
+/** Phần bên phải thanh xanh, ví dụ menu tên người dùng. */
+function TopBarEnd({ children }: SlotProps) {
+  return <div className="app-topbar-end">{children}</div>;
+}
+
+/** Thanh thứ hai nền trắng của khu Quản trị hệ thống: tên khu và các menu thả xuống theo nhóm chức năng. */
+function SubBar({ title, children }: SlotProps & { title: string }) {
+  return (
+    <nav className="app-subbar" aria-label={title}>
+      <span className="app-subbar-title">{title}</span>
+      <div className="app-subbar-menus">{children}</div>
+    </nav>
+  );
+}
+
+/** Phần dính trên cùng khi cuộn: thông báo đăng nhập thay (nếu có) và thanh xanh. */
+function Header({ children }: SlotProps) {
+  return <header className="app-header">{children}</header>;
 }
 
 function Content({ children }: SlotProps) {
@@ -74,14 +66,31 @@ function Content({ children }: SlotProps) {
   );
 }
 
+/** Dòng chữ phụ trong menu thả xuống, ví dụ tên và mã người dùng ở đầu menu tên người dùng. */
+function DropdownNote({ children }: SlotProps) {
+  return <div className="app-dropdown-note">{children}</div>;
+}
+
+function DropdownGroupLabel({ children }: SlotProps) {
+  return <div className="app-dropdown-group-label">{children}</div>;
+}
+
+function DropdownDivider() {
+  return <div className="app-dropdown-divider" role="separator" />;
+}
+
 export const AppShell = {
   Root: ShellRoot,
-  Sidebar,
-  NavGroup,
-  NavItem: ShellNavItem,
-  Main,
   Header,
-  Breadcrumb,
-  DeptSwitcher: ShellDeptSwitcher,
+  TopBar,
+  TopNav,
+  NavItem: ShellNavItem,
+  TopBarEnd,
+  SubBar,
+  Dropdown: ShellDropdown,
+  DropdownLink: ShellDropdownLink,
+  DropdownNote,
+  DropdownGroupLabel,
+  DropdownDivider,
   Content,
 };

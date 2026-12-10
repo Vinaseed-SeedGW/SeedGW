@@ -121,7 +121,7 @@ export function supportTitleFromBody(body: string): string {
     line.length > SUPPORT_TITLE_FROM_BODY_MAX
       ? `${line.slice(0, SUPPORT_TITLE_FROM_BODY_MAX - 3).trimEnd()}...`
       : line;
-  return title.length >= 3 ? title : 'Báo lỗi';
+  return title.length >= 3 ? title : 'Yêu cầu hỗ trợ';
 }
 
 // A12: form Báo lỗi chỉ còn nội dung và ảnh. App cũ vẫn gửi loại, mức độ, tiêu đề nên các trường đó còn nhận.

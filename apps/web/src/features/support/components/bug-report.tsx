@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState, useTransition } from 'react';
 import { useForm } from 'react-hook-form';
 import { formatDateTime } from '@seedgw/contracts/format';
+import { SUPPORT_PATH } from '@seedgw/contracts/landing';
 import {
   bugReportForm,
   type BugReportForm,
@@ -15,7 +16,6 @@ import {
 import { BUG_REPORT_MAX_FILES } from '@seedgw/contracts/support-files';
 import { Form } from '@seedgw/ui/form';
 import { useToast } from '@seedgw/ui/toast';
-import { BUG_REPORT_PATH } from '@/features/shell/navigation';
 import {
   createSupportRequestAction,
   loadMySupportAction,
@@ -27,8 +27,8 @@ import { useSupportEvents } from '../use-support-events';
 import { SupportStatusBadge } from './support-badges';
 import { AttachmentField, SupportThread, useAttachmentPicker } from './support-thread';
 
-// A12 (quyết định 37): Báo lỗi thay nút nổi Hỗ trợ. Form một màn chỉ có nội dung và ảnh; trang đang mở, trình
-// duyệt tự gắn vào phiếu.
+// A12 (quyết định 37): form một màn chỉ có nội dung và ảnh; trang đang mở, trình duyệt tự gắn vào phiếu.
+// 10/12/2026: đổi tên Báo lỗi thành Hỗ trợ, liên hệ Zalo, điện thoại, email hiện thành thẻ phía trên.
 
 const LINK_BUTTON = 'text-sm font-bold text-brand hover:underline disabled:opacity-60';
 
@@ -72,24 +72,24 @@ function BugReportCreate({ onCreated }: { onCreated: (code: string) => void }) {
     <Form.Root
       form={form}
       action={submit}
-      successMessage={(data) => `Đã gửi báo lỗi ${data.code}`}
+      successMessage={(data) => `Đã gửi yêu cầu ${data.code}`}
       onSuccess={(data) => {
-        // Form.Root đặt lại theo giá trị vừa gửi; báo lỗi xong thì xoá trắng để gửi lỗi khác.
+        // Form.Root đặt lại theo giá trị vừa gửi; gửi xong thì xoá trắng để gửi yêu cầu khác.
         form.reset({ body: '' });
         onCreated(data.code);
       }}
     >
       <Form.Field
         name="body"
-        label="Nội dung lỗi"
-        hint="Bạn đang làm gì, thấy lỗi gì, lỗi lặp lại hay chỉ một lần."
+        label="Nội dung cần hỗ trợ"
+        hint="Bạn đang làm gì, gặp vấn đề gì, lặp lại nhiều lần hay chỉ một lần."
       >
         <Form.Textarea rows={5} maxLength={4000} onPaste={picker.meta.onPaste} />
       </Form.Field>
       <AttachmentField picker={picker} inputId="bug-report-files" />
       <Form.Error />
       <Form.Actions>
-        <Form.Submit>Gửi báo lỗi</Form.Submit>
+        <Form.Submit>Gửi yêu cầu</Form.Submit>
       </Form.Actions>
     </Form.Root>
   );
@@ -117,7 +117,7 @@ function MyBugReports({ version }: { version: number }) {
   return (
     <section aria-labelledby="my-bug-reports" aria-busy={isPending}>
       <h2 id="my-bug-reports" className="text-lg font-bold">
-        Lỗi tôi đã báo
+        Yêu cầu tôi đã gửi
       </h2>
       {error ? (
         <p role="alert" className="mt-2 rounded-md bg-danger-soft px-2.5 py-2 text-danger">
@@ -136,13 +136,13 @@ function MyBugReports({ version }: { version: number }) {
           </ul>
         )
       ) : list.items.length === 0 ? (
-        <p className="mt-2 text-text-muted">Bạn chưa báo lỗi nào.</p>
+        <p className="mt-2 text-text-muted">Bạn chưa gửi yêu cầu nào.</p>
       ) : (
         <ul className="mt-2 grid gap-2">
           {list.items.map((item) => (
             <li key={item.code}>
               <Link
-                href={`${BUG_REPORT_PATH}/${item.code}`}
+                href={`${SUPPORT_PATH}/${item.code}`}
                 className="grid gap-1 rounded-md border border-border bg-surface px-3 py-2 hover:bg-brand-soft"
               >
                 <span className="flex flex-wrap items-center gap-2">
@@ -189,8 +189,8 @@ function MyBugReports({ version }: { version: number }) {
   );
 }
 
-/** Trang Báo lỗi: form bên trái, Lỗi tôi đã báo bên phải; dưới 1024 px xếp một cột. */
-export function BugReportHome({ recipient, zaloLink }: { recipient: string; zaloLink: string }) {
+/** Phần gửi yêu cầu của trang Hỗ trợ: form bên trái, Yêu cầu tôi đã gửi bên phải; dưới 1024 px xếp một cột. */
+export function BugReportHome({ recipient }: { recipient: string }) {
   const [lastCode, setLastCode] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
 
@@ -201,10 +201,10 @@ export function BugReportHome({ recipient, zaloLink }: { recipient: string; zalo
         className="rounded-md border border-border bg-surface p-4"
       >
         <h2 id="bug-report-create" className="text-lg font-bold">
-          Gửi báo lỗi
+          Gửi yêu cầu hỗ trợ
         </h2>
         <p className="mt-1 mb-3 text-sm text-text-muted">
-          Gửi tới {recipient}. Trang bạn vừa mở được gắn kèm để quản trị biết lỗi ở đâu.
+          Gửi tới {recipient}. Trang bạn vừa mở được gắn kèm để quản trị biết vấn đề ở đâu.
         </p>
         {lastCode ? (
           <p className="mb-3 flex items-start gap-2 rounded-md bg-brand-soft px-2.5 py-2">
@@ -212,7 +212,7 @@ export function BugReportHome({ recipient, zaloLink }: { recipient: string; zalo
             <span>
               Đã gửi, mã phiếu <strong>{lastCode}</strong>.{' '}
               <Link
-                href={`${BUG_REPORT_PATH}/${lastCode}`}
+                href={`${SUPPORT_PATH}/${lastCode}`}
                 className="font-bold text-brand hover:underline"
               >
                 Xem phiếu
@@ -226,19 +226,6 @@ export function BugReportHome({ recipient, zaloLink }: { recipient: string; zalo
             setVersion((value) => value + 1);
           }}
         />
-        {zaloLink ? (
-          <p className="mt-3 text-sm text-text-muted">
-            Cần gấp:{' '}
-            <a
-              href={zaloLink}
-              target="_blank"
-              rel="noreferrer"
-              className="font-bold text-brand hover:underline"
-            >
-              nhắn Zalo
-            </a>
-          </p>
-        ) : null}
       </section>
       <MyBugReports version={version} />
     </div>

@@ -9,7 +9,7 @@ import { getPendingDeviceUserCount } from '@/server/queries/users';
 const NAV_COUNTS: Partial<Record<string, () => Promise<number>>> = {
   '/kinh-doanh/can-duyet': getPendingApprovalCount,
   '/quan-tri/ho-tro': getSupportPendingCount,
-  '/kinh-doanh/bao-loi': getMyBugReportUnreadCount,
+  '/kinh-doanh/ho-tro': getMyBugReportUnreadCount,
   '/quan-tri/diem-check-in/diem-moi': getDealerProposalPendingCount,
   '/quan-tri/diem-check-in/duyet-toa-do': getLocationProposalPendingCount,
   '/quan-tri/tai-khoan': getPendingDeviceUserCount,

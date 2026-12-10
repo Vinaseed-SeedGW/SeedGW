@@ -88,7 +88,7 @@ export async function sendTestEmailAction(): Promise<ActionResult<{ queued: bool
         action: 'setting.test-email',
         entityType: 'SystemSetting',
         entityId: result.id,
-        entityLabel: 'Email thử báo lỗi',
+        entityLabel: 'Email thử phần Hỗ trợ',
         changes: {},
         ip,
       }),

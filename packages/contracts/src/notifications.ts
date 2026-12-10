@@ -5,8 +5,8 @@ import { pushTarget, type PushKind, type PushTarget } from './push';
 // D4: trung tâm thông báo. Mỗi thông báo đẩy (M7) cũng là một dòng xem lại được trên web và app.
 
 export const NOTIFICATION_KIND_LABEL: Record<PushKind, string> = {
-  SUPPORT_REPLY: 'Báo lỗi',
-  SUPPORT_STATUS: 'Báo lỗi',
+  SUPPORT_REPLY: 'Hỗ trợ',
+  SUPPORT_STATUS: 'Hỗ trợ',
   APPROVAL_PENDING: 'Cần duyệt',
   ROUTE_APPROVED: 'Tuyến',
   ROUTE_RETURNED: 'Tuyến',

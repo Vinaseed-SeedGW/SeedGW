@@ -50,8 +50,14 @@ const dateParam = z
   .optional()
   .catch(undefined);
 
-/** Tham số URL của tab Tổng hợp; mặc định từ đầu tháng tới hôm nay theo giờ Việt Nam. */
-export function checkInSummaryUrlParams(now: Date = new Date()) {
+/**
+ * Tham số URL của trang Tổng hợp; mặc định từ đầu tháng tới hôm nay theo giờ Việt Nam. Nhân viên mở lần đầu xem
+ * hôm nay (`defaultPeriod` là `today`).
+ */
+export function checkInSummaryUrlParams(
+  now: Date = new Date(),
+  defaultPeriod: 'month' | 'today' = 'month',
+) {
   return z
     .object({
       'tu-ngay': dateParam,
@@ -64,7 +70,9 @@ export function checkInSummaryUrlParams(now: Date = new Date()) {
       const earliest = earliestCheckInDate(today);
       const clamp = (value: string) =>
         value < earliest ? earliest : value > today ? today : value;
-      let from = clamp(url['tu-ngay'] ?? `${today.slice(0, 7)}-01`);
+      let from = clamp(
+        url['tu-ngay'] ?? (defaultPeriod === 'today' ? today : `${today.slice(0, 7)}-01`),
+      );
       let to = clamp(url['den-ngay'] ?? today);
       if (from > to) [from, to] = [to, from];
       const first = shiftDays(to, -(SUMMARY_MAX_DAYS - 1));

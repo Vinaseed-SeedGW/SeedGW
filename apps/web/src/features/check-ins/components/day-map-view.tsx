@@ -53,7 +53,6 @@ export function DayMapView({ input, options, data, tiles }: Props) {
 
   function setParams(updates: Record<string, string | null>) {
     const next = new URLSearchParams(searchParams.toString());
-    next.set('tab', 'ban-do');
     for (const [key, value] of Object.entries(updates)) {
       if (value) next.set(key, value);
       else next.delete(key);

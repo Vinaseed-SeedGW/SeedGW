@@ -199,7 +199,7 @@ export async function saveDealerCodeSequence(
   return outcome;
 }
 
-// ---------- Báo lỗi: email nhận và link Zalo (A12) ----------
+// ---------- Hỗ trợ: email nhận phiếu, Zalo, số điện thoại, email liên hệ (A12, 10/12/2026) ----------
 
 export async function readSupportNotify(): Promise<SupportNotifyView> {
   const row = await db.systemSetting.findUnique({
@@ -216,17 +216,32 @@ export async function saveSupportNotify(input: SaveSupportNotifyInput): Promise<
   });
   const before = resolveSupportNotify(current?.value);
   const changes = auditChanges(
-    { supportNotifyEmails: before.emails.join(', '), supportZaloLink: before.zaloLink },
-    { supportNotifyEmails: input.emails.join(', '), supportZaloLink: input.zaloLink },
+    {
+      supportNotifyEmails: before.emails.join(', '),
+      supportZaloLink: before.zaloLink,
+      supportPhone: before.phone,
+      supportContactEmail: before.contactEmail,
+    },
+    {
+      supportNotifyEmails: input.emails.join(', '),
+      supportZaloLink: input.zaloLink,
+      supportPhone: input.phone,
+      supportContactEmail: input.contactEmail,
+    },
   );
-  const value = { emails: input.emails, zaloLink: input.zaloLink };
+  const value = {
+    emails: input.emails,
+    zaloLink: input.zaloLink,
+    phone: input.phone,
+    contactEmail: input.contactEmail,
+  };
   const row = await db.systemSetting.upsert({
     where: { key: SUPPORT_NOTIFY_SETTINGS_KEY },
     create: { key: SUPPORT_NOTIFY_SETTINGS_KEY, value },
     update: { value },
     select: { id: true },
   });
-  return { id: row.id, label: 'Email nhận báo lỗi', changes };
+  return { id: row.id, label: 'Hỗ trợ', changes };
 }
 
 export async function listEmailLog(): Promise<EmailLogRow[]> {

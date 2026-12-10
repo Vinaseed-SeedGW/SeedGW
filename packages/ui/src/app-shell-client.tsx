@@ -1,26 +1,20 @@
 'use client';
 
-import { ChevronDown, Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { ChevronDown, Menu, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import {
-  createContext,
-  use,
-  useEffect,
-  useMemo,
-  useState,
-  useSyncExternalStore,
-  type ReactNode,
-} from 'react';
+import { createContext, use, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { activeNavHref } from '@seedgw/contracts/access';
-import { SIDEBAR_STORAGE_KEY } from './sidebar-storage';
 import { SkipLink } from './skip-link';
 import { useDismissable } from './use-dismissable';
 
+// 10/12/2026: menu chuyển từ cột trái lên thanh trên cùng. Dưới 1024 px menu chính thành ngăn kéo mở bằng nút
+// ba gạch; menu tên người dùng và menu Quản trị hệ thống thả xuống ở mọi cỡ màn hình.
+
 type ShellContextValue = {
-  state: { collapsed: boolean; drawerOpen: boolean };
-  actions: { toggleCollapsed: () => void; openDrawer: () => void; closeDrawer: () => void };
-  meta: { storageKey: string; navHrefs: readonly string[] };
+  state: { drawerOpen: boolean };
+  actions: { toggleDrawer: () => void; closeDrawer: () => void };
+  meta: { navHrefs: readonly string[] };
 };
 
 const ShellContext = createContext<ShellContextValue | null>(null);
@@ -31,48 +25,24 @@ function useShell(): ShellContextValue {
   return value;
 }
 
-// Trang thai thu gon nam tren the html, do script dau trang dat truoc khi ve.
-const collapseListeners = new Set<() => void>();
-
-function subscribeCollapsed(listener: () => void) {
-  collapseListeners.add(listener);
-  return () => {
-    collapseListeners.delete(listener);
-  };
-}
-
-function readCollapsed() {
-  return document.documentElement.dataset.sidebar === 'collapsed';
-}
-
-function readCollapsedOnServer() {
-  return false;
-}
-
-function toggleCollapsed() {
-  const next = !readCollapsed();
-  if (next) document.documentElement.dataset.sidebar = 'collapsed';
-  else delete document.documentElement.dataset.sidebar;
-  try {
-    localStorage.setItem(SIDEBAR_STORAGE_KEY, next ? 'collapsed' : 'expanded');
-  } catch {
-    // Trinh duyet chan bo nho thi van thu gon duoc, chi khong nho lai.
-  }
-  collapseListeners.forEach((listener) => listener());
-}
-
 const NO_HREFS: readonly string[] = [];
+
+/** Các trang của menu thả xuống đang mở, để chỉ dòng khớp dài nhất được đánh dấu. */
+const DropdownHrefsContext = createContext<readonly string[]>(NO_HREFS);
 
 export function ShellRoot({
   navHrefs = NO_HREFS,
   children,
 }: {
-  /** Mọi đường dẫn trên menu, để chỉ mục khớp dài nhất được đánh dấu đang mở. */
+  /** Mọi đường dẫn trên menu chính, để chỉ mục khớp dài nhất được đánh dấu đang mở. */
   navHrefs?: readonly string[];
   children: ReactNode;
 }) {
-  const collapsed = useSyncExternalStore(subscribeCollapsed, readCollapsed, readCollapsedOnServer);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const pathname = usePathname();
+
+  // Chuyển trang thì đóng ngăn kéo.
+  useEffect(() => setDrawerOpen(false), [pathname]);
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -83,22 +53,16 @@ export function ShellRoot({
     return () => document.removeEventListener('keydown', closeOnEscape);
   }, [drawerOpen]);
 
-  const actions = useMemo<ShellContextValue['actions']>(
-    () => ({
-      toggleCollapsed,
-      openDrawer: () => setDrawerOpen(true),
-      closeDrawer: () => setDrawerOpen(false),
-    }),
-    [],
-  );
-
   const value = useMemo<ShellContextValue>(
     () => ({
-      state: { collapsed, drawerOpen },
-      actions,
-      meta: { storageKey: SIDEBAR_STORAGE_KEY, navHrefs },
+      state: { drawerOpen },
+      actions: {
+        toggleDrawer: () => setDrawerOpen((open) => !open),
+        closeDrawer: () => setDrawerOpen(false),
+      },
+      meta: { navHrefs },
     }),
-    [collapsed, drawerOpen, actions, navHrefs],
+    [drawerOpen, navHrefs],
   );
 
   return (
@@ -110,6 +74,7 @@ export function ShellRoot({
           type="button"
           className="app-drawer-backdrop"
           aria-label="Đóng menu"
+          tabIndex={-1}
           onClick={value.actions.closeDrawer}
         />
       </div>
@@ -118,98 +83,127 @@ export function ShellRoot({
 }
 
 export function ShellMenuButton() {
-  const { actions } = useShell();
+  const { state, actions } = useShell();
+  const Icon = state.drawerOpen ? X : Menu;
   return (
     <button
       type="button"
-      className="app-menu-button flex-none items-center justify-center p-1 text-brand"
-      aria-label="Mở menu"
-      onClick={actions.openDrawer}
+      className="app-menu-button"
+      aria-label={state.drawerOpen ? 'Đóng menu' : 'Mở menu'}
+      aria-expanded={state.drawerOpen}
+      aria-controls="app-topnav"
+      onClick={actions.toggleDrawer}
     >
-      <Menu size={22} aria-hidden />
+      <Icon size={24} aria-hidden />
     </button>
   );
 }
 
-export function ShellCollapseButton() {
-  const { state, actions } = useShell();
-  const Icon = state.collapsed ? PanelLeftOpen : PanelLeftClose;
-  const label = state.collapsed ? 'Mở rộng menu' : 'Thu gọn menu';
+function CountBadge({ count, className = '' }: { count: number; className?: string }) {
+  if (count <= 0) return null;
   return (
-    <button
-      type="button"
-      className="app-collapse"
-      aria-label={label}
-      title={label}
-      onClick={actions.toggleCollapsed}
-    >
-      <Icon aria-hidden />
-      <span className="when-expanded">Thu gọn</span>
-    </button>
+    <span className={`app-count ${className}`} aria-hidden>
+      {count > 99 ? '99+' : count}
+    </span>
   );
 }
 
 type ShellNavItemProps = {
   href: string;
   label: string;
-  /** Số việc đang chờ (ví dụ phiếu chờ duyệt). 0 hoặc bỏ trống thì không hiện. */
+  /** Số việc đang chờ (ví dụ phiếu mới trả lời). 0 hoặc bỏ trống thì không hiện. */
   count?: number;
   children: ReactNode;
 };
 
+/** Một mục của menu chính trên thanh trên cùng. */
 export function ShellNavItem({ href, label, count = 0, children }: ShellNavItemProps) {
   const pathname = usePathname();
-  const { actions, meta } = useShell();
+  const { meta } = useShell();
   const isActive =
     activeNavHref(pathname, meta.navHrefs.length > 0 ? meta.navHrefs : [href]) === href;
   return (
     <Link
       href={href}
       className="app-nav-item"
-      aria-label={count > 0 ? `${label}, ${count} việc đang chờ` : label}
+      aria-label={count > 0 ? `${label}, ${count} việc mới` : label}
       aria-current={isActive ? 'page' : undefined}
-      title={label}
-      onClick={actions.closeDrawer}
     >
       {children}
-      <span className="when-expanded">{label}</span>
-      {count > 0 ? (
-        <span className="app-nav-count" aria-hidden>
-          {count > 99 ? '99+' : count}
-        </span>
-      ) : null}
+      <span>{label}</span>
+      <CountBadge count={count} />
     </Link>
   );
 }
 
-type ShellDeptSwitcherProps = {
-  label: string;
+type ShellDropdownProps = {
+  /** Chữ trên nút mở. */
+  label: ReactNode;
+  /** Tên đọc cho trình đọc màn hình khi chữ trên nút không đủ nghĩa. */
+  ariaLabel?: string;
+  /** Các trang trong menu: một trang đang mở thì nút được đánh dấu. */
+  hrefs?: readonly string[];
+  count?: number;
+  /** Bên căn mép của bảng thả xuống. */
+  align: 'start' | 'end';
+  /** Kiểu nút: trên thanh xanh hoặc trên thanh Quản trị nền trắng. */
+  tone: 'bar' | 'subbar';
   children: ReactNode;
 };
 
-export function ShellDeptSwitcher({ label, children }: ShellDeptSwitcherProps) {
+/** Menu thả xuống: bấm mở, bấm ra ngoài, nhấn Escape hoặc chọn một mục thì đóng. */
+export function ShellDropdown({
+  label,
+  ariaLabel,
+  hrefs = NO_HREFS,
+  count = 0,
+  align,
+  tone,
+  children,
+}: ShellDropdownProps) {
   const { open, setOpen, containerRef } = useDismissable();
+  const pathname = usePathname();
+  const isActive = activeNavHref(pathname, hrefs) !== null;
 
   return (
-    <div ref={containerRef} className="relative flex-none">
+    <div ref={containerRef} className="app-dropdown" data-tone={tone}>
       <button
         type="button"
-        className="flex items-center gap-1 font-bold text-brand"
+        className="app-dropdown-trigger"
+        aria-label={ariaLabel}
         aria-expanded={open}
-        aria-haspopup="true"
+        aria-haspopup="menu"
+        data-active={isActive ? 'true' : undefined}
         onClick={() => setOpen((current) => !current)}
       >
         {label}
-        <ChevronDown size={16} aria-hidden />
+        <CountBadge count={count} />
+        <ChevronDown size={18} aria-hidden className="app-dropdown-chevron" />
       </button>
       {open ? (
-        <div
-          className="absolute top-full right-0 z-50 mt-2 min-w-48 rounded-md border border-border bg-surface p-1 shadow-md"
-          onClick={() => setOpen(false)}
-        >
-          {children}
+        <div className="app-dropdown-panel" data-align={align} onClick={() => setOpen(false)}>
+          <DropdownHrefsContext value={hrefs}>{children}</DropdownHrefsContext>
         </div>
       ) : null}
     </div>
+  );
+}
+
+type ShellDropdownLinkProps = {
+  href: string;
+  count?: number;
+  children: ReactNode;
+};
+
+/** Một dòng trong menu thả xuống. Trang đang mở được đánh dấu. */
+export function ShellDropdownLink({ href, count = 0, children }: ShellDropdownLinkProps) {
+  const pathname = usePathname();
+  const hrefs = use(DropdownHrefsContext);
+  const isActive = activeNavHref(pathname, hrefs.length > 0 ? hrefs : [href]) === href;
+  return (
+    <Link href={href} className="app-dropdown-item" aria-current={isActive ? 'page' : undefined}>
+      {children}
+      <CountBadge count={count} className="ml-auto" />
+    </Link>
   );
 }

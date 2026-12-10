@@ -20,6 +20,13 @@ describe('checkInSummaryUrlParams', () => {
     });
   });
 
+  it('Nhân viên mở lần đầu xem hôm nay', () => {
+    const today = checkInSummaryUrlParams(NOW, 'today').parse({});
+    expect([today.from, today.to]).toEqual(['2026-12-09', '2026-12-09']);
+    const custom = checkInSummaryUrlParams(NOW, 'today').parse({ 'tu-ngay': '02/12/2026' });
+    expect([custom.from, custom.to]).toEqual(['2026-12-02', '2026-12-09']);
+  });
+
   it('đổi chỗ ngày ngược, không quá hôm nay, giới hạn 366 ngày', () => {
     const swapped = checkInSummaryUrlParams(NOW).parse({
       'tu-ngay': '05/12/2026',

@@ -4,41 +4,61 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useTransition } from 'react';
 import { useForm } from 'react-hook-form';
 import type { z } from 'zod';
-import { saveSupportNotifyInput } from '@seedgw/contracts/support-notify';
+import {
+  saveSupportNotifyInput,
+  type SupportNotifySettings,
+} from '@seedgw/contracts/support-notify';
 import { Form } from '@seedgw/ui/form';
 import { useToast } from '@seedgw/ui/toast';
 import { saveSupportNotifyAction, sendTestEmailAction } from '@/server/actions/settings';
 
 type NotifyFormValues = z.input<typeof saveSupportNotifyInput>;
 
-/** Email nhận báo lỗi và link Zalo cần gấp (A12). Đổi xong áp ngay cho phiếu tiếp theo. */
-export function SupportNotifyForm({ emails, zaloLink }: { emails: string[]; zaloLink: string }) {
+/**
+ * Hỗ trợ (A12, 10/12/2026): email nhận phiếu và thông tin liên hệ hiện trên trang Hỗ trợ. Đổi xong áp ngay cho phiếu
+ * tiếp theo.
+ */
+export function SupportNotifyForm({ notify }: { notify: SupportNotifySettings }) {
   const form = useForm<NotifyFormValues>({
     resolver: zodResolver(saveSupportNotifyInput, undefined, { raw: true }),
-    defaultValues: { emails: emails.join(', '), zaloLink },
+    defaultValues: {
+      emails: notify.emails.join(', '),
+      zaloLink: notify.zaloLink,
+      phone: notify.phone,
+      contactEmail: notify.contactEmail,
+    },
   });
 
   return (
-    <Form.Root form={form} action={saveSupportNotifyAction} successMessage="Đã lưu email nhận">
+    <Form.Root form={form} action={saveSupportNotifyAction} successMessage="Đã lưu phần Hỗ trợ">
       <div className="grid gap-3.5">
         <Form.Field
           name="emails"
-          label="Email nhận báo lỗi"
+          label="Email nhận phiếu hỗ trợ"
           hint="Nhiều địa chỉ cách nhau dấu phẩy, tối đa 10. Mỗi phiếu mới và mỗi phiếu được chuyển lên gửi một email. Để trống thì không gửi."
         >
           <Form.Textarea rows={2} maxLength={2000} />
         </Form.Field>
-        <Form.Field
-          name="zaloLink"
-          label="Link Zalo cần gấp (tuỳ chọn)"
-          hint="Dạng https://zalo.me/ kèm số điện thoại hoặc mã nhóm. Có link thì dưới form Báo lỗi hiện dòng Cần gấp: nhắn Zalo; để trống là ẩn."
-        >
-          <Form.Input inputMode="url" maxLength={200} />
-        </Form.Field>
+        <p className="font-bold">Liên hệ hiện trên trang Hỗ trợ</p>
+        <div className="grid gap-3.5 sm:grid-cols-2">
+          <Form.Field
+            name="zaloLink"
+            label="Link Zalo"
+            hint="Dạng https://zalo.me/ kèm số điện thoại hoặc mã nhóm. Để trống là ẩn."
+          >
+            <Form.Input inputMode="url" maxLength={200} />
+          </Form.Field>
+          <Form.Field name="phone" label="Số điện thoại" hint="Để trống là ẩn.">
+            <Form.Input inputMode="tel" maxLength={30} />
+          </Form.Field>
+          <Form.Field name="contactEmail" label="Email liên hệ" hint="Để trống là ẩn.">
+            <Form.Input inputMode="email" maxLength={200} />
+          </Form.Field>
+        </div>
       </div>
       <Form.Error />
       <Form.Actions>
-        <Form.Submit>Lưu email nhận</Form.Submit>
+        <Form.Submit>Lưu phần Hỗ trợ</Form.Submit>
       </Form.Actions>
     </Form.Root>
   );

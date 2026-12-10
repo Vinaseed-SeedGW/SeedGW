@@ -17,6 +17,7 @@ import {
   isoDateToDisplay,
   vietnamToday,
 } from '@seedgw/contracts/format';
+import { MAP_PATH } from '@seedgw/contracts/landing';
 import { DataTable, type ColumnDef } from '@seedgw/ui/data-table';
 import { StatusBadge } from '@seedgw/ui/status-badge';
 import { exportCheckInsAction } from '@/server/actions/check-ins';
@@ -31,11 +32,11 @@ function mapsUrl(row: CheckInRow): string {
   return `https://www.google.com/maps/search/?api=1&query=${row.lat},${row.lng}`;
 }
 
-/** Mở tab Bản đồ đúng nhân viên và ngày của dòng (V2b). */
+/** Mở trang Bản đồ đúng nhân viên và ngày của dòng (V2b). */
 function dayMapHref(row: CheckInRow): string {
   const day = isoDateToDisplay(vietnamToday(new Date(row.capturedAt)));
-  const params = new URLSearchParams({ tab: 'ban-do', 'nhan-vien': row.employeeCode, ngay: day });
-  return `/kinh-doanh/check-in?${params.toString()}`;
+  const params = new URLSearchParams({ 'nhan-vien': row.employeeCode, ngay: day });
+  return `${MAP_PATH}?${params.toString()}`;
 }
 
 const ROAD_COLUMN: ColumnDef<CheckInRow> = {

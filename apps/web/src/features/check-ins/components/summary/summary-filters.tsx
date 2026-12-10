@@ -8,7 +8,7 @@ import { DateRangeFilter } from '@/features/shell/components/date-range-filter';
 
 const CONTROL = 'h-9.5 rounded-md border border-border bg-surface px-2.5';
 
-/** Bộ lọc tab Tổng hợp nằm trên URL để gửi link được: Từ ngày, Đến ngày, đơn vị, nhân viên. */
+/** Bộ lọc trang Tổng hợp nằm trên URL để gửi link được: Từ ngày, Đến ngày, đơn vị, nhân viên. */
 export function SummaryFilters({
   input,
   options,
@@ -23,7 +23,6 @@ export function SummaryFilters({
 
   function setParams(updates: Record<string, string | null>) {
     const next = new URLSearchParams(searchParams.toString());
-    next.set('tab', 'tong-hop');
     for (const [key, value] of Object.entries(updates)) {
       if (value) next.set(key, value);
       else next.delete(key);

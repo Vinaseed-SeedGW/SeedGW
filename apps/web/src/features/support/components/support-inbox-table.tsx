@@ -49,8 +49,8 @@ function columns(query: string): ColumnDef<SupportSummary>[] {
   return [
     {
       id: 'title',
-      header: 'Báo lỗi',
-      meta: { label: 'Báo lỗi', className: 'min-w-60 whitespace-normal!' },
+      header: 'Yêu cầu',
+      meta: { label: 'Yêu cầu', className: 'min-w-60 whitespace-normal!' },
       cell: ({ row }) => (
         <>
           <Link
@@ -180,7 +180,7 @@ export function SupportInboxTable({ data, query }: { data: SupportListResult; qu
           ) : null}
         </DataTable.Filters>
       </DataTable.Toolbar>
-      <DataTable.Body emptyMessage="Không có báo lỗi nào khớp bộ lọc này." />
+      <DataTable.Body emptyMessage="Không có yêu cầu nào khớp bộ lọc này." />
       <DataTable.Pagination itemLabel="phiếu" />
     </DataTable.Root>
   );

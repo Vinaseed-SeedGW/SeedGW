@@ -85,8 +85,8 @@ export function notifySupportReply(requesterId: string, code: string, messageId:
       {
         userId: requesterId,
         kind: 'SUPPORT_REPLY',
-        title: 'Báo lỗi',
-        body: `Quản trị đã trả lời báo lỗi ${code}`,
+        title: 'Hỗ trợ',
+        body: `Quản trị đã trả lời yêu cầu ${code}`,
         target: { screen: 'support', code },
         key: `support-reply:${messageId}`,
       },
@@ -105,8 +105,8 @@ export function notifySupportStatus(
       {
         userId: requesterId,
         kind: 'SUPPORT_STATUS',
-        title: 'Báo lỗi',
-        body: `Báo lỗi ${code} chuyển sang ${SUPPORT_STATUS_LABEL[status]}`,
+        title: 'Hỗ trợ',
+        body: `Yêu cầu ${code} chuyển sang ${SUPPORT_STATUS_LABEL[status]}`,
         target: { screen: 'support', code },
         key: `support-status:${code}:${status}:${at.getTime()}`,
       },

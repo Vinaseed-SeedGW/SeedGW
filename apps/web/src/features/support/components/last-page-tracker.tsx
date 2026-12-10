@@ -2,15 +2,15 @@
 
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useEffect } from 'react';
-import { BUG_REPORT_PATH } from '@/features/shell/navigation';
+import { SUPPORT_PATH } from '@seedgw/contracts/landing';
 import { LAST_PAGE_STORAGE_KEY } from '../last-page';
 
-/** Ghi trang đang mở vào sessionStorage (chỉ tab này), bỏ qua chính trang Báo lỗi. */
+/** Ghi trang đang mở vào sessionStorage (chỉ tab này), bỏ qua chính trang Hỗ trợ. */
 export function LastPageTracker() {
   const pathname = usePathname();
   const search = useSearchParams().toString();
   useEffect(() => {
-    if (pathname.startsWith(BUG_REPORT_PATH)) return;
+    if (pathname.startsWith(SUPPORT_PATH)) return;
     try {
       sessionStorage.setItem(
         LAST_PAGE_STORAGE_KEY,

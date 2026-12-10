@@ -7,7 +7,7 @@ export const DEPARTMENTS = [
   {
     slug: 'quan-tri',
     name: 'Quản trị',
-    description: 'Báo lỗi, tài khoản, cơ cấu tổ chức, danh mục, tham số',
+    description: 'Hỗ trợ, tài khoản, cơ cấu tổ chức, danh mục, tham số',
   },
 ] as const;
 
