@@ -172,7 +172,15 @@ function Main({ signedIn }: { signedIn: boolean }) {
           setConsent('accepted');
           void recordConsent('ACCEPT');
         }}
-        onLogout={session ? () => void stopTracking('USER').then(logout) : null}
+        onLogout={
+          session
+            ? () =>
+                // Dừng ghi bị lỗi vẫn phải đăng xuất được.
+                void stopTracking('USER')
+                  .catch(() => undefined)
+                  .then(logout)
+            : null
+        }
       />
     );
   }

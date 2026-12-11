@@ -68,6 +68,8 @@ export function MeTab({ control, account, onWithdrawConsent, onOpenConsents, sup
           void actions
             .stop()
             .then(() => sync.actions.syncNow())
+            // Dừng ghi hoặc gửi bị lỗi vẫn phải đăng xuất được, phần chưa gửi giữ trên máy như khi mất mạng.
+            .catch(() => undefined)
             .then(logout);
         },
       },
