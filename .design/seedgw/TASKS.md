@@ -160,7 +160,7 @@ Dữ liệu trên màn hình là dữ liệu đợt thử, nói rõ khi trình b
   - Đã làm 10/12: `pnpm check` đạt. Đã thử trên bản sao dữ liệu: ADMIN (menu tên người dùng, khu Quản trị 4 nhóm, Tham số lưu Zalo, số điện thoại, email, Hộp hỗ trợ), KD001 (không có Quản trị hệ thống; Tổng hợp mặc định hôm nay, kỳ 01/11 tới 10/12 ra 108 lượt, 33 ngày, khớp CSDL; Bản đồ mở sẵn của mình; Hồ sơ của tôi; Hỗ trợ có form), QL001 (Tổng hợp theo nhóm); link cũ chuyển đúng; 1440, 1024, 768, 375 px không tràn ngang.
   - Lên CDSV2 10/12: bản a4b9831 (test-20261210-171229-a4b9831), không có migration, kiểm tra sức khoẻ đạt.
   - App 10/12: đổi chữ Báo lỗi thành Hỗ trợ (796a466). Máy chủ khởi động lại 14:06 làm tắt đường hầm cho app; bật đường hầm mới và gửi bản cập nhật kênh thử nghiệm (nhóm 42600212), người thử mở app 2 lần để nhận.
-  - Logo SEEDGW: 4 phương án (lưới lá check-in, mầm từ hạt, lưới lá thành ghim, ghim chứa lá) ở `.design/seedgw/brand/logo-seedgw`, chờ bạn chọn.
+  - Logo SEEDGW: 4 phương án ở `.design/seedgw/brand/logo-seedgw`; 11/12 bạn chọn D (Ghim chứa lá). Đã thay icon app (có hiệu lực ở bản build kế tiếp) và favicon web; ghi ở BRAND.md mục 1.
   - Chưa thử: app trên điện thoại sau bản cập nhật; trang trên CDSV2 sau khi đăng nhập.
   - **Xong khi**: bạn thử trên CDSV2 thấy đúng menu theo từng vai trò và nhập Zalo, số điện thoại, email ở Tham số.
 

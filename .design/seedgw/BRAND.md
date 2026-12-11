@@ -64,6 +64,14 @@ Biểu tượng đứng riêng:
 | 32 px | Sidebar thu gọn |
 | 50-60% cạnh icon | Icon app, ảnh đại diện bot Mattermost |
 
+### Logo SEEDGW cho icon app và favicon (chốt 11/12/2026)
+
+Bạn chọn phương án D "Ghim chứa lá": ghim vị trí, trong đầu ghim là lưới 9 lá Vinaseed; chữ SEEDGW dựng từ nét chữ logo Vinaseed (SEED nâu `#351800`, GW xanh `#005b36`). Tệp ở `.design/seedgw/brand/logo-seedgw/seedgw-d-*.svg`, dựng lại bằng `tao-logo.cjs`.
+
+- Icon app: ghim trắng trên nền xanh `#005b36` (`apps/mobile/assets/images/app-icon.png`, `app-icon-foreground.png` cho Android). Có hiệu lực từ bản build app kế tiếp, bản cập nhật qua mạng không đổi được icon.
+- Favicon web: `apps/web/src/app/icon.svg`.
+- Thanh trên cùng web, đầu trang app, màn đăng nhập và chân trang vẫn dùng logo Vinaseed theo mục này, chờ quyết định riêng.
+
 ### Không được làm (trang 12)
 
 Kéo giãn hoặc thu hẹp, xô nghiêng, xoay, đổi tỉ lệ chữ và biểu tượng, đổi vị trí biểu tượng, dùng đường viền, đổ bóng, đổi màu, đặt trên nền thiếu tương phản hoặc ảnh phức tạp.
