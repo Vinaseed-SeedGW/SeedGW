@@ -181,7 +181,17 @@ export function ShellDropdown({
         <ChevronDown size={18} aria-hidden className="app-dropdown-chevron" />
       </button>
       {open ? (
-        <div className="app-dropdown-panel" data-align={align} onClick={() => setOpen(false)}>
+        <div
+          className="app-dropdown-panel"
+          data-align={align}
+          onClick={(event) => {
+            // Đóng ngay khi bấm nút gửi form sẽ gỡ form khỏi trang trước khi trình duyệt gửi, ví dụ Đăng xuất.
+            if (event.target instanceof Element && event.target.closest('button[type="submit"]')) {
+              return;
+            }
+            setOpen(false);
+          }}
+        >
           <DropdownHrefsContext value={hrefs}>{children}</DropdownHrefsContext>
         </div>
       ) : null}
