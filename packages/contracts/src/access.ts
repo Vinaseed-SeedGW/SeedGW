@@ -91,6 +91,8 @@ export const ROUTE_RULES: readonly RouteRule[] = [
   { path: '/kinh-doanh/bao-loi', permission: 'support.request.create', department: 'kinh-doanh' },
   // Hồ sơ của tôi, mở từ menu tên người dùng ở góc phải; mọi vai trò đều có quyền xem check-in.
   { path: '/kinh-doanh/ho-so', permission: 'sales.check-in.read', department: 'kinh-doanh' },
+  // Hướng dẫn sử dụng (video HDSD và khởi chạy hướng dẫn tương tác từng trang), mọi vai trò đều mở được.
+  { path: '/kinh-doanh/huong-dan', permission: 'sales.check-in.read', department: 'kinh-doanh' },
   { path: '/kinh-doanh/bao-cao', permission: 'sales.report.read', department: 'kinh-doanh' },
 
   { path: '/quan-tri/ho-tro', permission: 'support.request.manage', department: 'quan-tri' },

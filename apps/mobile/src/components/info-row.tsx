@@ -17,7 +17,7 @@ export const cardStyle = StyleSheet.create({
     backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: RADIUS.lg,
+    borderRadius: RADIUS.xl,
     paddingHorizontal: SPACE.lg,
     ...SHADOW.card,
   },

@@ -192,8 +192,8 @@ function Input({ className, ...props }: ComponentProps<'input'>) {
       aria-invalid={field.hasError}
       aria-describedby={field.messageId}
       className={cn(
-        'h-9.5 w-full rounded-md border bg-surface px-2.5',
-        field.hasError ? 'border-danger' : 'border-input',
+        'tech-input h-10 w-full rounded-xl px-3',
+        field.hasError ? 'border-danger' : '',
         className,
       )}
     />
@@ -213,8 +213,8 @@ function Textarea({ className, ...props }: ComponentProps<'textarea'>) {
       aria-invalid={field.hasError}
       aria-describedby={field.messageId}
       className={cn(
-        'min-h-28 w-full rounded-md border bg-surface px-2.5 py-2',
-        field.hasError ? 'border-danger' : 'border-input',
+        'tech-input min-h-28 w-full rounded-xl px-3 py-2.5',
+        field.hasError ? 'border-danger' : '',
         className,
       )}
     />
@@ -233,10 +233,7 @@ function DateField() {
       aria-invalid={field.hasError}
       aria-describedby={field.messageId}
       className="w-full"
-      inputClassName={cn(
-        'h-9.5 rounded-md border bg-surface px-2.5',
-        field.hasError ? 'border-danger' : 'border-input',
-      )}
+      inputClassName={cn('tech-input h-10 rounded-xl px-3', field.hasError ? 'border-danger' : '')}
       value={controller.value as string}
       onValueChange={controller.onChange}
       onBlur={controller.onBlur}
@@ -261,8 +258,8 @@ function Select({ options, emptyLabel }: SelectProps) {
       aria-invalid={field.hasError}
       aria-describedby={field.messageId}
       className={cn(
-        'h-9.5 w-full rounded-md border bg-surface px-2',
-        field.hasError ? 'border-danger' : 'border-input',
+        'tech-input h-10 w-full rounded-xl px-2.5',
+        field.hasError ? 'border-danger' : '',
       )}
     >
       <option value="">{emptyLabel}</option>
@@ -288,8 +285,8 @@ function ChoiceSelect({ options }: Pick<SelectProps, 'options'>) {
       aria-invalid={field.hasError}
       aria-describedby={field.messageId}
       className={cn(
-        'h-9.5 w-full rounded-md border bg-surface px-2',
-        field.hasError ? 'border-danger' : 'border-input',
+        'tech-input h-10 w-full rounded-xl px-2.5',
+        field.hasError ? 'border-danger' : '',
       )}
     >
       {options.map((option) => (
@@ -406,7 +403,7 @@ function MultiPicker({ options, placeholder }: SelectProps & { placeholder: stri
           {selected.map((value) => (
             <li
               key={value}
-              className="flex items-center gap-1.5 rounded-md bg-brand-soft py-0.5 pr-1 pl-2 text-sm"
+              className="flex items-center gap-1.5 rounded-full bg-tech-mint-soft py-0.5 pr-1.5 pl-3 text-sm ring-1 ring-tech-emerald/25"
             >
               {labelOf.get(value) ?? 'Tài khoản không còn trong phạm vi'}
               <button
@@ -439,12 +436,12 @@ function MultiPicker({ options, placeholder }: SelectProps & { placeholder: stri
         aria-invalid={field.hasError}
         aria-describedby={field.messageId}
         className={cn(
-          'h-9.5 w-full rounded-md border bg-surface px-2.5',
-          field.hasError ? 'border-danger' : 'border-input',
+          'tech-input h-10 w-full rounded-xl px-3',
+          field.hasError ? 'border-danger' : '',
         )}
       />
       {search ? (
-        <ul className="mt-1 max-h-64 overflow-y-auto rounded-md border border-input bg-surface">
+        <ul className="tech-dropdown-in mt-1.5 max-h-64 overflow-y-auto rounded-xl border border-border bg-surface p-1 shadow-lg">
           {matches.length === 0 ? (
             <li className="px-2.5 py-1.5 text-sm text-text-muted">Không tìm thấy</li>
           ) : (
@@ -496,7 +493,7 @@ function Submit({ children }: { children: ReactNode }) {
       type="submit"
       form={meta.formId}
       disabled={state.isPending}
-      className="h-9.5 rounded-md bg-brand px-4 font-bold text-primary-foreground hover:bg-brand-hover disabled:opacity-70"
+      className="tech-btn-primary inline-flex h-10 items-center justify-center rounded-xl px-5 font-bold disabled:opacity-70"
     >
       {state.isPending ? 'Đang lưu...' : children}
     </button>

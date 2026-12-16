@@ -1,5 +1,6 @@
 'use client';
 
+import { AlertCircle, AlertTriangle, CheckCircle2, X } from 'lucide-react';
 import { createContext, use, useMemo, useState, type ReactNode } from 'react';
 import { cn } from './cn';
 
@@ -26,9 +27,16 @@ export function useToast(): ToastContextValue {
 }
 
 const TONE_CLASS: Record<ToastTone, string> = {
-  success: 'bg-brand text-primary-foreground',
-  warning: 'bg-warning text-text',
-  error: 'bg-danger text-primary-foreground',
+  success:
+    'bg-gradient-to-r from-brand to-tech-emerald text-primary-foreground border border-tech-mint/30',
+  warning: 'bg-warning-soft text-text border border-warning/60',
+  error: 'bg-danger text-primary-foreground border border-danger',
+};
+
+const TONE_ICON: Record<ToastTone, typeof CheckCircle2> = {
+  success: CheckCircle2,
+  warning: AlertTriangle,
+  error: AlertCircle,
 };
 
 let nextToastId = 1;
@@ -61,16 +69,31 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       <div
         role="status"
         aria-live="polite"
-        className="fixed right-4 bottom-4 z-50 flex max-w-[calc(100vw-2rem)] flex-col gap-2"
+        className="fixed right-4 bottom-4 z-50 flex max-w-[calc(100vw-2rem)] flex-col gap-2.5"
       >
-        {toasts.map((toast) => (
-          <div
-            key={toast.id}
-            className={cn('rounded-md px-4 py-2.5 font-bold shadow-md', TONE_CLASS[toast.tone])}
-          >
-            {toast.message}
-          </div>
-        ))}
+        {toasts.map((toast) => {
+          const Icon = TONE_ICON[toast.tone];
+          return (
+            <div
+              key={toast.id}
+              className={cn(
+                'tech-toast-in flex items-center gap-2.5 rounded-xl px-4 py-3 font-bold shadow-lg',
+                TONE_CLASS[toast.tone],
+              )}
+            >
+              <Icon size={18} className="flex-none" aria-hidden />
+              <span className="min-w-0 flex-1">{toast.message}</span>
+              <button
+                type="button"
+                aria-label="Đóng thông báo"
+                onClick={() => actions.dismiss(toast.id)}
+                className="flex-none rounded-full p-1 opacity-80 transition-opacity hover:opacity-100"
+              >
+                <X size={15} aria-hidden />
+              </button>
+            </div>
+          );
+        })}
       </div>
     </ToastContext>
   );

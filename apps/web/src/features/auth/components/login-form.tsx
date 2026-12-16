@@ -1,12 +1,11 @@
 'use client';
 
-import { ArrowRight, Eye, EyeOff, LoaderCircle } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, LoaderCircle, Lock, UserRound } from 'lucide-react';
 import { useActionState, useState } from 'react';
 import { loginAction } from '@/server/actions/auth';
 
 const LABEL_CLASS = 'mb-1.5 block text-sm font-bold text-text';
-const INPUT_CLASS =
-  'h-10.5 w-full rounded-lg border border-input bg-surface px-3 text-sm transition-colors outline-none focus:border-brand focus:ring-2 focus:ring-brand-soft';
+const INPUT_CLASS = 'tech-input h-11 w-full rounded-xl pl-10 pr-3 text-sm';
 
 export function LoginForm({ callbackUrl }: { callbackUrl?: string }) {
   const [result, submit, pending] = useActionState(loginAction, null);
@@ -21,34 +20,46 @@ export function LoginForm({ callbackUrl }: { callbackUrl?: string }) {
         <label htmlFor="employeeCode" className={LABEL_CLASS}>
           Mã nhân viên
         </label>
-        <input
-          id="employeeCode"
-          name="employeeCode"
-          autoComplete="username"
-          placeholder="Ví dụ KD001"
-          value={employeeCode}
-          onChange={(event) => setEmployeeCode(event.target.value)}
-          className={INPUT_CLASS}
-        />
+        <div className="relative">
+          <UserRound
+            size={17}
+            aria-hidden
+            className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-text-muted"
+          />
+          <input
+            id="employeeCode"
+            name="employeeCode"
+            autoComplete="username"
+            placeholder="Ví dụ KD001"
+            value={employeeCode}
+            onChange={(event) => setEmployeeCode(event.target.value)}
+            className={INPUT_CLASS}
+          />
+        </div>
       </div>
       <div className="mt-4">
         <label htmlFor="password" className={LABEL_CLASS}>
           Mật khẩu
         </label>
         <div className="relative">
+          <Lock
+            size={17}
+            aria-hidden
+            className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-text-muted"
+          />
           <input
             id="password"
             name="password"
             type={showPassword ? 'text' : 'password'}
             autoComplete="current-password"
             placeholder="Nhập mật khẩu"
-            className={`${INPUT_CLASS} pr-10`}
+            className={`${INPUT_CLASS} pr-11`}
           />
           <button
             type="button"
             onClick={() => setShowPassword((prev) => !prev)}
             aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-            className="absolute top-1/2 right-1.5 inline-flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-text-muted hover:bg-surface-subtle hover:text-brand"
+            className="absolute top-1/2 right-1.5 inline-flex size-8 -translate-y-1/2 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-tech-mint-soft hover:text-brand"
           >
             {showPassword ? <EyeOff size={17} aria-hidden /> : <Eye size={17} aria-hidden />}
           </button>
@@ -56,7 +67,7 @@ export function LoginForm({ callbackUrl }: { callbackUrl?: string }) {
       </div>
       <label
         htmlFor="remember"
-        className="mt-4 flex w-fit cursor-pointer items-start gap-2 text-sm text-text"
+        className="mt-4 flex w-fit cursor-pointer items-start gap-2.5 rounded-xl bg-tech-tint/65 p-3 text-sm text-text transition-colors hover:bg-tech-mint-soft/70"
       >
         <input
           id="remember"
@@ -65,8 +76,8 @@ export function LoginForm({ callbackUrl }: { callbackUrl?: string }) {
           className="mt-0.5 size-4 accent-brand"
         />
         <span>
-          Ghi nhớ đăng nhập
-          <span className="block text-text-muted">
+          <span className="font-bold">Ghi nhớ đăng nhập</span>
+          <span className="block text-xs text-text-muted">
             Giữ đăng nhập 30 ngày trên máy này. Không chọn trên máy dùng chung.
           </span>
         </span>
@@ -74,7 +85,7 @@ export function LoginForm({ callbackUrl }: { callbackUrl?: string }) {
       {result && !result.ok ? (
         <p
           role="alert"
-          className="mt-4 rounded-lg border border-danger/30 bg-danger-soft px-3 py-2 text-sm text-danger"
+          className="mt-4 rounded-xl border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-sm font-bold text-danger"
         >
           {result.message}
         </p>
@@ -82,7 +93,7 @@ export function LoginForm({ callbackUrl }: { callbackUrl?: string }) {
       <button
         type="submit"
         disabled={pending}
-        className="mt-6 inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-brand font-bold text-primary-foreground shadow-sm transition-colors hover:bg-brand-hover disabled:opacity-70"
+        className="tech-btn-primary mt-6 inline-flex h-11.5 w-full items-center justify-center gap-2 rounded-xl font-bold disabled:opacity-70"
       >
         {pending ? (
           <>

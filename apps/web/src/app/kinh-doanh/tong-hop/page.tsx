@@ -66,18 +66,18 @@ async function MySummary({ input }: { input: CheckInSummaryInput }) {
 
 function SummarySkeleton() {
   return (
-    <div className="mt-4 grid gap-4" aria-busy>
-      <div className="h-16 animate-pulse rounded-md bg-surface-subtle" />
+    <div className="mt-4 grid gap-5" aria-busy>
+      <div className="tech-shimmer h-20 rounded-2xl" />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[0, 1, 2, 3].map((index) => (
-          <div key={index} className="h-28 animate-pulse rounded-lg bg-surface-subtle" />
+          <div key={index} className="tech-shimmer h-32 rounded-2xl" />
         ))}
       </div>
-      <div className="grid gap-4 lg:grid-cols-3">
-        <div className="h-72 animate-pulse rounded-lg bg-surface-subtle" />
-        <div className="h-72 animate-pulse rounded-lg bg-surface-subtle lg:col-span-2" />
+      <div className="grid gap-5 lg:grid-cols-3">
+        <div className="tech-shimmer h-72 rounded-2xl" />
+        <div className="tech-shimmer h-72 rounded-2xl lg:col-span-2" />
       </div>
-      <div className="h-64 animate-pulse rounded-lg bg-surface-subtle" />
+      <div className="tech-shimmer h-64 rounded-2xl" />
     </div>
   );
 }

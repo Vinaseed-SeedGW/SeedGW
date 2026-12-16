@@ -4,7 +4,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useTransition } from 'react';
 import { DateInput } from '@seedgw/ui/date-input';
 
-const CONTROL = 'h-9.5 rounded-md border border-border bg-surface px-2.5';
+const CONTROL = 'tech-input h-9.5 rounded-xl px-3 text-sm';
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 // Tham số kỳ cũ (nút Tháng này, Vụ...) bỏ đi khi người dùng nhập ngày.
 const LEGACY_PARAMS = ['ky', 'vu', 'nien-vu', 'trang'];

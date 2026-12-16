@@ -129,31 +129,34 @@ function MyBugReports({ version }: { version: number }) {
       ) : null}
       {list === null ? (
         error ? null : (
-          <ul className="mt-2 grid gap-2" aria-label="Đang tải">
+          <ul className="mt-3 grid gap-2.5" aria-label="Đang tải">
             {[0, 1, 2].map((key) => (
-              <li key={key} className="h-16 animate-pulse rounded-md bg-surface-subtle" />
+              <li key={key} className="tech-shimmer h-18 rounded-2xl" />
             ))}
           </ul>
         )
       ) : list.items.length === 0 ? (
-        <p className="mt-2 text-text-muted">Bạn chưa gửi yêu cầu nào.</p>
+        <div className="tech-panel mt-3 rounded-2xl p-6 text-center text-text-muted">
+          Bạn chưa gửi yêu cầu nào.
+        </div>
       ) : (
-        <ul className="mt-2 grid gap-2">
+        <ul className="mt-3 grid gap-2.5">
           {list.items.map((item) => (
             <li key={item.code}>
               <Link
                 href={`${SUPPORT_PATH}/${item.code}`}
-                className="grid gap-1 rounded-md border border-border bg-surface px-3 py-2 hover:bg-brand-soft"
+                className="tech-card grid gap-1.5 rounded-2xl px-4 py-3"
               >
                 <span className="flex flex-wrap items-center gap-2">
-                  <span className="min-w-0 font-bold break-words">{item.title}</span>
+                  <span className="min-w-0 font-bold break-words text-text">{item.title}</span>
                   {item.unread ? (
-                    <span className="rounded-sm bg-danger px-1.5 text-xs font-bold text-primary-foreground">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-danger px-2 py-0.5 text-xs font-bold text-primary-foreground">
+                      <span className="tech-blink size-1.5 rounded-full bg-surface" aria-hidden />
                       Mới trả lời
                     </span>
                   ) : null}
                 </span>
-                <span className="flex flex-wrap items-center gap-2 text-sm text-text-muted">
+                <span className="flex flex-wrap items-center gap-2 text-xs text-text-muted">
                   <SupportStatusBadge status={item.status} />
                   {item.code}, {formatDateTime(item.lastActivityAt)}
                 </span>
@@ -198,16 +201,16 @@ export function BugReportHome({ recipient }: { recipient: string }) {
     <div className="grid items-start gap-6 lg:grid-cols-2">
       <section
         aria-labelledby="bug-report-create"
-        className="rounded-md border border-border bg-surface p-4"
+        className="tech-panel tech-reveal rounded-2xl p-5 sm:p-6"
       >
-        <h2 id="bug-report-create" className="text-lg font-bold">
+        <h2 id="bug-report-create" className="text-lg font-bold text-brand">
           Gửi yêu cầu hỗ trợ
         </h2>
-        <p className="mt-1 mb-3 text-sm text-text-muted">
+        <p className="mt-1 mb-4 text-sm text-text-muted">
           Gửi tới {recipient}. Trang bạn vừa mở được gắn kèm để quản trị biết vấn đề ở đâu.
         </p>
         {lastCode ? (
-          <p className="mb-3 flex items-start gap-2 rounded-md bg-brand-soft px-2.5 py-2">
+          <p className="mb-4 flex items-start gap-2.5 rounded-xl border border-tech-emerald/25 bg-tech-mint-soft px-3.5 py-2.5">
             <CheckCircle2 size={20} aria-hidden className="mt-0.5 flex-none text-brand" />
             <span>
               Đã gửi, mã phiếu <strong>{lastCode}</strong>.{' '}
@@ -227,7 +230,9 @@ export function BugReportHome({ recipient }: { recipient: string }) {
           }}
         />
       </section>
-      <MyBugReports version={version} />
+      <div className="tech-panel tech-reveal tech-delay-1 rounded-2xl p-5 sm:p-6">
+        <MyBugReports version={version} />
+      </div>
     </div>
   );
 }

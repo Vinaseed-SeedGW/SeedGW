@@ -16,18 +16,22 @@ export function CertificatePage({
   backLabel: string;
 }) {
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="app-shell">
       <SkipLink />
       <main
         id={MAIN_CONTENT_ID}
         tabIndex={-1}
-        className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 outline-none sm:px-6 print:max-w-none print:p-0"
+        className="tech-grid-canvas flex-1 px-4 py-6 outline-none sm:px-6 print:bg-surface print:p-0"
       >
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 print:hidden">
-          <BackArrowLink href={backHref} label={backLabel} className="-ml-2" />
-          <PrintButton />
+        <div className="mx-auto w-full max-w-3xl print:max-w-none">
+          <div className="tech-glass-surface mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-2.5 print:hidden">
+            <BackArrowLink href={backHref} label={backLabel} />
+            <PrintButton />
+          </div>
+          <div className="tech-panel rounded-2xl p-2 print:border-0 print:p-0 print:shadow-none">
+            <ConsentCertificate record={record} />
+          </div>
         </div>
-        <ConsentCertificate record={record} />
       </main>
       <AppFooter variant="compact" />
     </div>

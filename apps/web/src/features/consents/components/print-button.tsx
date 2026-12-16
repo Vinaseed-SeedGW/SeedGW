@@ -8,7 +8,7 @@ export function PrintButton() {
     <button
       type="button"
       onClick={() => window.print()}
-      className="inline-flex h-9.5 items-center gap-2 rounded-md bg-brand px-4 font-bold text-primary-foreground hover:bg-brand-hover print:hidden"
+      className="tech-btn-primary inline-flex h-10 items-center gap-2 rounded-xl px-5 font-bold print:hidden"
     >
       <Printer size={16} aria-hidden />
       In hoặc lưu PDF

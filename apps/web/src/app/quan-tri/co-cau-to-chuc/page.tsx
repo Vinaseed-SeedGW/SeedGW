@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
+import { PageHeader } from '@seedgw/ui/page-header';
 import { AssignableOrgTree } from '@/features/org-units/components/assignable-org-tree';
 import { ManagedOrgTree } from '@/features/org-units/components/managed-org-tree';
 import { OrgTreeReadOnly } from '@/features/org-units/components/org-tree';
@@ -17,15 +18,26 @@ export default async function OrgStructurePage() {
 
   return (
     <>
-      <h1 className="text-2xl font-bold text-brand">Cơ cấu tổ chức</h1>
-      <p className="mt-1 text-text-muted">
-        Công ty, Miền, Vùng, Khu vực.
-        {can(user, 'admin.org-unit.manage')
-          ? ' Kéo một đơn vị thả vào đơn vị khác để chuyển.'
-          : null}
-      </p>
+      <PageHeader.Root>
+        <PageHeader.Heading>
+          <PageHeader.Title>Cơ cấu tổ chức</PageHeader.Title>
+          <PageHeader.Description>
+            Sơ đồ phân cấp Công ty, Miền, Vùng, Khu vực.
+            {can(user, 'admin.org-unit.manage')
+              ? ' Kéo thẻ đơn vị thả vào đơn vị khác để chuyển cấp, hoặc bấm dấu + để thêm đơn vị con.'
+              : ''}
+          </PageHeader.Description>
+        </PageHeader.Heading>
+      </PageHeader.Root>
       <div className="mt-4">
-        <Suspense fallback={<p className="text-text-muted">Đang tải cơ cấu tổ chức...</p>}>
+        <Suspense
+          fallback={
+            <div className="grid gap-4" aria-busy>
+              <div className="tech-shimmer h-14 rounded-2xl" />
+              <div className="tech-shimmer h-[520px] rounded-2xl" />
+            </div>
+          }
+        >
           {can(user, 'admin.org-unit.manage') ? (
             <ManagedResults />
           ) : can(user, 'admin.org-unit.assign') ? (

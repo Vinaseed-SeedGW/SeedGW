@@ -5,9 +5,9 @@ import { ConfirmDialog } from '@seedgw/ui/confirm-dialog';
 import { changeOwnLocationConsentAction } from '@/server/actions/consents';
 
 const PRIMARY =
-  'h-9.5 rounded-md bg-brand px-4 font-bold text-primary-foreground hover:bg-brand-hover disabled:opacity-70';
+  'tech-btn-primary inline-flex h-10 items-center justify-center rounded-xl px-5 font-bold disabled:opacity-70';
 const DANGER =
-  'h-9.5 rounded-md border border-danger bg-surface px-4 font-bold text-danger hover:bg-danger-soft';
+  'inline-flex h-10 items-center justify-center rounded-xl border border-danger/45 bg-surface px-4 font-bold text-danger transition-colors hover:border-danger hover:bg-danger-soft';
 
 /** Đồng ý hoặc rút lại ngay trên web; rút lại phải xác nhận vì app sẽ dừng ghi vị trí. */
 export function OwnConsentButtons({ accepted }: { accepted: boolean }) {
@@ -24,7 +24,7 @@ export function OwnConsentButtons({ accepted }: { accepted: boolean }) {
   }
 
   return (
-    <div className="mt-3">
+    <div>
       {accepted ? (
         <button type="button" className={DANGER} onClick={() => setConfirming(true)}>
           Rút lại đồng ý
@@ -35,7 +35,7 @@ export function OwnConsentButtons({ accepted }: { accepted: boolean }) {
         </button>
       )}
       {error ? (
-        <p role="alert" className="mt-2 text-danger">
+        <p role="alert" className="mt-2 rounded-xl bg-danger-soft px-3 py-1.5 text-sm text-danger">
           {error}
         </p>
       ) : null}

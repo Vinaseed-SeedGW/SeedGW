@@ -18,6 +18,7 @@ import {
   Columns3,
   Download,
   Inbox,
+  Search as SearchIcon,
   SlidersHorizontal,
 } from 'lucide-react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -57,9 +58,9 @@ const PHONE_ONLY_HIDDEN = /(^|\s)max-md:hidden(?=\s|$)/g;
 const HIDDEN_WHEN_NARROW = /(^|\s)max-(lg|xl|2xl):hidden(\s|$)/;
 // Dạng thẻ bật theo bề rộng khung bảng (dưới 56rem) chứ không theo màn hình, để máy tính bảng và
 // màn 1024 px có thanh menu cũng không phải vuốt ngang.
-const CONTROL_CLASS = 'h-9 min-w-0 max-w-full rounded-md border border-input bg-surface px-2.5';
+const CONTROL_CLASS = 'tech-input h-9.5 min-w-0 max-w-full rounded-xl px-3 text-sm';
 const BUTTON_CLASS =
-  'inline-flex h-9 flex-none items-center gap-1.5 rounded-md border border-brand bg-surface px-3 font-bold text-brand hover:bg-brand-soft disabled:cursor-not-allowed disabled:opacity-50';
+  'tech-btn-outline inline-flex h-9.5 flex-none items-center gap-1.5 rounded-xl px-3.5 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-50';
 
 type ParamUpdates = Record<string, string | null>;
 // Go tim kiem dung replace de nut Quay lai khong phai lui qua tung lan go.
@@ -172,7 +173,11 @@ function Root<TData>({
 }
 
 function Toolbar({ children }: { children: ReactNode }) {
-  return <div className="mt-3.5 flex flex-wrap items-center gap-2">{children}</div>;
+  return (
+    <div className="tech-glass-surface tech-reveal mt-4 flex flex-wrap items-center gap-2.5 rounded-2xl p-3">
+      {children}
+    </div>
+  );
 }
 
 function Search({ placeholder }: { placeholder: string }) {
@@ -201,14 +206,21 @@ function Search({ placeholder }: { placeholder: string }) {
   }
 
   return (
-    <input
-      type="search"
-      className={cn(CONTROL_CLASS, 'w-64 max-w-full')}
-      placeholder={placeholder}
-      aria-label={placeholder}
-      value={value}
-      onChange={(event) => handleChange(event.target.value)}
-    />
+    <div className="relative w-72 max-w-full">
+      <SearchIcon
+        size={16}
+        aria-hidden
+        className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-text-muted"
+      />
+      <input
+        type="search"
+        className={cn(CONTROL_CLASS, 'w-full pl-9')}
+        placeholder={placeholder}
+        aria-label={placeholder}
+        value={value}
+        onChange={(event) => handleChange(event.target.value)}
+      />
+    </div>
   );
 }
 
@@ -313,7 +325,7 @@ function MenuFilter({ param, label, allLabel, options, resetParams = [] }: Selec
         aria-label={label}
         aria-expanded={open}
         aria-haspopup="listbox"
-        className="inline-flex min-h-9 w-full min-w-0 items-center justify-between gap-1.5 rounded-md border border-input bg-surface px-2.5 py-1 text-left leading-snug hover:bg-brand-soft md:w-auto md:max-w-52"
+        className="tech-input inline-flex min-h-9.5 w-full min-w-0 items-center justify-between gap-1.5 rounded-xl px-3 py-1 text-left text-sm leading-snug hover:bg-tech-mint-soft/50 md:w-auto md:max-w-52"
         onClick={() => setOpen((value) => !value)}
       >
         <span className="min-w-0 break-words whitespace-normal">{selected?.label ?? allLabel}</span>
@@ -323,7 +335,7 @@ function MenuFilter({ param, label, allLabel, options, resetParams = [] }: Selec
         <div
           role="listbox"
           aria-label={label}
-          className="absolute top-full left-0 z-20 mt-1 max-h-72 w-72 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-md border border-border bg-surface p-1 shadow-md"
+          className="tech-dropdown-in absolute top-full left-0 z-20 mt-1.5 max-h-72 w-72 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl border border-border bg-surface p-1.5 shadow-lg"
         >
           <button
             type="button"
@@ -399,7 +411,7 @@ function Columns() {
         Cột hiển thị
       </button>
       {open ? (
-        <div className="absolute top-full left-0 z-20 mt-1 min-w-48 rounded-md border border-border bg-surface p-1 shadow-md">
+        <div className="tech-dropdown-in absolute top-full left-0 z-20 mt-1.5 min-w-52 rounded-xl border border-border bg-surface p-1.5 shadow-lg">
           {hideable.map((column) => (
             <label
               key={column.id}
@@ -463,12 +475,12 @@ function BulkActions({ children }: { children?: ReactNode }) {
   if (selectedCount === 0) return null;
 
   return (
-    <div className="mt-2.5 flex flex-wrap items-center gap-3 rounded-md bg-brand-soft px-3 py-1.5">
+    <div className="tech-reveal mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-tech-emerald/25 bg-tech-mint-soft px-4 py-2">
       <span className="font-bold text-brand">
         Đã chọn {NUMBER_FORMAT.format(selectedCount)} dòng
       </span>
       {children}
-      <button type="button" className="text-brand" onClick={actions.clearSelection}>
+      <button type="button" className="font-bold text-brand" onClick={actions.clearSelection}>
         Bỏ chọn
       </button>
     </div>
@@ -598,7 +610,7 @@ function Body({
   return (
     <div
       className={cn(
-        '@container mt-3 overflow-x-auto transition-opacity',
+        'tech-panel tech-reveal @container mt-4 overflow-x-auto rounded-2xl transition-opacity @max-4xl:border-0 @max-4xl:bg-transparent @max-4xl:shadow-none',
         state.isPending && 'opacity-60',
       )}
       aria-busy={state.isPending}
@@ -606,7 +618,7 @@ function Body({
       {rows.length > 0 ? <CardControls /> : null}
       {/* Khung bảng hẹp thì mỗi dòng thành một thẻ nhãn và giá trị để không phải vuốt ngang. */}
       <table className="w-full border-collapse @max-4xl:block">
-        <thead className="@max-4xl:hidden">
+        <thead className="bg-tech-tint/85 @max-4xl:hidden">
           {table.getHeaderGroups().map((headerGroup) => (
             <tr key={headerGroup.id}>
               {headerGroup.headers.map((header) => {
@@ -618,7 +630,7 @@ function Body({
                     scope="col"
                     aria-sort={ariaSort(state.sort, meta?.sortKey)}
                     className={cn(
-                      'border-b border-border px-2 py-1.5 text-left text-sm font-bold whitespace-nowrap',
+                      'border-b border-border px-3.5 py-3 text-left text-xs font-bold tracking-wide whitespace-nowrap text-brand uppercase',
                       meta?.className,
                     )}
                   >
@@ -633,13 +645,13 @@ function Body({
             </tr>
           ))}
         </thead>
-        <tbody className="@max-4xl:flex @max-4xl:flex-col @max-4xl:gap-2">
+        <tbody className="@max-4xl:flex @max-4xl:flex-col @max-4xl:gap-3">
           {rows.length === 0
             ? null
             : rows.map((row) => (
                 <tr
                   key={row.id}
-                  className="hover:bg-surface-subtle @max-4xl:block @max-4xl:rounded-md @max-4xl:border @max-4xl:border-border @max-4xl:px-3 @max-4xl:py-1"
+                  className="@max-4xl:tech-card transition-colors hover:bg-tech-mint-soft/40 @max-4xl:block @max-4xl:rounded-2xl @max-4xl:px-4 @max-4xl:py-2"
                 >
                   {row.getVisibleCells().map((cell) => {
                     const label = columnLabel(cell.column);
@@ -656,14 +668,16 @@ function Body({
                       <td
                         key={cell.id}
                         className={cn(
-                          'border-b border-surface-subtle px-2 py-2 whitespace-nowrap',
+                          'border-b border-border/60 px-3.5 py-3 whitespace-nowrap',
                           '@max-4xl:max-w-none @max-4xl:min-w-0 @max-4xl:px-0 @max-4xl:py-1.5 @max-4xl:text-left @max-4xl:break-words @max-4xl:whitespace-normal @max-4xl:last:border-b-0',
                           cardDisplay,
                           metaClass,
                         )}
                       >
                         {label ? (
-                          <span className="text-sm text-text-muted @4xl:hidden">{label}</span>
+                          <span className="text-xs font-bold text-text-muted @4xl:hidden">
+                            {label}
+                          </span>
                         ) : null}
                         <div className="min-w-0">
                           {flexRender(cell.column.columnDef.cell, cell.getContext())}
@@ -677,9 +691,11 @@ function Body({
       </table>
       {/* Câu báo trống nằm ngoài vùng cuộn ngang để luôn đọc được trên điện thoại. */}
       {rows.length === 0 ? (
-        <div className="sticky left-0 flex w-full flex-col items-center gap-2 px-3 py-10 text-center text-text-muted">
-          <Inbox size={32} aria-hidden />
-          <p className="max-w-md font-bold text-text">{emptyMessage}</p>
+        <div className="sticky left-0 flex w-full flex-col items-center gap-2.5 px-4 py-12 text-center text-text-muted">
+          <div className="flex size-14 items-center justify-center rounded-2xl bg-tech-mint-soft text-brand shadow-xs">
+            <Inbox size={28} aria-hidden />
+          </div>
+          <p className="max-w-md text-base font-bold text-text">{emptyMessage}</p>
           {emptyHint ? (
             <p className="max-w-md text-sm">{emptyHint}</p>
           ) : hasActiveFilters ? (
@@ -713,26 +729,27 @@ function Pagination({ itemLabel }: { itemLabel: string }) {
   const canGoForward = meta.page < lastPage;
 
   return (
-    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm text-text-muted">
+    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm text-text-muted">
       <span>
-        Hiển thị {NUMBER_FORMAT.format(from)} - {NUMBER_FORMAT.format(to)} trên{' '}
-        {NUMBER_FORMAT.format(meta.total)} {itemLabel}
+        Hiển thị <strong className="text-text">{NUMBER_FORMAT.format(from)}</strong> -{' '}
+        <strong className="text-text">{NUMBER_FORMAT.format(to)}</strong> trên{' '}
+        <strong className="text-text">{NUMBER_FORMAT.format(meta.total)}</strong> {itemLabel}
       </span>
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
-          className="text-brand disabled:text-text-muted"
+          className="tech-btn-outline inline-flex h-8.5 items-center rounded-full px-3.5 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-45"
           disabled={!canGoBack || state.isPending}
           onClick={() => goTo(meta.page - 1)}
         >
           Trang trước
         </button>
-        <span>
+        <span className="rounded-full bg-surface px-3 py-1 text-xs font-bold text-text ring-1 ring-border">
           Trang {NUMBER_FORMAT.format(meta.page)} / {NUMBER_FORMAT.format(lastPage)}
         </span>
         <button
           type="button"
-          className="text-brand disabled:text-text-muted"
+          className="tech-btn-outline inline-flex h-8.5 items-center rounded-full px-3.5 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-45"
           disabled={!canGoForward || state.isPending}
           onClick={() => goTo(meta.page + 1)}
         >

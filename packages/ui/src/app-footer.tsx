@@ -17,11 +17,11 @@ function Contact() {
   return (
     <span>
       Liên hệ {FOOTER.department}: Email{' '}
-      <a className="text-brand" href={`mailto:${FOOTER.email}`}>
+      <a className="font-bold text-brand hover:text-tech-emerald" href={`mailto:${FOOTER.email}`}>
         {FOOTER.email}
       </a>
       , SĐT{' '}
-      <a className="text-brand" href={`tel:${FOOTER.phone}`}>
+      <a className="font-bold text-brand hover:text-tech-emerald" href={`tel:${FOOTER.phone}`}>
         {FOOTER.phone}
       </a>
     </span>
@@ -29,29 +29,33 @@ function Contact() {
 }
 
 const FOOTER_CLASS =
-  'border-border bg-surface text-text-muted flex flex-wrap items-center justify-between border-t text-sm';
+  'border-border bg-surface/90 backdrop-blur-md text-text-muted flex flex-wrap items-center justify-between border-t text-sm';
 
-/** `extra`: lối tắt đặt cuối chân trang, ví dụ link Báo lỗi (A12). */
+/** `extra`: lối tắt đặt cuối chân trang, ví dụ link Hỗ trợ. Chân trang giữ logo Vinaseed theo quy ước. */
 export function AppFooter({ variant, extra }: { variant: 'full' | 'compact'; extra?: ReactNode }) {
   if (variant === 'compact') {
     return (
-      <footer className={cn(FOOTER_CLASS, 'gap-x-6 gap-y-1 px-5 py-2')}>
-        <Copyright />
-        <span className="flex flex-wrap items-center gap-x-6 gap-y-1">
-          <Contact />
-          {extra}
-        </span>
+      <footer className={cn(FOOTER_CLASS, 'gap-x-6 gap-y-1.5 px-4 py-3 sm:px-6 lg:px-8')}>
+        <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-x-6 gap-y-1.5">
+          <Copyright />
+          <span className="flex flex-wrap items-center gap-x-5 gap-y-1">
+            <Contact />
+            {extra}
+          </span>
+        </div>
       </footer>
     );
   }
 
   return (
-    <footer className={cn(FOOTER_CLASS, 'gap-x-6 gap-y-2 px-6 py-3.5')}>
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-        <Logo variant="color" size="s" />
-        <Copyright />
+    <footer className={cn(FOOTER_CLASS, 'gap-x-6 gap-y-2 px-6 py-4')}>
+      <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-x-6 gap-y-2">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <Logo variant="color" size="s" />
+          <Copyright />
+        </div>
+        <Contact />
       </div>
-      <Contact />
     </footer>
   );
 }

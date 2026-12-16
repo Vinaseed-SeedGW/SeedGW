@@ -9,6 +9,8 @@ export const MAP_PATH = '/kinh-doanh/ban-do';
 /** Ho tro: lien he Zalo, dien thoai, email va gui yeu cau (thay trang Bao loi). */
 export const SUPPORT_PATH = '/kinh-doanh/ho-tro';
 export const PROFILE_PATH = '/kinh-doanh/ho-so';
+/** Huong dan su dung: video HDSD va khoi chay huong dan tuong tac theo tung trang. */
+export const GUIDE_PATH = '/kinh-doanh/huong-dan';
 
 function toSameHostPath(target: string, host: string | undefined): string | null {
   if (!/^https?:\/\//i.test(target)) return target;

@@ -1,14 +1,15 @@
 /*
- * Token thuong hieu SeedGW, theo BRAND.md.
- * Khi dung F2: chep sang packages/ui/src/styles/tokens.css
- * va import ngay sau dong @import "tailwindcss".
+ * Token thuong hieu SeedGW Agri-Tech 2.0 (11/12/2026).
+ * Giu xanh goc #005b36 cua Vinaseed lam trung tam, phoi them sac ngoc luc bao/xanh sang tinh te,
+ * kinh mo, do sau va chuyen dong tre trung, nang dong.
  * Component chi dung token, khong viet ma mau truc tiep.
  */
 
 :root {
-  /* Lop 1: mau goc */
+  /* Lop 1: mau goc thuong hieu + diem nhan Agri-Tech */
   --vs-green: #005b36;
-  --vs-green-dark: #00512d;
+  --vs-green-dark: #004327;
+  --vs-green-deep: #00311c;
   --vs-green-90: #1a6b4a;
   --vs-green-80: #337c5e;
   --vs-green-70: #4d8c72;
@@ -25,12 +26,22 @@
   --vs-red: #b33131;
   --vs-red-soft: #f7e6e6;
   --vs-white: #ffffff;
-  --vs-black: #000000;
-  --vs-gray-5: #f1f2f2;
-  --vs-gray-20: #d1d3d4;
+  --vs-black: #0c1f17;
+  --vs-gray-5: #f3f7f5;
+  --vs-gray-20: #d6e2dc;
   /* Xam cua Guideline, du 3:1 tren nen trang cho vien o nhap, khong dung cho chu. */
-  --vs-gray-50: #808285;
-  --vs-gray-80: #58595b;
+  --vs-gray-50: #7f9188;
+  --vs-gray-80: #4c5e56;
+
+  /* Sac xanh cong nghe sinh hoc (Agri-Tech emerald & mint) */
+  --tech-emerald: #0a8754;
+  --tech-mint: #10b981;
+  --tech-mint-bright: #34d399;
+  --tech-mint-soft: #dcf7ec;
+  --tech-teal: #0d9488;
+  --tech-canvas: #f2f7f4;
+  --tech-tint: #ebf4ef;
+  --tech-border-glow: rgb(16 185 129 / 0.34);
 
   /* Lop 2: y nghia */
   --brand: var(--vs-green);
@@ -45,12 +56,12 @@
   --danger: var(--vs-red);
   --danger-soft: var(--vs-red-soft);
   --chart-1: var(--vs-green);
-  --chart-2: var(--vs-olive);
-  --chart-3: var(--vs-green-50);
+  --chart-2: var(--tech-emerald);
+  --chart-3: var(--vs-olive);
   --chart-4: var(--vs-yellow);
 
   /* Lop 3: ten bien shadcn/ui */
-  --background: var(--surface);
+  --background: var(--tech-canvas);
   --foreground: var(--text);
   --card: var(--surface);
   --card-foreground: var(--text);
@@ -62,22 +73,31 @@
   --secondary-foreground: var(--text);
   --muted: var(--surface-subtle);
   --muted-foreground: var(--text-muted);
-  --accent: var(--brand-soft);
+  --accent: var(--tech-mint-soft);
   --accent-foreground: var(--brand);
   --destructive: var(--danger);
   --border: var(--vs-gray-20);
   --input: var(--vs-gray-50);
-  --ring: var(--brand);
-  --radius: 8px;
+  --ring: var(--tech-mint);
+  --radius: 10px;
 
-  /* Do sau, kinh mo va chuyen dong cho giao dien cong nghe (30/11/2026) */
-  --surface-glass: rgb(255 255 255 / 0.88);
-  --brand-glass: rgb(255 255 255 / 0.12);
-  --brand-glass-border: rgb(255 255 255 / 0.22);
-  --shadow-card: 0 1px 2px rgb(0 45 27 / 0.05), 0 4px 14px rgb(0 45 27 / 0.04);
-  --shadow-card-hover: 0 10px 28px -6px rgb(0 91 54 / 0.14), 0 2px 6px rgb(0 45 27 / 0.06);
-  --shadow-hero: 0 18px 40px -14px rgb(0 65 39 / 0.32), 0 4px 12px rgb(0 45 27 / 0.12);
-  --shadow-header: 0 1px 0 rgb(0 45 27 / 0.06), 0 4px 16px rgb(0 45 27 / 0.03);
+  /* Do sau, kinh mo va hieu ung Agri-Tech */
+  --surface-glass: rgb(255 255 255 / 0.84);
+  --surface-glass-strong: rgb(255 255 255 / 0.94);
+  --brand-glass: rgb(255 255 255 / 0.14);
+  --brand-glass-hover: rgb(255 255 255 / 0.22);
+  --brand-glass-border: rgb(255 255 255 / 0.24);
+  --shadow-card:
+    0 1px 2px rgb(0 52 31 / 0.04), 0 8px 24px -6px rgb(0 75 45 / 0.07),
+    0 0 0 1px rgb(0 91 54 / 0.03);
+  --shadow-card-hover:
+    0 16px 36px -10px rgb(0 91 54 / 0.16), 0 4px 12px -2px rgb(16 185 129 / 0.1),
+    0 0 0 1px rgb(16 185 129 / 0.22);
+  --shadow-hero: 0 24px 52px -14px rgb(0 52 31 / 0.36), 0 8px 20px -4px rgb(10 135 84 / 0.2);
+  --shadow-header: 0 1px 0 rgb(0 52 31 / 0.07), 0 8px 24px -8px rgb(0 52 31 / 0.08);
+  --shadow-dropdown: 0 20px 44px -10px rgb(0 45 27 / 0.2), 0 4px 14px -2px rgb(0 45 27 / 0.08);
+  --shadow-glow-brand: 0 8px 24px -6px rgb(10 135 84 / 0.42);
+  --ring-focus: 0 0 0 3px rgb(16 185 129 / 0.22);
 
   /* Co logo */
   --logo-s: 120px;
@@ -109,6 +129,12 @@
   --color-brand: var(--brand);
   --color-brand-hover: var(--brand-hover);
   --color-brand-soft: var(--brand-soft);
+  --color-tech-emerald: var(--tech-emerald);
+  --color-tech-mint: var(--tech-mint);
+  --color-tech-mint-bright: var(--tech-mint-bright);
+  --color-tech-mint-soft: var(--tech-mint-soft);
+  --color-tech-teal: var(--tech-teal);
+  --color-tech-tint: var(--tech-tint);
   --color-surface: var(--surface);
   --color-surface-subtle: var(--surface-subtle);
   --color-text: var(--text);
@@ -137,16 +163,17 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
 
-  --radius-sm: 6px;
+  --radius-sm: 8px;
   --radius-md: var(--radius);
-  --radius-lg: 12px;
-  --radius-xl: 16px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
 }
 
 @layer base {
   html {
     font-synthesis: none;
     -webkit-font-smoothing: antialiased;
+    scroll-behavior: smooth;
   }
 
   body {

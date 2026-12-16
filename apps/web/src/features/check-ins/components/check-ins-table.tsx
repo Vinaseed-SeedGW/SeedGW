@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { Image as ImageIcon, MapPin } from 'lucide-react';
+import { Compass, Image as ImageIcon, MapPin, Route } from 'lucide-react';
 import {
   CHECK_IN_FLAG_LABEL,
   CHECK_IN_PLACE_KIND_LABEL,
@@ -39,6 +39,11 @@ function dayMapHref(row: CheckInRow): string {
   return `${MAP_PATH}?${params.toString()}`;
 }
 
+function initialOf(name: string): string {
+  const words = name.trim().split(/\s+/);
+  return (words[words.length - 1]?.charAt(0) ?? '').toLocaleUpperCase('vi');
+}
+
 const ROAD_COLUMN: ColumnDef<CheckInRow> = {
   id: 'roadDistanceKm',
   header: 'Khoảng cách (km)',
@@ -48,9 +53,9 @@ const ROAD_COLUMN: ColumnDef<CheckInRow> = {
       <span className="text-text-muted">Đang tính</span>
     ) : (
       <>
-        {formatKm(row.original.roadDistanceKm)}
+        <span className="font-bold text-text">{formatKm(row.original.roadDistanceKm)}</span>
         {row.original.isRoadEstimated ? (
-          <span className="block text-sm text-text-muted">ước tính</span>
+          <span className="block text-xs text-text-muted">ước tính</span>
         ) : null}
       </>
     ),
@@ -66,13 +71,21 @@ function columns(
       header: 'Nhân viên',
       meta: { label: 'Nhân viên' },
       cell: ({ row }) => (
-        <>
-          {row.original.employeeName}
-          <span className="block text-sm text-text-muted">
-            {row.original.employeeCode}
-            {row.original.orgUnitName ? `, ${row.original.orgUnitName}` : ''}
+        <div className="flex items-center gap-2.5">
+          <span
+            aria-hidden
+            className="flex size-8 flex-none items-center justify-center rounded-xl bg-tech-mint-soft text-xs font-bold text-brand ring-1 ring-tech-emerald/25"
+          >
+            {initialOf(row.original.employeeName)}
           </span>
-        </>
+          <div className="min-w-0">
+            <span className="block font-bold text-text">{row.original.employeeName}</span>
+            <span className="block text-xs text-text-muted">
+              {row.original.employeeCode}
+              {row.original.orgUnitName ? `, ${row.original.orgUnitName}` : ''}
+            </span>
+          </div>
+        </div>
       ),
     },
     {
@@ -81,8 +94,12 @@ function columns(
       meta: { label: 'Thời gian' },
       cell: ({ row }) => (
         <>
-          {formatDateTime(row.original.capturedAt)}
-          <Link href={dayMapHref(row.original)} className="mt-0.5 block w-fit text-sm text-brand">
+          <span className="font-bold text-text">{formatDateTime(row.original.capturedAt)}</span>
+          <Link
+            href={dayMapHref(row.original)}
+            className="mt-1 inline-flex w-fit items-center gap-1 rounded-full bg-tech-mint-soft/75 px-2 py-0.5 text-xs font-bold text-brand transition-colors hover:bg-tech-mint-soft"
+          >
+            <Route size={12} aria-hidden />
             Xem hành trình
           </Link>
         </>
@@ -94,9 +111,11 @@ function columns(
       meta: { label: 'Nơi check-in', className: WRAP_COLUMN },
       cell: ({ row }) => (
         <>
-          {row.original.placeName}
+          <span className="font-bold text-text">{row.original.placeName}</span>
           {row.original.placeKind === 'OTHER' ? (
-            <span className="block text-sm text-text-muted">{CHECK_IN_PLACE_KIND_LABEL.OTHER}</span>
+            <span className="mt-0.5 block text-xs text-text-muted">
+              {CHECK_IN_PLACE_KIND_LABEL.OTHER}
+            </span>
           ) : null}
         </>
       ),
@@ -107,14 +126,16 @@ function columns(
       meta: { label: 'Địa chỉ', className: `${WRAP_COLUMN} ${SECONDARY_COLUMN}` },
       cell: ({ row }) => (
         <>
-          {row.original.address ?? <span className="text-text-muted">Đang lấy địa chỉ</span>}
+          <span className="text-sm text-text">
+            {row.original.address ?? <span className="text-text-muted">Đang lấy địa chỉ</span>}
+          </span>
           <a
             href={mapsUrl(row.original)}
             target="_blank"
             rel="noreferrer"
-            className="mt-0.5 flex w-fit items-center gap-1 text-sm text-brand"
+            className="mt-1 flex w-fit items-center gap-1 text-xs font-bold text-tech-emerald hover:text-brand"
           >
-            <MapPin size={14} aria-hidden />
+            <MapPin size={13} aria-hidden />
             Xem trên bản đồ
             {row.original.accuracyM !== null
               ? `, sai số ${formatNumber(row.original.accuracyM)} m`
@@ -143,7 +164,9 @@ function columns(
             </div>
           ) : null}
           {row.original.farReason ? (
-            <span className="block text-sm">Lý do: {row.original.farReason}</span>
+            <span className="mt-1 block text-xs text-text-muted">
+              Lý do: {row.original.farReason}
+            </span>
           ) : null}
         </>
       ),
@@ -158,9 +181,9 @@ function columns(
           <span className="text-text-muted">Đang tính</span>
         ) : (
           <>
-            {formatKm(row.original.gpsDistanceKm)}
+            <span className="font-bold text-text">{formatKm(row.original.gpsDistanceKm)}</span>
             {row.original.isDistanceEstimated ? (
-              <span className="block text-sm text-text-muted">ước tính</span>
+              <span className="block text-xs text-text-muted">ước tính</span>
             ) : null}
           </>
         ),
@@ -174,13 +197,13 @@ function columns(
           <button
             type="button"
             onClick={() => onViewPhoto(row.original)}
-            className="inline-flex items-center gap-1 font-bold text-brand"
+            className="tech-btn-outline inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-bold"
           >
-            <ImageIcon size={16} aria-hidden />
+            <ImageIcon size={14} aria-hidden />
             Xem ảnh
           </button>
         ) : (
-          <span className="text-sm text-text-muted">Chưa có hoặc đã hết hạn lưu</span>
+          <span className="text-xs text-text-muted">Chưa có hoặc đã hết hạn lưu</span>
         ),
     },
   ];
@@ -211,26 +234,72 @@ export function CheckInsTable({ data, input }: Props) {
       page={data.page}
       pageSize={data.pageSize}
     >
-      <DataTable.Toolbar>
-        <DataTable.Search placeholder="Tìm nhân viên theo tên hoặc mã" />
-        <DataTable.Filters>
-          <DataTable.DateFilter param="tu-ngay" label="Từ ngày" />
-          <DataTable.DateFilter param="den-ngay" label="Đến ngày" />
-          <DataTable.SelectFilter
-            param="co-co"
-            label="Lọc dòng có cờ"
-            allLabel="Tất cả các dòng"
-            options={FLAG_OPTIONS}
-          />
-        </DataTable.Filters>
-        <DataTable.Export action={(ids) => exportCheckInsAction(filter, ids)} />
-      </DataTable.Toolbar>
-      <DataTable.Body emptyMessage="Không có lượt check-in nào trong khoảng ngày và bộ lọc này." />
-      <p className="mt-3 font-bold">
-        Tổng {formatNumber(data.total)} lượt check-in,{' '}
-        {data.roadEnabled ? `${formatKm(data.totalRoadDistanceKm)} km theo đường đi, ` : ''}
-        {formatKm(data.totalGpsDistanceKm)} km theo GPS
-      </p>
+      {/* Dải KPI tóm tắt nhanh theo bộ lọc hiện tại */}
+      <div data-guide="check-in-kpis" className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="tech-kpi-card tech-reveal flex items-center gap-3.5 rounded-2xl p-4">
+          <span className="flex size-11 flex-none items-center justify-center rounded-xl bg-tech-mint-soft text-brand">
+            <MapPin size={22} aria-hidden />
+          </span>
+          <div className="min-w-0">
+            <span className="block text-xs font-bold text-text-muted uppercase">
+              Tổng lượt check-in
+            </span>
+            <span className="block text-2xl font-bold text-brand">{formatNumber(data.total)}</span>
+          </div>
+        </div>
+        {data.roadEnabled ? (
+          <div
+            className="tech-kpi-card tech-reveal tech-delay-1 flex items-center gap-3.5 rounded-2xl p-4"
+            data-accent="emerald"
+          >
+            <span className="flex size-11 flex-none items-center justify-center rounded-xl bg-tech-mint-soft text-tech-emerald">
+              <Route size={22} aria-hidden />
+            </span>
+            <div className="min-w-0">
+              <span className="block text-xs font-bold text-text-muted uppercase">
+                Km theo đường đi
+              </span>
+              <span className="block text-2xl font-bold text-brand">
+                {formatKm(data.totalRoadDistanceKm)} km
+              </span>
+            </div>
+          </div>
+        ) : null}
+        <div
+          className="tech-kpi-card tech-reveal tech-delay-2 flex items-center gap-3.5 rounded-2xl p-4"
+          data-accent="olive"
+        >
+          <span className="flex size-11 flex-none items-center justify-center rounded-xl bg-brand-soft text-brand">
+            <Compass size={22} aria-hidden />
+          </span>
+          <div className="min-w-0">
+            <span className="block text-xs font-bold text-text-muted uppercase">Km theo GPS</span>
+            <span className="block text-2xl font-bold text-brand">
+              {formatKm(data.totalGpsDistanceKm)} km
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div data-guide="check-in-toolbar">
+        <DataTable.Toolbar>
+          <DataTable.Search placeholder="Tìm nhân viên theo tên hoặc mã" />
+          <DataTable.Filters>
+            <DataTable.DateFilter param="tu-ngay" label="Từ ngày" />
+            <DataTable.DateFilter param="den-ngay" label="Đến ngày" />
+            <DataTable.SelectFilter
+              param="co-co"
+              label="Lọc dòng có cờ"
+              allLabel="Tất cả các dòng"
+              options={FLAG_OPTIONS}
+            />
+          </DataTable.Filters>
+          <DataTable.Export action={(ids) => exportCheckInsAction(filter, ids)} />
+        </DataTable.Toolbar>
+      </div>
+      <div data-guide="check-in-table">
+        <DataTable.Body emptyMessage="Không có lượt check-in nào trong khoảng ngày và bộ lọc này." />
+      </div>
       <DataTable.Pagination itemLabel="lượt check-in" />
       {viewing ? <CheckInPhotoDialog row={viewing} onClose={() => setViewing(null)} /> : null}
     </DataTable.Root>

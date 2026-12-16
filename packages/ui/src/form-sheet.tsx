@@ -26,21 +26,21 @@ function Root({ title, onClose, children }: RootProps) {
       onClick={(event) => {
         if (event.target === event.currentTarget) event.currentTarget.close();
       }}
-      className="ml-auto h-dvh max-h-dvh w-full max-w-105 bg-surface text-text backdrop:bg-(--overlay)"
+      className="tech-sheet-in ml-auto h-dvh max-h-dvh w-full max-w-110 border-l border-border bg-surface text-text shadow-2xl backdrop:bg-(--overlay) backdrop:backdrop-blur-xs"
     >
-      <div className="flex h-full flex-col overflow-y-auto p-5">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-lg font-bold text-brand">{title}</h2>
+      <div className="flex h-full flex-col overflow-y-auto p-6">
+        <div className="flex items-center justify-between gap-3 border-b border-border pb-4">
+          <h2 className="tech-title-gradient text-lg font-bold">{title}</h2>
           <button
             type="button"
             aria-label="Đóng"
-            className="text-text-muted"
+            className="inline-flex size-8 items-center justify-center rounded-full bg-surface-subtle text-text-muted transition-colors hover:bg-tech-mint-soft hover:text-brand"
             onClick={closeParentDialog}
           >
-            <X size={20} aria-hidden />
+            <X size={18} aria-hidden />
           </button>
         </div>
-        <div className="mt-4">{children}</div>
+        <div className="mt-5">{children}</div>
       </div>
     </dialog>
   );
@@ -51,7 +51,7 @@ function Close({ children }: { children: ReactNode }) {
     <button
       type="button"
       onClick={closeParentDialog}
-      className="h-9.5 rounded-md border border-brand bg-surface px-4 font-bold text-brand hover:bg-brand-soft"
+      className="tech-btn-outline h-10 rounded-xl px-4 font-bold"
     >
       {children}
     </button>

@@ -11,20 +11,20 @@ import {
 } from 'react-native';
 import { APP_NAME } from '@seedgw/config/brand';
 import loginRiceFieldBg from '../../assets/images/login-rice-field-bg.jpg';
-import logoColor from '../../assets/images/logo-color-s.png';
+import seedGwLogoColor from '../../assets/images/seedgw-logo-color.png';
 import { login } from '../api/client';
 import { COLORS, FONT, RADIUS, SHADOW, SPACE } from '../theme';
 import { AppFooter } from './app-footer';
 import { Button } from './button';
+import { FadeSlideIn } from './motion';
 import { StatusPill } from './status-pill';
 import { Text, TextInput } from './text';
 
-// Logo cỡ L rộng 200 px trên thẻ đăng nhập, giữ đúng tỉ lệ và vùng an toàn >= 1/18 chiều rộng (BRAND.md §1).
-const LOGO_WIDTH = 180;
-const LOGO_HEIGHT = Math.round((LOGO_WIDTH * 307.09) / 1222.02);
-const LOGO_SAFE_AREA = Math.ceil(LOGO_WIDTH / 18);
+// Logo SeedGW phương án D (969 x 203.55 = 4.76 : 1) hiển thị sắc nét trên thẻ đăng nhập.
+const LOGO_WIDTH = 196;
+const LOGO_HEIGHT = Math.round((LOGO_WIDTH * 203.55) / 969);
 
-// M1: cùng tài khoản web. Giao diện đồng nhất trang /login web (nền cánh đồng lúa 16:9 + thẻ nổi).
+// M1: cùng tài khoản web. Giao diện đồng nhất trang /login web với logo SeedGW D và hiệu ứng Agri-Tech.
 export function LoginScreen() {
   const [employeeCode, setEmployeeCode] = useState('');
   const [password, setPassword] = useState('');
@@ -49,99 +49,105 @@ export function LoginScreen() {
   return (
     <ImageBackground source={loginRiceFieldBg} resizeMode="cover" style={styles.backdrop}>
       <View style={styles.scrim}>
+        <View style={styles.orbTop} pointerEvents="none" />
+        <View style={styles.orbBottom} pointerEvents="none" />
         <KeyboardAvoidingView
           style={styles.fill}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
           <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-            <View style={[styles.card, SHADOW.hero]}>
-              <View style={styles.logoWrap}>
-                <Image
-                  source={logoColor}
-                  style={{ width: LOGO_WIDTH, height: LOGO_HEIGHT }}
-                  accessibilityLabel="Vinaseed"
-                  resizeMode="contain"
-                />
-              </View>
+            <FadeSlideIn distance={16}>
+              <View style={[styles.card, SHADOW.hero]}>
+                <View style={styles.logoWrap}>
+                  <Image
+                    source={seedGwLogoColor}
+                    style={{ width: LOGO_WIDTH, height: LOGO_HEIGHT }}
+                    accessibilityLabel="SeedGW"
+                    resizeMode="contain"
+                  />
+                </View>
 
-              <View style={styles.divider} />
+                <View style={styles.divider} />
 
-              <StatusPill tone="brand" dotTone="olive" label={`Cổng làm việc ${APP_NAME}`} />
+                <StatusPill tone="brand" dotTone="olive" label={`Cổng làm việc ${APP_NAME}`} />
 
-              <Text style={styles.title}>Đăng nhập</Text>
-              <Text style={styles.muted}>
-                Hệ thống làm việc nội bộ của Tập đoàn Giống cây trồng Việt Nam. Dùng mã nhân viên và
-                mật khẩu như trên web.
-              </Text>
+                <Text style={styles.title}>Đăng nhập</Text>
+                <Text style={styles.muted}>
+                  Hệ thống làm việc nội bộ của Tập đoàn Giống cây trồng Việt Nam. Dùng mã nhân viên
+                  và mật khẩu như trên web.
+                </Text>
 
-              <View style={styles.field}>
-                <Text style={styles.label}>Mã nhân viên</Text>
-                <TextInput
-                  value={employeeCode}
-                  onChangeText={setEmployeeCode}
-                  onFocus={() => setFocused('code')}
-                  onBlur={() => setFocused(null)}
-                  placeholder="Ví dụ KD001"
-                  placeholderTextColor={COLORS.textMuted}
-                  accessibilityLabel="Mã nhân viên"
-                  autoCapitalize="characters"
-                  autoCorrect={false}
-                  textContentType="username"
-                  style={[styles.input, focused === 'code' && styles.inputFocused]}
-                />
-              </View>
+                <View style={styles.field}>
+                  <Text style={styles.label}>Mã nhân viên</Text>
+                  <TextInput
+                    value={employeeCode}
+                    onChangeText={setEmployeeCode}
+                    onFocus={() => setFocused('code')}
+                    onBlur={() => setFocused(null)}
+                    placeholder="Ví dụ KD001"
+                    placeholderTextColor={COLORS.textMuted}
+                    accessibilityLabel="Mã nhân viên"
+                    autoCapitalize="characters"
+                    autoCorrect={false}
+                    textContentType="username"
+                    style={[styles.input, focused === 'code' && styles.inputFocused]}
+                  />
+                </View>
 
-              <View style={styles.field}>
-                <View style={styles.labelRow}>
-                  <Text style={styles.label}>Mật khẩu</Text>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-                    onPress={() => setShowPassword((value) => !value)}
-                    style={styles.togglePass}
-                  >
-                    <Text style={styles.togglePassText}>
-                      {showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                <View style={styles.field}>
+                  <View style={styles.labelRow}>
+                    <Text style={styles.label}>Mật khẩu</Text>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                      onPress={() => setShowPassword((value) => !value)}
+                      style={styles.togglePass}
+                    >
+                      <Text style={styles.togglePassText}>
+                        {showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                      </Text>
+                    </Pressable>
+                  </View>
+                  <TextInput
+                    value={password}
+                    onChangeText={setPassword}
+                    onFocus={() => setFocused('password')}
+                    onBlur={() => setFocused(null)}
+                    placeholder="Nhập mật khẩu"
+                    placeholderTextColor={COLORS.textMuted}
+                    accessibilityLabel="Mật khẩu"
+                    secureTextEntry={!showPassword}
+                    textContentType="password"
+                    onSubmitEditing={() => void submit()}
+                    style={[styles.input, focused === 'password' && styles.inputFocused]}
+                  />
+                </View>
+
+                {error ? (
+                  <View style={styles.errorBox}>
+                    <Text style={styles.error} accessibilityRole="alert">
+                      {error}
                     </Text>
-                  </Pressable>
-                </View>
-                <TextInput
-                  value={password}
-                  onChangeText={setPassword}
-                  onFocus={() => setFocused('password')}
-                  onBlur={() => setFocused(null)}
-                  placeholder="Nhập mật khẩu"
-                  placeholderTextColor={COLORS.textMuted}
-                  accessibilityLabel="Mật khẩu"
-                  secureTextEntry={!showPassword}
-                  textContentType="password"
-                  onSubmitEditing={() => void submit()}
-                  style={[styles.input, focused === 'password' && styles.inputFocused]}
+                  </View>
+                ) : null}
+
+                <Button
+                  label={busy ? 'Đang đăng nhập...' : 'Đăng nhập'}
+                  onPress={() => void submit()}
                 />
+
+                <Text style={styles.note}>
+                  Nếu quên mật khẩu hoặc gặp vướng mắc khi đăng nhập, vui lòng liên hệ Quản trị đơn
+                  vị hoặc Phòng ĐMST&CĐS.
+                </Text>
               </View>
+            </FadeSlideIn>
 
-              {error ? (
-                <View style={styles.errorBox}>
-                  <Text style={styles.error} accessibilityRole="alert">
-                    {error}
-                  </Text>
-                </View>
-              ) : null}
-
-              <Button
-                label={busy ? 'Đang đăng nhập...' : 'Đăng nhập'}
-                onPress={() => void submit()}
-              />
-
-              <Text style={styles.note}>
-                Nếu quên mật khẩu hoặc gặp vướng mắc khi đăng nhập, vui lòng liên hệ Quản trị đơn vị
-                hoặc Phòng ĐMST&CĐS.
-              </Text>
-            </View>
-
-            <View style={styles.footerWrap}>
-              <AppFooter />
-            </View>
+            <FadeSlideIn delay={110} distance={12}>
+              <View style={styles.footerWrap}>
+                <AppFooter />
+              </View>
+            </FadeSlideIn>
           </ScrollView>
         </KeyboardAvoidingView>
       </View>
@@ -150,8 +156,26 @@ export function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: COLORS.brandDark },
-  scrim: { flex: 1, backgroundColor: COLORS.loginScrim },
+  backdrop: { flex: 1, backgroundColor: COLORS.brandDeep },
+  scrim: { flex: 1, backgroundColor: COLORS.loginScrim, overflow: 'hidden' },
+  orbTop: {
+    position: 'absolute',
+    top: -90,
+    left: -70,
+    width: 240,
+    height: 240,
+    borderRadius: 120,
+    backgroundColor: COLORS.orbMint,
+  },
+  orbBottom: {
+    position: 'absolute',
+    right: -80,
+    bottom: -70,
+    width: 240,
+    height: 240,
+    borderRadius: 120,
+    backgroundColor: COLORS.orbGold,
+  },
   fill: { flex: 1 },
   content: {
     flexGrow: 1,
@@ -169,7 +193,7 @@ const styles = StyleSheet.create({
   },
   logoWrap: {
     alignItems: 'center',
-    padding: LOGO_SAFE_AREA,
+    paddingVertical: SPACE.sm,
   },
   divider: {
     height: 1,
@@ -187,11 +211,11 @@ const styles = StyleSheet.create({
   },
   label: { fontSize: 14, fontWeight: FONT.bold, color: COLORS.text },
   togglePass: { minHeight: 32, justifyContent: 'center' },
-  togglePassText: { fontSize: 13, fontWeight: FONT.bold, color: COLORS.brand },
+  togglePassText: { fontSize: 13, fontWeight: FONT.bold, color: COLORS.emerald },
   input: {
     minHeight: 48,
     backgroundColor: COLORS.surface,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: COLORS.border,
     borderRadius: RADIUS.md,
     paddingHorizontal: SPACE.md,
@@ -199,8 +223,8 @@ const styles = StyleSheet.create({
     color: COLORS.text,
   },
   inputFocused: {
-    borderColor: COLORS.brand,
-    borderWidth: 1.5,
+    borderColor: COLORS.emerald,
+    backgroundColor: COLORS.tint,
   },
   errorBox: {
     backgroundColor: COLORS.dangerSoft,

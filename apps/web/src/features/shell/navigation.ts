@@ -2,6 +2,7 @@ import {
   Bug,
   CalendarDays,
   ChartColumnBig,
+  CircleHelp,
   FileCheck,
   Inbox,
   Layers,
@@ -19,7 +20,13 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type { DepartmentSlug } from '@seedgw/contracts/departments';
-import { MAP_PATH, PROFILE_PATH, SUMMARY_PATH, SUPPORT_PATH } from '@seedgw/contracts/landing';
+import {
+  GUIDE_PATH,
+  MAP_PATH,
+  PROFILE_PATH,
+  SUMMARY_PATH,
+  SUPPORT_PATH,
+} from '@seedgw/contracts/landing';
 
 export type NavTab = { label: string; href: string };
 /** `tabs`: trang con hiện thành tab trong trang của mục. */
@@ -48,6 +55,7 @@ export const MAIN_NAV: NavItem[] = [
 /** Trang mở từ menu tên người dùng ở góc phải (ngoài Quản trị hệ thống và Đăng xuất). */
 export const USER_MENU_PAGES: NavItem[] = [
   { label: 'Hồ sơ của tôi', href: PROFILE_PATH, icon: UserRound },
+  { label: 'Hướng dẫn sử dụng', href: GUIDE_PATH, icon: CircleHelp },
 ];
 
 /**

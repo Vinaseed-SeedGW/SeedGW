@@ -1,4 +1,5 @@
-import { LogOut, Settings2, UserRound } from 'lucide-react';
+import { CircleHelp, LogOut, Settings2, UserRound } from 'lucide-react';
+import { GUIDE_PATH } from '@seedgw/contracts/landing';
 import { AppShell } from '@seedgw/ui/app-shell';
 import { logoutAction } from '@/server/actions/auth';
 
@@ -20,7 +21,7 @@ function initial(fullName: string): string {
   return (words[words.length - 1]?.charAt(0) ?? '').toLocaleUpperCase('vi');
 }
 
-/** Tên người dùng ở góc phải thanh xanh, bấm mở Quản trị hệ thống, Hồ sơ của tôi, Đăng xuất (10/12/2026). */
+/** Tên người dùng ở góc phải thanh xanh, bấm mở Quản trị hệ thống, Hồ sơ của tôi, Đăng xuất. */
 export function UserMenu({
   fullName,
   employeeCode,
@@ -34,13 +35,14 @@ export function UserMenu({
       ariaLabel={`Tài khoản ${fullName}`}
       label={
         <>
-          <span
-            aria-hidden
-            className="flex size-8 flex-none items-center justify-center rounded-full bg-surface text-brand"
-          >
+          <span className="relative flex size-8 flex-none items-center justify-center rounded-full bg-surface text-sm font-bold text-brand shadow-xs ring-2 ring-tech-mint-bright/55">
             {initial(fullName)}
+            <span
+              aria-hidden
+              className="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full bg-tech-mint-bright ring-2 ring-brand"
+            />
           </span>
-          <span className="max-w-48 truncate max-sm:hidden">{fullName}</span>
+          <span className="max-w-44 truncate max-sm:hidden">{fullName}</span>
         </>
       }
       hrefs={adminHrefs}
@@ -49,8 +51,18 @@ export function UserMenu({
       tone="bar"
     >
       <AppShell.DropdownNote>
-        <span className="block font-bold text-text">{fullName}</span>
-        Mã nhân viên {employeeCode}
+        <div className="flex items-center gap-2.5">
+          <span
+            aria-hidden
+            className="flex size-9 flex-none items-center justify-center rounded-xl bg-gradient-to-br from-brand to-tech-emerald text-sm font-bold text-primary-foreground shadow-xs"
+          >
+            {initial(fullName)}
+          </span>
+          <div className="min-w-0">
+            <span className="block truncate font-bold text-text">{fullName}</span>
+            <span className="block text-xs text-text-muted">Mã nhân viên {employeeCode}</span>
+          </div>
+        </div>
       </AppShell.DropdownNote>
       <AppShell.DropdownDivider />
       {adminHref ? (
@@ -61,14 +73,14 @@ export function UserMenu({
       ) : null}
       {pages.map((page) => (
         <AppShell.DropdownLink key={page.href} href={page.href}>
-          <UserRound aria-hidden />
+          {page.href === GUIDE_PATH ? <CircleHelp aria-hidden /> : <UserRound aria-hidden />}
           {page.label}
         </AppShell.DropdownLink>
       ))}
       <AppShell.DropdownDivider />
       <form action={logoutAction}>
-        <button type="submit" className="app-dropdown-item">
-          <LogOut aria-hidden />
+        <button type="submit" className="app-dropdown-item text-danger hover:bg-danger-soft">
+          <LogOut aria-hidden className="!text-danger" />
           Đăng xuất
         </button>
       </form>

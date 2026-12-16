@@ -1,14 +1,15 @@
 /*
- * Bo cuc AppShell (10/12/2026): menu tren cung thay cot trai. Thanh xanh co logo, menu chinh chu to, menu ten
- * nguoi dung ben phai; khu Quan tri co them thanh trang voi menu tha xuong theo nhom.
+ * Bo cuc AppShell Agri-Tech 2.0 (11/12/2026):
+ * Thanh tren cung chuyen sac xanh ngoc luc bao, logo SeedGW phuong an D, cum menu vien thuoc kinh mo,
+ * thanh Quan tri kinh mo nhe nhang va ngan keo muot duoi 1024 px.
  */
 
 :root {
-  --topbar-height: 64px;
+  --topbar-height: 68px;
   --topbar-foreground-muted: var(--vs-green-20);
-  --topbar-hover: var(--vs-green-90);
-  --drawer-width: 280px;
-  --overlay: rgb(0 0 0 / 0.4);
+  --topbar-hover: rgb(255 255 255 / 0.14);
+  --drawer-width: 288px;
+  --overlay: rgb(0 28 16 / 0.48);
 }
 
 .app-shell {
@@ -25,23 +26,58 @@
 }
 
 .app-topbar {
+  position: relative;
   display: flex;
   height: var(--topbar-height);
   align-items: center;
-  gap: 8px;
-  padding: 0 20px;
-  background: linear-gradient(90deg, var(--brand-hover) 0%, var(--brand) 100%);
+  gap: 10px;
+  padding: 0 24px;
+  background: linear-gradient(
+    105deg,
+    var(--vs-green-deep) 0%,
+    var(--brand) 48%,
+    var(--tech-emerald) 100%
+  );
   color: var(--primary-foreground);
-  box-shadow: 0 2px 18px rgb(0 45 27 / 0.12);
+  box-shadow:
+    0 10px 30px -10px rgb(0 45 27 / 0.34),
+    inset 0 -1px 0 rgb(255 255 255 / 0.14);
+}
+
+/* Dai sang ngoc luc bao mong o mep duoi thanh dieu huong */
+.app-topbar::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgb(52 211 153 / 0.55) 30%,
+    rgb(232 185 9 / 0.45) 70%,
+    transparent 100%
+  );
+  pointer-events: none;
 }
 
 .app-topbar-brand {
-  display: flex;
+  display: inline-flex;
   flex: none;
   align-items: center;
-  /* Vung an toan logo bang 1/18 chieu rong: 120 px nen it nhat 7 px moi ben. */
-  padding: 7px;
+  gap: 10px;
+  padding: 6px 10px 6px 6px;
   margin-right: 12px;
+  border-radius: var(--radius-md);
+  transition:
+    background-color 0.18s ease,
+    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.app-topbar-brand:hover {
+  background: rgb(255 255 255 / 0.1);
+  text-decoration: none;
 }
 
 .app-topnav {
@@ -49,47 +85,68 @@
   min-width: 0;
   flex: 1;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
 }
 
 .app-nav-item {
-  display: flex;
+  position: relative;
+  display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 14px;
-  border-radius: var(--radius);
-  font-size: 17px;
+  padding: 8px 16px;
+  border-radius: 9999px;
+  font-size: 15px;
   font-weight: 700;
+  color: rgb(255 255 255 / 0.9);
   white-space: nowrap;
-  transition: background-color 0.16s ease;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.2s ease;
 }
 
 .app-nav-item svg {
   flex: none;
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .app-nav-item:hover {
   background: var(--topbar-hover);
+  color: var(--vs-white);
+  transform: translateY(-1px);
+  text-decoration: none;
+}
+
+.app-nav-item:hover svg {
+  transform: scale(1.08);
 }
 
 .app-nav-item[aria-current='page'] {
   background: var(--surface);
   color: var(--brand);
-  box-shadow: 0 2px 10px rgb(0 30 18 / 0.16);
+  box-shadow:
+    0 6px 18px -4px rgb(0 28 16 / 0.34),
+    0 0 0 1px rgb(255 255 255 / 0.55);
+}
+
+.app-nav-item[aria-current='page'] svg {
+  color: var(--tech-emerald);
 }
 
 .app-count {
   min-width: 20px;
   padding: 0 6px;
-  border-radius: 10px;
+  border-radius: 9999px;
   background: var(--danger);
   color: var(--primary-foreground);
   font-size: 12px;
   font-weight: 700;
   line-height: 20px;
   text-align: center;
+  box-shadow: 0 2px 8px rgb(179 49 49 / 0.42);
 }
 
 .app-topbar-end {
@@ -107,7 +164,10 @@
   justify-content: center;
   width: 40px;
   height: 40px;
-  border-radius: var(--radius);
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 0.1);
+  border: 1px solid rgb(255 255 255 / 0.16);
+  transition: background-color 0.18s ease;
 }
 
 .app-menu-button:hover {
@@ -118,7 +178,7 @@
   display: none;
 }
 
-/* Menu tha xuong */
+/* Menu tha xuong kinh mo */
 
 .app-dropdown {
   position: relative;
@@ -126,40 +186,57 @@
 }
 
 .app-dropdown-trigger {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 40px;
-  padding: 6px 10px;
-  border-radius: var(--radius);
-  font-size: 16px;
+  min-height: 42px;
+  padding: 5px 12px 5px 6px;
+  border-radius: 9999px;
+  font-size: 15px;
   font-weight: 700;
   white-space: nowrap;
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    color 0.18s ease;
+}
+
+.app-dropdown[data-tone='bar'] .app-dropdown-trigger {
+  background: rgb(255 255 255 / 0.11);
+  border: 1px solid rgb(255 255 255 / 0.18);
+  color: var(--vs-white);
 }
 
 .app-dropdown[data-tone='bar'] .app-dropdown-trigger:hover,
 .app-dropdown[data-tone='bar'] .app-dropdown-trigger[aria-expanded='true'] {
-  background: var(--topbar-hover);
+  background: rgb(255 255 255 / 0.2);
+  border-color: rgb(255 255 255 / 0.34);
+  text-decoration: none;
 }
 
 .app-dropdown[data-tone='subbar'] .app-dropdown-trigger {
+  padding: 6px 14px;
   color: var(--text);
+  border: 1px solid transparent;
 }
 
 .app-dropdown[data-tone='subbar'] .app-dropdown-trigger:hover,
 .app-dropdown[data-tone='subbar'] .app-dropdown-trigger[aria-expanded='true'] {
-  background: var(--brand-soft);
+  background: var(--tech-mint-soft);
   color: var(--brand);
+  text-decoration: none;
 }
 
 .app-dropdown[data-tone='subbar'] .app-dropdown-trigger[data-active='true'] {
+  background: var(--tech-mint-soft);
+  border-color: var(--tech-border-glow);
   color: var(--brand);
-  box-shadow: inset 0 -3px 0 var(--brand);
 }
 
 .app-dropdown-chevron {
   flex: none;
-  transition: transform 0.16s ease;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .app-dropdown-trigger[aria-expanded='true'] .app-dropdown-chevron {
@@ -168,17 +245,20 @@
 
 .app-dropdown-panel {
   position: absolute;
-  top: calc(100% + 6px);
+  top: calc(100% + 8px);
   z-index: 50;
   display: grid;
-  min-width: 240px;
+  gap: 2px;
+  min-width: 252px;
   max-width: calc(100vw - 24px);
-  padding: 6px;
+  padding: 8px;
   border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
+  border-radius: var(--radius-lg);
+  background: var(--surface-glass-strong);
+  backdrop-filter: blur(18px) saturate(1.25);
   color: var(--text);
-  box-shadow: 0 12px 32px rgb(0 30 18 / 0.16);
+  box-shadow: var(--shadow-dropdown);
+  animation: seedgw-scale-in 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .app-dropdown-panel[data-align='start'] {
@@ -195,27 +275,32 @@
   align-items: center;
   gap: 10px;
   padding: 9px 12px;
-  border-radius: var(--radius);
-  font-size: 16px;
+  border-radius: var(--radius-md);
+  font-size: 15px;
   text-align: left;
   white-space: nowrap;
+  transition:
+    background-color 0.16s ease,
+    color 0.16s ease,
+    transform 0.16s ease;
 }
 
 .app-dropdown-item svg {
   flex: none;
   width: 18px;
   height: 18px;
-  color: var(--brand);
+  color: var(--tech-emerald);
 }
 
 .app-dropdown-item:hover,
 .app-dropdown-item:focus-visible {
-  background: var(--brand-soft);
+  background: var(--tech-mint-soft);
   color: var(--brand);
+  text-decoration: none;
 }
 
 .app-dropdown-item[aria-current='page'] {
-  background: var(--brand-soft);
+  background: linear-gradient(90deg, var(--tech-mint-soft) 0%, var(--brand-soft) 100%);
   color: var(--brand);
   font-weight: 700;
 }
@@ -223,42 +308,49 @@
 .app-dropdown-note {
   padding: 8px 12px 10px;
   color: var(--text-muted);
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .app-dropdown-group-label {
   padding: 8px 12px 2px;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
 .app-dropdown-divider {
   height: 1px;
-  margin: 6px 4px;
+  margin: 6px 6px;
   background: var(--border);
 }
 
-/* Thanh Quan tri he thong */
+/* Thanh Quan tri he thong kinh mo */
 
-/* Thanh Quan tri cuon theo trang, chi thanh xanh dinh tren cung de man hinh nho khong bi che. */
 .app-subbar {
   position: relative;
   z-index: 30;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 16px;
-  padding: 6px 20px;
+  gap: 6px 16px;
+  padding: 8px 24px;
   border-bottom: 1px solid var(--border);
   background: var(--surface-glass);
-  backdrop-filter: blur(12px);
+  backdrop-filter: blur(14px) saturate(1.2);
   box-shadow: var(--shadow-header);
 }
 
 .app-subbar-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border-radius: 9999px;
+  background: var(--brand-soft);
   color: var(--brand);
-  font-size: 17px;
+  font-size: 14px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -270,10 +362,10 @@
   gap: 4px;
 }
 
-/* Duoi 1024 px menu chinh thanh ngan keo ben trai, mo bang nut ba gach. */
+/* Duoi 1024 px menu chinh thanh ngan keo kinh mo ben trai */
 @media (max-width: 1023.98px) {
   .app-topbar {
-    padding: 0 12px;
+    padding: 0 14px;
   }
 
   .app-menu-button {
@@ -293,15 +385,27 @@
     width: var(--drawer-width);
     flex-direction: column;
     align-items: stretch;
-    gap: 4px;
-    padding: 12px;
+    gap: 6px;
+    padding: 16px 14px;
     overflow-y: auto;
-    background: linear-gradient(180deg, var(--brand) 0%, var(--brand-hover) 100%);
+    background: linear-gradient(
+      175deg,
+      var(--vs-green-deep) 0%,
+      var(--brand) 65%,
+      var(--tech-emerald) 100%
+    );
+    box-shadow: 12px 0 36px rgb(0 28 16 / 0.35);
     visibility: hidden;
     transform: translateX(-100%);
     transition:
-      transform 0.2s ease,
-      visibility 0.2s;
+      transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+      visibility 0.24s;
+  }
+
+  .app-nav-item {
+    border-radius: var(--radius-md);
+    padding: 11px 14px;
+    font-size: 16px;
   }
 
   .app-shell[data-drawer='open'] .app-topnav {
@@ -315,16 +419,17 @@
     z-index: 35;
     display: block;
     background: var(--overlay);
+    backdrop-filter: blur(4px);
   }
 
   .app-subbar {
-    padding: 6px 12px;
+    padding: 8px 14px;
   }
 }
 
 @media (max-width: 639.98px) {
   .app-subbar-title {
     width: 100%;
-    font-size: 16px;
+    justify-content: flex-start;
   }
 }

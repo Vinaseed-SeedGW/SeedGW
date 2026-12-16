@@ -6,7 +6,7 @@ import type { CheckInSummaryInput } from '@seedgw/contracts/check-in-summary';
 import type { DayMapFilterOptions } from '@seedgw/contracts/check-ins';
 import { DateRangeFilter } from '@/features/shell/components/date-range-filter';
 
-const CONTROL = 'h-9.5 rounded-md border border-border bg-surface px-2.5';
+const CONTROL = 'tech-input h-9.5 rounded-xl px-3 text-sm';
 
 /** Bộ lọc trang Tổng hợp nằm trên URL để gửi link được: Từ ngày, Đến ngày, đơn vị, nhân viên. */
 export function SummaryFilters({
@@ -31,13 +31,16 @@ export function SummaryFilters({
   }
 
   return (
-    <div className="flex flex-wrap items-end gap-3" aria-busy={isPending}>
+    <div
+      className="tech-glass-surface tech-reveal flex flex-wrap items-end gap-4 rounded-2xl p-4"
+      aria-busy={isPending}
+    >
       <DateRangeFilter from={input.from} to={input.to} hint="Xem tối đa 366 ngày một lần." />
       {options.orgUnits.length > 1 ? (
-        <label className="grid min-w-0 gap-1 text-sm">
+        <label className="grid min-w-0 gap-1 text-xs font-bold text-text-muted uppercase">
           Đơn vị
           <select
-            className={`${CONTROL} w-full max-w-72`}
+            className={`${CONTROL} w-full max-w-72 font-normal text-text normal-case`}
             value={input.orgUnitId ?? ''}
             onChange={(event) =>
               setParams({ 'don-vi': event.target.value || null, 'nhan-vien': null })
@@ -53,10 +56,10 @@ export function SummaryFilters({
         </label>
       ) : null}
       {options.employees.length > 1 ? (
-        <label className="grid min-w-0 gap-1 text-sm">
+        <label className="grid min-w-0 gap-1 text-xs font-bold text-text-muted uppercase">
           Nhân viên
           <select
-            className={`${CONTROL} w-full max-w-80`}
+            className={`${CONTROL} w-full max-w-80 font-normal text-text normal-case`}
             value={input.employeeCode ?? ''}
             onChange={(event) => setParams({ 'nhan-vien': event.target.value || null })}
           >

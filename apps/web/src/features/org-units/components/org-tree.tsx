@@ -4,6 +4,7 @@ import { useMemo, type ComponentType, type ReactNode } from 'react';
 import { buildOrgTree, orgLevelLabel, type OrgTreeNode } from '@seedgw/contracts/org-tree';
 import type { OrgUnitRow } from '@seedgw/contracts/org-units';
 import { TreeView } from '@seedgw/ui/tree-view';
+import { OrgChartView } from '@/features/org-units/components/org-chart-canvas';
 
 export type OrgNode = OrgTreeNode<OrgUnitRow>;
 
@@ -24,9 +25,9 @@ function OrgNodeItem({ node, RowActions, dragHandle }: NodeSlots & { node: OrgNo
         ) : (
           <TreeView.ToggleSpacer />
         )}
-        <span className="font-bold">{node.name}</span>
+        <span className="font-bold text-text">{node.name}</span>
         <span className="text-sm text-text-muted">{node.code}</span>
-        <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-bold text-brand">
+        <span className="rounded-full bg-tech-mint-soft px-2.5 py-0.5 text-xs font-bold text-brand ring-1 ring-tech-emerald/25">
           {orgLevelLabel(node.depth)}
         </span>
         <span className="text-sm text-text-muted">
@@ -57,8 +58,14 @@ export function OrgNodeList({ nodes, RowActions, dragHandle }: NodeSlots & { nod
 export function OrgTreeReadOnly({ units }: { units: OrgUnitRow[] }) {
   const roots = useMemo(() => buildOrgTree(units), [units]);
   return (
-    <TreeView.Root>
-      <OrgNodeList nodes={roots} />
-    </TreeView.Root>
+    <OrgChartView
+      units={units}
+      roots={roots}
+      listView={
+        <TreeView.Root>
+          <OrgNodeList nodes={roots} />
+        </TreeView.Root>
+      }
+    />
   );
 }

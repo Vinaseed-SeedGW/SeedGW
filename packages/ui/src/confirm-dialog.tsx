@@ -19,8 +19,8 @@ type ConfirmDialogProps = {
 };
 
 const TONE_CLASS = {
-  primary: 'bg-brand hover:bg-brand-hover',
-  danger: 'bg-danger hover:opacity-90',
+  primary: 'tech-btn-primary',
+  danger: 'bg-danger text-primary-foreground shadow-sm transition-opacity hover:opacity-90',
 } as const;
 
 export function ConfirmDialog({
@@ -56,19 +56,19 @@ export function ConfirmDialog({
       ref={attachDialog}
       aria-label={title}
       onClose={onClose}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-md bg-surface p-5 text-text backdrop:bg-(--overlay)"
+      className="tech-dialog-in m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-border bg-surface p-6 text-text shadow-2xl backdrop:bg-(--overlay) backdrop:backdrop-blur-xs"
     >
-      <h2 className="text-lg font-bold text-brand">{title}</h2>
-      <div className="mt-2">{children}</div>
+      <h2 className="tech-title-gradient text-lg font-bold">{title}</h2>
+      <div className="mt-2.5 text-text-muted">{children}</div>
       {errorMessage ? (
-        <p role="alert" className="mt-3 rounded-md bg-danger-soft px-2.5 py-2 text-danger">
+        <p role="alert" className="mt-3 rounded-xl bg-danger-soft px-3 py-2 text-sm text-danger">
           {errorMessage}
         </p>
       ) : null}
-      <div className="mt-5 flex justify-end gap-2">
+      <div className="mt-6 flex justify-end gap-2.5">
         <button
           type="button"
-          className="h-9.5 rounded-md border border-brand bg-surface px-4 font-bold text-brand hover:bg-brand-soft"
+          className="tech-btn-outline h-10 rounded-xl px-4 font-bold"
           onClick={() => dialogRef.current?.close()}
         >
           Huỷ
@@ -76,10 +76,7 @@ export function ConfirmDialog({
         <button
           type="button"
           disabled={isPending}
-          className={cn(
-            'h-9.5 rounded-md px-4 font-bold text-primary-foreground disabled:opacity-70',
-            TONE_CLASS[tone],
-          )}
+          className={cn('h-10 rounded-xl px-5 font-bold disabled:opacity-70', TONE_CLASS[tone])}
           onClick={handleConfirm}
         >
           {isPending ? 'Đang xử lý...' : confirmLabel}

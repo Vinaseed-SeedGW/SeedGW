@@ -1,10 +1,12 @@
 'use client';
 
+import { ArrowRightLeft, Pencil, Trash2 } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { createContext, use, useCallback, useMemo, useState } from 'react';
 import { MAX_ORG_DEPTH, buildOrgTree, checkOrgUnitMove } from '@seedgw/contracts/org-tree';
 import type { ManagerOption, OrgUnitRow } from '@seedgw/contracts/org-units';
 import { TreeView } from '@seedgw/ui/tree-view';
+import { OrgChartView } from '@/features/org-units/components/org-chart-canvas';
 import { OrgNodeList, type OrgNode } from '@/features/org-units/components/org-tree';
 import type { OrgPanel } from '@/features/org-units/components/org-unit-panel';
 
@@ -20,7 +22,7 @@ function preloadPanel() {
 
 const OpenPanelContext = createContext<((panel: OrgPanel) => void) | null>(null);
 
-const ACTION_CLASS = 'text-sm text-brand';
+const ACTION_CLASS = 'text-sm font-bold text-brand hover:text-tech-emerald';
 
 function ManagedRowActions({ node }: { node: OrgNode }) {
   const open = use(OpenPanelContext);
@@ -61,11 +63,67 @@ function ManagedRowActions({ node }: { node: OrgNode }) {
           </button>
           <button
             type="button"
-            className="text-sm text-danger"
+            className="text-sm font-bold text-danger"
             onPointerEnter={preloadPanel}
             onFocus={preloadPanel}
             onClick={() => open?.({ type: 'delete', unit: node })}
           >
+            Xoá
+          </button>
+        </>
+      )}
+    </>
+  );
+}
+
+function ManagedCardActions({ node }: { node: OrgNode }) {
+  const open = use(OpenPanelContext);
+  const isRoot = node.parentId === null;
+  const pill = isRoot
+    ? 'inline-flex items-center gap-1 rounded-lg bg-white/15 px-2 py-1 text-xs font-bold text-primary-foreground transition-colors hover:bg-white/25'
+    : 'inline-flex items-center gap-1 rounded-lg bg-tech-tint px-2 py-1 text-xs font-bold text-brand transition-colors hover:bg-tech-mint-soft';
+
+  return (
+    <>
+      <button
+        type="button"
+        className={pill}
+        onPointerEnter={preloadPanel}
+        onFocus={preloadPanel}
+        onClick={(event) => {
+          event.stopPropagation();
+          open?.({ type: 'edit', unit: node });
+        }}
+      >
+        <Pencil size={12} aria-hidden />
+        Sửa
+      </button>
+      {isRoot ? null : (
+        <>
+          <button
+            type="button"
+            className={pill}
+            onPointerEnter={preloadPanel}
+            onFocus={preloadPanel}
+            onClick={(event) => {
+              event.stopPropagation();
+              open?.({ type: 'move', unit: node });
+            }}
+          >
+            <ArrowRightLeft size={12} aria-hidden />
+            Chuyển
+          </button>
+          <button
+            type="button"
+            className="ml-auto inline-flex items-center gap-1 rounded-lg bg-danger-soft px-2 py-1 text-xs font-bold text-danger transition-colors hover:bg-danger hover:text-primary-foreground"
+            onPointerEnter={preloadPanel}
+            onFocus={preloadPanel}
+            onClick={(event) => {
+              event.stopPropagation();
+              open?.({ type: 'delete', unit: node });
+            }}
+          >
+            <Trash2 size={12} aria-hidden />
             Xoá
           </button>
         </>
@@ -97,16 +155,31 @@ export function ManagedOrgTree({ units, managerOptions }: ManagedOrgTreeProps) {
     },
     [unitsById],
   );
+  const handleQuickAdd = useCallback((parent: OrgNode) => {
+    preloadPanel();
+    setPanel({ type: 'create', parent });
+  }, []);
 
   return (
     <OpenPanelContext value={setPanel}>
-      <TreeView.Root canDrag={canDrag} canDrop={canDrop} onDrop={handleDrop}>
-        <OrgNodeList
-          nodes={roots}
-          RowActions={ManagedRowActions}
-          dragHandle={<TreeView.DragHandle />}
-        />
-      </TreeView.Root>
+      <OrgChartView
+        units={units}
+        roots={roots}
+        canDrag={canDrag}
+        canDrop={canDrop}
+        onDrop={handleDrop}
+        onQuickAddChild={handleQuickAdd}
+        CardActions={ManagedCardActions}
+        listView={
+          <TreeView.Root canDrag={canDrag} canDrop={canDrop} onDrop={handleDrop}>
+            <OrgNodeList
+              nodes={roots}
+              RowActions={ManagedRowActions}
+              dragHandle={<TreeView.DragHandle />}
+            />
+          </TreeView.Root>
+        }
+      />
       {panel ? (
         <OrgUnitPanel
           panel={panel}

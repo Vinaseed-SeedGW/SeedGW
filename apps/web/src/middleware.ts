@@ -34,5 +34,5 @@ export default async function middleware(request: NextRequest, event: NextFetchE
 }
 
 export const config = {
-  matcher: ['/((?!api|_next/static|_next/image|favicon.ico|icon.svg|brand/).*)'],
+  matcher: ['/((?!api|_next/static|_next/image|favicon.ico|icon.svg|brand/|hdsd/).*)'],
 };

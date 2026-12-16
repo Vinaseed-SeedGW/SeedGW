@@ -7,18 +7,18 @@ import {
   ShellNavItem,
   ShellRoot,
 } from './app-shell-client';
-import { Logo } from './logo';
+import { SeedGwLogo } from './logo';
 import { MAIN_CONTENT_ID } from './skip-link';
 
 type SlotProps = { children: ReactNode };
 
-/** Thanh xanh trên cùng: nút ba gạch (dưới 1024 px), logo, menu chính, phần bên phải. */
+/** Thanh xanh trên cùng: nút ba gạch (dưới 1024 px), logo SeedGW phương án D, menu chính, phần bên phải. */
 function TopBar({ homeHref, children }: SlotProps & { homeHref: string }) {
   return (
     <div className="app-topbar">
       <ShellMenuButton />
-      <Link href={homeHref} className="app-topbar-brand" aria-label="Về trang chính">
-        <Logo variant="white" size="s" />
+      <Link href={homeHref} className="app-topbar-brand" aria-label="Về trang chính SeedGW">
+        <SeedGwLogo variant="white" size="s" />
       </Link>
       {children}
     </div>
@@ -28,7 +28,7 @@ function TopBar({ homeHref, children }: SlotProps & { homeHref: string }) {
 /** Menu chính. Từ 1024 px nằm ngang trên thanh xanh, nhỏ hơn thành ngăn kéo. */
 function TopNav({ children }: SlotProps) {
   return (
-    <nav id="app-topnav" className="app-topnav" aria-label="Menu chính">
+    <nav id="app-topnav" data-guide="top-nav" className="app-topnav" aria-label="Menu chính">
       {children}
     </nav>
   );
@@ -39,11 +39,14 @@ function TopBarEnd({ children }: SlotProps) {
   return <div className="app-topbar-end">{children}</div>;
 }
 
-/** Thanh thứ hai nền trắng của khu Quản trị hệ thống: tên khu và các menu thả xuống theo nhóm chức năng. */
+/** Thanh thứ hai nền kính mờ của khu Quản trị hệ thống: tên khu và các menu thả xuống theo nhóm chức năng. */
 function SubBar({ title, children }: SlotProps & { title: string }) {
   return (
-    <nav className="app-subbar" aria-label={title}>
-      <span className="app-subbar-title">{title}</span>
+    <nav className="app-subbar" data-guide="admin-subbar" aria-label={title}>
+      <span className="app-subbar-title">
+        <span className="tech-live-dot flex-none" aria-hidden />
+        {title}
+      </span>
       <div className="app-subbar-menus">{children}</div>
     </nav>
   );
@@ -59,9 +62,9 @@ function Content({ children }: SlotProps) {
     <main
       id={MAIN_CONTENT_ID}
       tabIndex={-1}
-      className="min-w-0 flex-1 bg-surface-subtle/50 px-5 pt-5 pb-8 outline-none"
+      className="tech-grid-canvas min-w-0 flex-1 px-4 pt-6 pb-10 outline-none sm:px-6 lg:px-8"
     >
-      {children}
+      <div className="mx-auto w-full max-w-[1440px]">{children}</div>
     </main>
   );
 }

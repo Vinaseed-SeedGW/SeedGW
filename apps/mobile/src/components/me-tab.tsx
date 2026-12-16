@@ -19,6 +19,7 @@ import { COLORS, FONT, RADIUS, SHADOW, SPACE } from '../theme';
 import { AppFooter } from './app-footer';
 import { Button } from './button';
 import { cardStyle, InfoRow } from './info-row';
+import { FadeSlideIn } from './motion';
 import { StatusPill } from './status-pill';
 import { Text, TextInput } from './text';
 import type { SyncControl } from './use-sync';
@@ -39,10 +40,19 @@ type Props = {
   onOpenConsents: (() => void) | null;
   /** Màn Hỗ trợ (T3, A12, A13); null ở bản thử chưa nối máy chủ. */
   support: { unreadCount: number; pendingCount: number; onOpen: () => void } | null;
+  /** Mở lại hướng dẫn tương tác từng bước trên app. */
+  onOpenGuide: () => void;
 };
 
 /** Tab Tôi (IA): thông tin, Hỗ trợ, quyền vị trí, rút lại đồng ý, đăng xuất, thông tin kỹ thuật, chân trang. */
-export function MeTab({ control, account, onWithdrawConsent, onOpenConsents, support }: Props) {
+export function MeTab({
+  control,
+  account,
+  onWithdrawConsent,
+  onOpenConsents,
+  support,
+  onOpenGuide,
+}: Props) {
   const { state, actions } = control;
   const [showTech, setShowTech] = useState(false);
 
@@ -78,23 +88,36 @@ export function MeTab({ control, account, onWithdrawConsent, onOpenConsents, sup
 
   return (
     <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
-      <View style={[styles.profileHero, SHADOW.hero]}>
-        {account ? (
-          <>
-            <StatusPill tone="glass" dotTone="olive" label={account.user.employeeCode} />
-            <Text style={styles.heroName}>{account.user.fullName}</Text>
-            {account.user.orgUnitName ? (
-              <Text style={styles.heroMuted}>{account.user.orgUnitName}</Text>
-            ) : null}
-          </>
-        ) : (
-          <>
-            <StatusPill tone="glass" dotTone="warning" label="Bản thử" />
-            <Text style={styles.heroName}>Chưa đăng nhập</Text>
-            <Text style={styles.heroMuted}>Dữ liệu chỉ nằm trên máy này.</Text>
-          </>
-        )}
-      </View>
+      <FadeSlideIn>
+        <View style={[styles.profileHero, SHADOW.hero]}>
+          <View style={styles.heroOrbTop} pointerEvents="none" />
+          <View style={styles.heroOrbBottom} pointerEvents="none" />
+          {account ? (
+            <View style={styles.heroRow}>
+              <View style={styles.avatar}>
+                <Text style={styles.avatarText}>
+                  {(
+                    account.user.fullName.trim().split(/\s+/).at(-1)?.charAt(0) ?? ''
+                  ).toUpperCase()}
+                </Text>
+              </View>
+              <View style={styles.heroInfo}>
+                <StatusPill tone="glass" dotTone="olive" label={account.user.employeeCode} />
+                <Text style={styles.heroName}>{account.user.fullName}</Text>
+                {account.user.orgUnitName ? (
+                  <Text style={styles.heroMuted}>{account.user.orgUnitName}</Text>
+                ) : null}
+              </View>
+            </View>
+          ) : (
+            <>
+              <StatusPill tone="glass" dotTone="warning" label="Bản thử" />
+              <Text style={styles.heroName}>Chưa đăng nhập</Text>
+              <Text style={styles.heroMuted}>Dữ liệu chỉ nằm trên máy này.</Text>
+            </>
+          )}
+        </View>
+      </FadeSlideIn>
 
       <View style={[styles.card, SHADOW.card]}>
         <View style={styles.cardHead}>
@@ -167,6 +190,9 @@ export function MeTab({ control, account, onWithdrawConsent, onOpenConsents, sup
           <Text style={styles.linkText}>Đồng ý của tôi, giấy xác nhận</Text>
         </Pressable>
       ) : null}
+      <Pressable accessibilityRole="button" onPress={onOpenGuide} style={styles.link}>
+        <Text style={styles.linkText}>Hướng dẫn sử dụng (xem lại từng bước)</Text>
+      </Pressable>
       <Pressable accessibilityRole="button" onPress={onWithdrawConsent} style={styles.link}>
         <Text style={styles.linkText}>Rút lại đồng ý chia sẻ vị trí</Text>
       </Pressable>
@@ -290,16 +316,61 @@ const styles = StyleSheet.create({
   profileHero: {
     backgroundColor: COLORS.brand,
     borderRadius: RADIUS.xl,
+    borderWidth: 1,
+    borderColor: COLORS.emerald,
     padding: SPACE.lg,
     gap: SPACE.xs,
+    overflow: 'hidden',
   },
-  heroName: { fontSize: 20, fontWeight: FONT.bold, color: COLORS.onBrand, marginTop: 4 },
+  heroOrbTop: {
+    position: 'absolute',
+    top: -40,
+    right: -30,
+    width: 140,
+    height: 140,
+    borderRadius: 70,
+    backgroundColor: COLORS.orbMint,
+  },
+  heroOrbBottom: {
+    position: 'absolute',
+    bottom: -54,
+    left: -20,
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    backgroundColor: COLORS.orbGold,
+  },
+  heroRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACE.md,
+  },
+  avatar: {
+    width: 56,
+    height: 56,
+    borderRadius: RADIUS.lg,
+    backgroundColor: COLORS.surface,
+    borderWidth: 2,
+    borderColor: COLORS.mintBright,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarText: {
+    fontSize: 22,
+    fontWeight: FONT.bold,
+    color: COLORS.brand,
+  },
+  heroInfo: {
+    flex: 1,
+    gap: 4,
+  },
+  heroName: { fontSize: 20, fontWeight: FONT.bold, color: COLORS.onBrand, marginTop: 2 },
   heroMuted: { fontSize: 14, color: COLORS.onBrandMuted },
   card: {
     backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: RADIUS.lg,
+    borderRadius: RADIUS.xl,
     padding: SPACE.lg,
     gap: SPACE.sm,
   },
@@ -317,11 +388,11 @@ const styles = StyleSheet.create({
   deleteNote: { marginTop: SPACE.sm },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm },
   link: {
-    minHeight: 48,
+    minHeight: 50,
     backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: RADIUS.md,
+    borderRadius: RADIUS.lg,
     paddingHorizontal: SPACE.lg,
     justifyContent: 'center',
   },

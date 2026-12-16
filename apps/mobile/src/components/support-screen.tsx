@@ -34,7 +34,7 @@ import {
   type PendingSupportItem,
 } from '../sync/support-outbox';
 import { forgetScreen, recentScreen, type ScreenShot } from '../sync/support-screenshot';
-import { COLORS, FONT, SPACE } from '../theme';
+import { COLORS, FONT, RADIUS, SHADOW, SPACE } from '../theme';
 import { BackBar } from './back-bar';
 import { Button } from './button';
 import { Text, TextInput } from './text';
@@ -575,16 +575,17 @@ export function SupportScreen({
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
+  fill: { flex: 1, backgroundColor: COLORS.canvas },
   flex: { flex: 1 },
   content: { padding: SPACE.lg, gap: SPACE.md, paddingBottom: SPACE.xl * 2 },
   card: {
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: 8,
-    padding: SPACE.md,
+    borderRadius: RADIUS.xl,
+    padding: SPACE.lg,
     gap: SPACE.xs,
     backgroundColor: COLORS.surface,
+    ...SHADOW.card,
   },
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: SPACE.sm },
   title: { flex: 1, fontSize: 16, fontWeight: FONT.bold, color: COLORS.text },
@@ -597,21 +598,22 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: FONT.bold,
     paddingHorizontal: SPACE.sm,
-    paddingVertical: 2,
-    borderRadius: 4,
+    paddingVertical: 3,
+    borderRadius: RADIUS.pill,
     overflow: 'hidden',
   },
   form: { gap: SPACE.sm },
   label: { fontSize: 14, fontWeight: FONT.bold, color: COLORS.text, marginTop: SPACE.sm },
   input: {
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: COLORS.border,
-    borderRadius: 8,
+    borderRadius: RADIUS.md,
+    backgroundColor: COLORS.surface,
     paddingHorizontal: SPACE.md,
     paddingVertical: SPACE.sm,
     fontSize: 15,
     color: COLORS.text,
-    minHeight: 44,
+    minHeight: 46,
   },
   multiline: { minHeight: 110, textAlignVertical: 'top' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm, marginTop: SPACE.sm },
@@ -643,8 +645,13 @@ const styles = StyleSheet.create({
   },
   thread: { gap: SPACE.sm },
   event: { fontSize: 13, color: COLORS.textMuted, textAlign: 'center' },
-  bubble: { borderRadius: 8, padding: SPACE.md, gap: SPACE.xs, maxWidth: '92%' },
-  bubbleMine: { alignSelf: 'flex-end', backgroundColor: COLORS.brandSoft },
+  bubble: { borderRadius: RADIUS.lg, padding: SPACE.md, gap: SPACE.xs, maxWidth: '92%' },
+  bubbleMine: {
+    alignSelf: 'flex-end',
+    backgroundColor: COLORS.mintSoft,
+    borderWidth: 1,
+    borderColor: COLORS.borderGlow,
+  },
   bubbleOther: {
     alignSelf: 'flex-start',
     borderWidth: 1,

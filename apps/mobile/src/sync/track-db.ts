@@ -795,3 +795,17 @@ export function getTrackingSettings(): MobileTrackingSettings {
 export function saveTrackingSettings(settings: MobileTrackingSettings): void {
   setMeta('tracking_settings', JSON.stringify(settings));
 }
+
+function mobileGuideKey(employeeCode: string | null): string {
+  const normalized = employeeCode?.trim().toLowerCase();
+  return `mobile_guide_seen:v1:${normalized || 'guest'}`;
+}
+
+/** Đã xem hướng dẫn lần đầu trên app cho tài khoản này chưa. */
+export function hasSeenMobileGuide(employeeCode: string | null): boolean {
+  return getMeta(mobileGuideKey(employeeCode)) === '1';
+}
+
+export function markMobileGuideSeen(employeeCode: string | null): void {
+  setMeta(mobileGuideKey(employeeCode), '1');
+}

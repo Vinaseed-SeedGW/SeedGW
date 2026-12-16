@@ -11,6 +11,8 @@ import { FEATURES } from '@seedgw/contracts/features';
 import { DEFAULT_LANDING_PATH, SUPPORT_PATH } from '@seedgw/contracts/landing';
 import { AppFooter } from '@seedgw/ui/app-footer';
 import { AppShell } from '@seedgw/ui/app-shell';
+import { GuideProvider } from '@/features/guide/components/guide-provider';
+import { GuideTrigger } from '@/features/guide/components/guide-trigger';
 import { NotificationBell } from '@/features/notifications/components/notification-bell';
 import { GlobalSearch } from '@/features/shell/components/global-search';
 import { BackTargetProvider } from '@/features/shell/components/back-target';
@@ -22,7 +24,7 @@ import { listSearchPages } from '@/features/shell/search-pages';
 import { getNavCounts } from '@/features/shell/nav-counts';
 import { ADMIN_NAV, MAIN_NAV, USER_MENU_PAGES } from '@/features/shell/navigation';
 import { LastPageTracker } from '@/features/support/components/last-page-tracker';
-import { requireDepartmentAccess } from '@/server/auth/can';
+import { can, requireDepartmentAccess } from '@/server/auth/can';
 
 type DepartmentLayoutProps = {
   slug: DepartmentSlug;
@@ -69,99 +71,108 @@ export async function DepartmentLayout({ slug, children }: DepartmentLayoutProps
   );
 
   return (
-    <AppShell.Root navHrefs={mainItems.map((item) => item.href)}>
-      <AppShell.Header>
-        <ImpersonationBanner />
-        <AppShell.TopBar homeHref={DEFAULT_LANDING_PATH}>
-          <AppShell.TopNav>
-            {mainItems.map((item) => (
-              <AppShell.NavItem
-                key={item.href}
-                href={item.href}
-                label={item.label}
-                count={countOf(item.href)}
-              >
-                <item.icon aria-hidden />
-              </AppShell.NavItem>
-            ))}
-          </AppShell.TopNav>
-          <AppShell.TopBarEnd>
-            {FEATURES.hub ? (
-              <>
-                <AppShell.Dropdown label={current?.name ?? 'Bộ phận'} align="end" tone="bar">
-                  <AppShell.DropdownLink href="/hub">Về Hub</AppShell.DropdownLink>
-                  {otherDepartments.map((department) => (
-                    <AppShell.DropdownLink key={department.slug} href={`/${department.slug}`}>
-                      {department.name}
+    <GuideProvider
+      employeeCode={user.employeeCode}
+      isTeamViewer={can(user, 'sales.dashboard.read')}
+      hasAdminAccess={adminGroups.length > 0}
+    >
+      <AppShell.Root navHrefs={mainItems.map((item) => item.href)}>
+        <AppShell.Header>
+          <ImpersonationBanner />
+          <AppShell.TopBar homeHref={DEFAULT_LANDING_PATH}>
+            <AppShell.TopNav>
+              {mainItems.map((item) => (
+                <AppShell.NavItem
+                  key={item.href}
+                  href={item.href}
+                  label={item.label}
+                  count={countOf(item.href)}
+                >
+                  <item.icon aria-hidden />
+                </AppShell.NavItem>
+              ))}
+            </AppShell.TopNav>
+            <AppShell.TopBarEnd>
+              {FEATURES.hub ? (
+                <>
+                  <AppShell.Dropdown label={current?.name ?? 'Bộ phận'} align="end" tone="bar">
+                    <AppShell.DropdownLink href="/hub">Về Hub</AppShell.DropdownLink>
+                    {otherDepartments.map((department) => (
+                      <AppShell.DropdownLink key={department.slug} href={`/${department.slug}`}>
+                        {department.name}
+                      </AppShell.DropdownLink>
+                    ))}
+                  </AppShell.Dropdown>
+                  <GlobalSearch pages={listSearchPages(user.permissions)} />
+                </>
+              ) : null}
+              {FEATURES.advancedAdmin ? <SystemFeaturesButton /> : null}
+              {FEATURES.notifications ? <NotificationBell /> : null}
+              <GuideTrigger />
+              <div data-guide="user-menu">
+                <UserMenu
+                  fullName={user.fullName}
+                  employeeCode={user.employeeCode}
+                  adminHref={adminHref ?? null}
+                  adminHrefs={adminHrefs}
+                  adminCount={adminCount}
+                  pages={userPages.map(({ label, href }) => ({ label, href }))}
+                />
+              </div>
+            </AppShell.TopBarEnd>
+          </AppShell.TopBar>
+        </AppShell.Header>
+        {slug === 'quan-tri' && adminGroups.length > 0 ? (
+          <AppShell.SubBar title="Quản trị hệ thống">
+            {adminGroups.map((group) => {
+              const hrefs = group.items.map((item) => item.href);
+              return (
+                <AppShell.Dropdown
+                  key={group.label}
+                  label={group.label}
+                  hrefs={hrefs}
+                  count={hrefs.reduce((sum, href) => sum + countOf(href), 0)}
+                  align="start"
+                  tone="subbar"
+                >
+                  {group.items.map((item) => (
+                    <AppShell.DropdownLink
+                      key={item.href}
+                      href={item.href}
+                      count={countOf(item.href)}
+                    >
+                      <item.icon aria-hidden />
+                      {item.label}
                     </AppShell.DropdownLink>
                   ))}
                 </AppShell.Dropdown>
-                <GlobalSearch pages={listSearchPages(user.permissions)} />
-              </>
-            ) : null}
-            {FEATURES.advancedAdmin ? <SystemFeaturesButton /> : null}
-            {FEATURES.notifications ? <NotificationBell /> : null}
-            <UserMenu
-              fullName={user.fullName}
-              employeeCode={user.employeeCode}
-              adminHref={adminHref ?? null}
-              adminHrefs={adminHrefs}
-              adminCount={adminCount}
-              pages={userPages.map(({ label, href }) => ({ label, href }))}
-            />
-          </AppShell.TopBarEnd>
-        </AppShell.TopBar>
-      </AppShell.Header>
-      {slug === 'quan-tri' && adminGroups.length > 0 ? (
-        <AppShell.SubBar title="Quản trị hệ thống">
-          {adminGroups.map((group) => {
-            const hrefs = group.items.map((item) => item.href);
-            return (
-              <AppShell.Dropdown
-                key={group.label}
-                label={group.label}
-                hrefs={hrefs}
-                count={hrefs.reduce((sum, href) => sum + countOf(href), 0)}
-                align="start"
-                tone="subbar"
-              >
-                {group.items.map((item) => (
-                  <AppShell.DropdownLink
-                    key={item.href}
-                    href={item.href}
-                    count={countOf(item.href)}
-                  >
-                    <item.icon aria-hidden />
-                    {item.label}
-                  </AppShell.DropdownLink>
-                ))}
-              </AppShell.Dropdown>
-            );
-          })}
-        </AppShell.SubBar>
-      ) : null}
+              );
+            })}
+          </AppShell.SubBar>
+        ) : null}
 
-      <BackTargetProvider>
-        <AppShell.Content>
-          <div className="mb-3 empty:hidden">
-            <HeaderBackButton homeHref={DEFAULT_LANDING_PATH} pageHrefs={pageHrefs} />
-          </div>
-          {children}
-        </AppShell.Content>
-        <AppFooter
-          variant="compact"
-          extra={
-            allowed(SUPPORT_PATH) ? (
-              <Link href={SUPPORT_PATH} className="font-bold text-brand hover:underline">
-                Hỗ trợ
-              </Link>
-            ) : undefined
-          }
-        />
-        <Suspense fallback={null}>
-          <LastPageTracker />
-        </Suspense>
-      </BackTargetProvider>
-    </AppShell.Root>
+        <BackTargetProvider>
+          <AppShell.Content>
+            <div className="mb-3 empty:hidden">
+              <HeaderBackButton homeHref={DEFAULT_LANDING_PATH} pageHrefs={pageHrefs} />
+            </div>
+            {children}
+          </AppShell.Content>
+          <AppFooter
+            variant="compact"
+            extra={
+              allowed(SUPPORT_PATH) ? (
+                <Link href={SUPPORT_PATH} className="font-bold text-brand hover:underline">
+                  Hỗ trợ
+                </Link>
+              ) : undefined
+            }
+          />
+          <Suspense fallback={null}>
+            <LastPageTracker />
+          </Suspense>
+        </BackTargetProvider>
+      </AppShell.Root>
+    </GuideProvider>
   );
 }

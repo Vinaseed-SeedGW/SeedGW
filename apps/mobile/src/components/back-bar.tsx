@@ -1,9 +1,10 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { COLORS, FONT, RADIUS, SPACE } from '../theme';
+import { ScalePressable } from './motion';
 import { Text } from './text';
 
-const BUTTON_SIZE = 44;
-const CHEVRON_SIZE = 12;
+const BUTTON_SIZE = 40;
+const CHEVRON_SIZE = 11;
 const CHEVRON_STROKE = 2.5;
 
 /**
@@ -13,15 +14,16 @@ const CHEVRON_STROKE = 2.5;
 export function BackBar({ title, onBack }: { title: string; onBack: () => void }) {
   return (
     <View style={styles.bar}>
-      <Pressable
+      <ScalePressable
         accessibilityRole="button"
         accessibilityLabel="Quay lại"
         hitSlop={8}
         onPress={onBack}
-        style={({ pressed }) => [styles.back, pressed && styles.pressed]}
+        scaleTo={0.92}
+        style={styles.back}
       >
         <View style={styles.chevron} />
-      </Pressable>
+      </ScalePressable>
       <Text style={styles.title} numberOfLines={1}>
         {title}
       </Text>
@@ -33,30 +35,29 @@ const styles = StyleSheet.create({
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: SPACE.sm,
-    paddingHorizontal: SPACE.md,
-    paddingVertical: SPACE.xs,
+    gap: SPACE.md,
+    paddingHorizontal: SPACE.lg,
+    paddingVertical: SPACE.sm,
     backgroundColor: COLORS.surface,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: 1,
     borderBottomColor: COLORS.border,
   },
   back: {
     width: BUTTON_SIZE,
     height: BUTTON_SIZE,
     borderRadius: RADIUS.pill,
+    backgroundColor: COLORS.mintSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pressed: { backgroundColor: COLORS.brandSoft },
   chevron: {
     width: CHEVRON_SIZE,
     height: CHEVRON_SIZE,
-    // Lệch sang phải một chút để mũi tên nhìn cân giữa nút.
     marginLeft: CHEVRON_SIZE / 3,
     borderLeftWidth: CHEVRON_STROKE,
     borderBottomWidth: CHEVRON_STROKE,
     borderColor: COLORS.brand,
     transform: [{ rotate: '45deg' }],
   },
-  title: { flex: 1, fontSize: 17, fontWeight: FONT.bold, color: COLORS.text },
+  title: { flex: 1, fontSize: 17, fontWeight: FONT.bold, color: COLORS.brand },
 });

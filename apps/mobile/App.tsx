@@ -31,6 +31,8 @@ import { countPendingSupport } from './src/sync/support-outbox';
 import { rememberScreen } from './src/sync/support-screenshot';
 import { installErrorReporter } from './src/sync/error-report';
 import { onPushOpened, registerForPush } from './src/sync/push';
+import { hasSeenMobileGuide, markMobileGuideSeen } from './src/sync/track-db';
+import { GuideOverlay } from './src/components/guide-overlay';
 import { HistoryTab } from './src/components/history-tab';
 import { LoginScreen } from './src/components/login-screen';
 import { MeTab } from './src/components/me-tab';
@@ -94,6 +96,22 @@ function Main({ signedIn }: { signedIn: boolean }) {
   const [supportCode, setSupportCode] = useState<string | null>(null);
   const [capabilities, setCapabilities] = useState<Capabilities | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [guideOpen, setGuideOpen] = useState(false);
+
+  const employeeCode = session?.user.employeeCode ?? null;
+
+  // Mở hướng dẫn tương tác lần đầu ngay sau khi người dùng đã đồng ý chia sẻ vị trí.
+  useEffect(() => {
+    if (consent !== 'accepted') return;
+    if (!hasSeenMobileGuide(employeeCode)) {
+      setGuideOpen(true);
+    }
+  }, [consent, employeeCode]);
+
+  const closeGuide = useCallback(() => {
+    markMobileGuideSeen(employeeCode);
+    setGuideOpen(false);
+  }, [employeeCode]);
 
   useEffect(() => {
     if (!session || overlay !== null) return;
@@ -270,7 +288,7 @@ function Main({ signedIn }: { signedIn: boolean }) {
   }
   return (
     <View style={styles.fill}>
-      <AppHeader />
+      <AppHeader onOpenGuide={() => setGuideOpen(true)} />
       <View style={styles.fill}>
         {tab === 'today' ? (
           <TodayTab
@@ -313,10 +331,12 @@ function Main({ signedIn }: { signedIn: boolean }) {
                   }
                 : null
             }
+            onOpenGuide={() => setGuideOpen(true)}
           />
         ) : null}
       </View>
       <TabBar active={tab} onChange={setTab} badges={{ me: supportUnread }} />
+      <GuideOverlay visible={guideOpen} onSwitchTab={setTab} onClose={closeGuide} />
     </View>
   );
 }

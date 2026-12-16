@@ -8,6 +8,7 @@ import { computeDayStats, getOpenSession, readLocalHistory } from '../sync/track
 import { COLORS, FONT, RADIUS, SHADOW, SPACE } from '../theme';
 import { Button } from './button';
 import { distanceText, toChoice } from './dealer-picker';
+import { FadeSlideIn } from './motion';
 import { StatusPill } from './status-pill';
 import { TargetCard } from './target-card';
 import { Text } from './text';
@@ -116,53 +117,57 @@ export function TodayTab({
 
   return (
     <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
-      {/* Khối Hero xanh thương hiệu đồng nhất với Hub trên Web app. */}
-      <View style={[styles.hero, SHADOW.hero]}>
-        <View style={styles.heroTop}>
-          <StatusPill
-            tone="glass"
-            dotTone={state.tracking ? 'olive' : 'warning'}
-            label={state.tracking ? 'Đang ghi hành trình' : 'Chưa ghi hành trình'}
-          />
-          <Text style={styles.heroDate}>{formatVnDate(Date.now())}</Text>
-        </View>
+      {/* Khối Hero xanh Agri-Tech với lớp ánh sáng ngọc lục bảo và thẻ KPI kính mờ. */}
+      <FadeSlideIn>
+        <View style={[styles.hero, SHADOW.hero]}>
+          <View style={styles.heroOrbTop} pointerEvents="none" />
+          <View style={styles.heroOrbBottom} pointerEvents="none" />
+          <View style={styles.heroTop}>
+            <StatusPill
+              tone="glass"
+              dotTone={state.tracking ? 'olive' : 'warning'}
+              label={state.tracking ? 'Đang ghi hành trình' : 'Chưa ghi hành trình'}
+            />
+            <Text style={styles.heroDate}>{formatVnDate(Date.now())}</Text>
+          </View>
 
-        <View style={styles.statusHead}>
-          <View style={styles.statusText}>
-            <Text style={styles.heroTitle}>Hành trình hôm nay</Text>
-            <Text style={styles.heroSub}>
-              {state.tracking && today.sessionStartedAt !== null
-                ? `Bắt đầu lúc ${formatVnTime(today.sessionStartedAt).slice(0, 5)}. Đừng vuốt tắt app khi đang ghi.`
-                : 'Lượt check-in đầu tiên trong ngày tự bật ghi hành trình.'}
-            </Text>
+          <View style={styles.statusHead}>
+            <View style={styles.statusText}>
+              <Text style={styles.heroTitle}>Hành trình hôm nay</Text>
+              <Text style={styles.heroSub}>
+                {state.tracking && today.sessionStartedAt !== null
+                  ? `Bắt đầu lúc ${formatVnTime(today.sessionStartedAt).slice(0, 5)}. Đừng vuốt tắt app khi đang ghi.`
+                  : 'Lượt check-in đầu tiên trong ngày tự bật ghi hành trình.'}
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.figures}>
+            <Figure value={String(today.checkIns)} label="Lượt check-in" />
+            <Figure value={formatKm(today.gpsMeters)} label="Km theo GPS" />
+          </View>
+
+          <View style={styles.actions}>
+            <Button label="Chụp ảnh check-in" onPress={onOpenCamera} variant="onBrand" />
+            {onOpenRoute ? (
+              <Button label="Điểm gần tôi" onPress={onOpenRoute} variant="onBrandGhost" />
+            ) : null}
+            {state.tracking ? (
+              <Button
+                label="Kết thúc ngày"
+                onPress={() => void actions.stop()}
+                variant="onBrandGhost"
+              />
+            ) : (
+              <Button
+                label="Bắt đầu ghi"
+                onPress={() => void actions.start()}
+                variant="onBrandGhost"
+              />
+            )}
           </View>
         </View>
-
-        <View style={styles.figures}>
-          <Figure value={String(today.checkIns)} label="Lượt check-in" />
-          <Figure value={formatKm(today.gpsMeters)} label="Km theo GPS" />
-        </View>
-
-        <View style={styles.actions}>
-          <Button label="Chụp ảnh check-in" onPress={onOpenCamera} variant="onBrand" />
-          {onOpenRoute ? (
-            <Button label="Điểm gần tôi" onPress={onOpenRoute} variant="onBrandGhost" />
-          ) : null}
-          {state.tracking ? (
-            <Button
-              label="Kết thúc ngày"
-              onPress={() => void actions.stop()}
-              variant="onBrandGhost"
-            />
-          ) : (
-            <Button
-              label="Bắt đầu ghi"
-              onPress={() => void actions.start()}
-              variant="onBrandGhost"
-            />
-          )}
-        </View>
-      </View>
+      </FadeSlideIn>
 
       {state.message ? (
         <View style={styles.errorBox}>
@@ -307,6 +312,27 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.xl,
     padding: SPACE.lg,
     gap: SPACE.md,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: COLORS.emerald,
+  },
+  heroOrbTop: {
+    position: 'absolute',
+    top: -48,
+    right: -36,
+    width: 170,
+    height: 170,
+    borderRadius: 85,
+    backgroundColor: COLORS.orbMint,
+  },
+  heroOrbBottom: {
+    position: 'absolute',
+    bottom: -60,
+    left: -30,
+    width: 150,
+    height: 150,
+    borderRadius: 75,
+    backgroundColor: COLORS.orbGold,
   },
   heroTop: {
     flexDirection: 'row',
@@ -328,18 +354,18 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.glassBg,
     borderWidth: 1,
     borderColor: COLORS.glassBorder,
-    borderRadius: RADIUS.md,
+    borderRadius: RADIUS.lg,
     paddingHorizontal: SPACE.md,
-    paddingVertical: SPACE.sm,
+    paddingVertical: SPACE.md,
     gap: 2,
   },
-  figureValue: { fontSize: 24, fontWeight: FONT.bold, color: COLORS.onBrand },
+  figureValue: { fontSize: 26, fontWeight: FONT.bold, color: COLORS.onBrand },
   figureLabel: { fontSize: 13, color: COLORS.onBrandMuted },
   card: {
     backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: RADIUS.lg,
+    borderRadius: RADIUS.xl,
     padding: SPACE.lg,
     gap: SPACE.sm,
   },

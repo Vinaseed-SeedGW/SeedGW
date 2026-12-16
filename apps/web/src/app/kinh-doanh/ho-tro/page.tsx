@@ -25,16 +25,16 @@ export default async function SupportPage() {
           </PageHeader.Description>
         </PageHeader.Heading>
       </PageHeader.Root>
-      <section aria-labelledby="support-contacts" className="mt-4">
-        <h2 id="support-contacts" className="mb-3 text-lg font-bold">
+      <section data-guide="support-contacts" aria-labelledby="support-contacts" className="mt-5">
+        <h2 id="support-contacts" className="mb-3 text-lg font-bold text-brand">
           Liên hệ hỗ trợ
         </h2>
         <SupportContactCards contacts={contacts} />
       </section>
-      <div className="mt-6">
+      <div data-guide="support-form" className="mt-6">
         {/* Quản trị hệ thống nhận yêu cầu, không gửi cho chính mình. */}
         {mode === 'SYSTEM_HANDLER' ? (
-          <p className="rounded-md border border-border bg-surface px-4 py-3">
+          <p className="tech-panel rounded-2xl px-5 py-4">
             Yêu cầu của mọi người nằm ở{' '}
             <Link href="/quan-tri/ho-tro" className="font-bold text-brand hover:underline">
               Hộp hỗ trợ
