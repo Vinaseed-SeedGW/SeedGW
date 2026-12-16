@@ -21,7 +21,7 @@ export function GuideTrigger() {
         label={
           <>
             <CircleHelp size={18} aria-hidden />
-            <span className="max-md:hidden">Hướng dẫn</span>
+            <span className="max-xl:hidden">Hướng dẫn</span>
           </>
         }
         hrefs={[GUIDE_PATH]}
