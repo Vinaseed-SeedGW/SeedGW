@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
-  GUIDE_VERSION,
+  MOBILE_GUIDE_ID,
   MOBILE_GUIDE_STEPS,
   WEB_GUIDE_TOURS,
   getWebTourSteps,
-  guideStorageKey,
+  guideId,
+  legacyGuideStorageKey,
   listAvailableWebTours,
   parseSeenTours,
   resolveWebTourForPath,
@@ -62,8 +63,8 @@ describe('huong dan tuong tac SeedGW', () => {
     expect(adminTours).toContain('web-admin');
   });
 
-  it('luu va doc danh sach tour da xem an toan theo tai khoan', () => {
-    expect(guideStorageKey('NV001')).toBe(`seedgw:guide:v${GUIDE_VERSION}:nv001`);
+  it('doc danh sach tour da xem tu bo nho trinh duyet, bo ma la, khong phu thuoc phien ban', () => {
+    expect(legacyGuideStorageKey(' NV001 ')).toBe('seedgw:guide:v1:nv001');
     const encoded = serializeSeenTours(new Set(['web-summary', 'web-check-in']));
     const decoded = parseSeenTours(encoded);
     expect(decoded.has('web-check-in')).toBe(true);
@@ -72,7 +73,17 @@ describe('huong dan tuong tac SeedGW', () => {
 
     expect(parseSeenTours(null).size).toBe(0);
     expect(parseSeenTours('khong-phai-json').size).toBe(0);
-    expect(parseSeenTours(JSON.stringify({ version: 999, seen: ['web-check-in'] })).size).toBe(0);
+    expect(parseSeenTours(JSON.stringify({ version: 999, seen: ['web-map', 'la'] }))).toEqual(
+      new Set(['web-map']),
+    );
+  });
+
+  it('ma huong dan gom du cac trang web va app', () => {
+    for (const id of Object.keys(WEB_GUIDE_TOURS)) {
+      expect(guideId.safeParse(id).success).toBe(true);
+    }
+    expect(guideId.safeParse(MOBILE_GUIDE_ID).success).toBe(true);
+    expect(guideId.safeParse('web-khong-co').success).toBe(false);
   });
 
   it('khong dung ky tu cam cua font UTM Neo Sans Intel trong noi dung huong dan', () => {

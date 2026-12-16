@@ -1,9 +1,6 @@
 import { z } from 'zod';
 import { MAP_PATH, PROFILE_PATH, SUMMARY_PATH, SUPPORT_PATH } from './landing';
 
-/** Tăng phiên bản khi có thay đổi lớn về giao diện để người dùng thấy lại hướng dẫn mới. */
-export const GUIDE_VERSION = 1;
-
 export const guideAudience = z.enum(['all', 'team', 'personal', 'admin']);
 export type GuideAudience = z.infer<typeof guideAudience>;
 
@@ -458,31 +455,47 @@ export function listAvailableWebTours(context: GuideRoleContext): readonly WebGu
   return Object.values(WEB_GUIDE_TOURS).filter((tour) => isAudienceAllowed(tour.audience, context));
 }
 
+/**
+ * Mã hướng dẫn lưu ở bảng guide_views. Mỗi tài khoản chỉ tự hiện một lần cho mỗi mã và được ghi nhận ngay
+ * lúc hiện (không đợi bấm Xong), nên tải lại trang, đổi máy, xoá bộ nhớ trình duyệt hay cài lại app cũng
+ * không hiện lại. Sau đó chỉ xem được khi người dùng tự bấm Hướng dẫn.
+ */
+export const MOBILE_GUIDE_ID = 'mobile-app';
+export const guideId = z.enum([...webGuideTourId.options, MOBILE_GUIDE_ID]);
+export type GuideId = z.infer<typeof guideId>;
+
+export const markGuideSeenInput = z.object({ guideId });
+export type MarkGuideSeenInput = z.infer<typeof markGuideSeenInput>;
+
 const storedGuideState = z.object({
   version: z.number().int(),
   seen: z.array(z.string()),
 });
 
-export function guideStorageKey(employeeCode: string): string {
-  return `seedgw:guide:v${GUIDE_VERSION}:${employeeCode.trim().toLowerCase()}`;
+/** Khoá localStorage bản 11/12, giờ chỉ là bản sao dự phòng của danh sách trên máy chủ. */
+export function legacyGuideStorageKey(employeeCode: string): string {
+  return `seedgw:guide:v1:${employeeCode.trim().toLowerCase()}`;
 }
 
-export function parseSeenTours(raw: string | null): ReadonlySet<string> {
+/** Đọc danh sách tour đã xem từ localStorage, chỉ giữ mã hợp lệ, không phụ thuộc số phiên bản. */
+export function parseSeenTours(raw: string | null): ReadonlySet<GuideId> {
   if (!raw) return new Set();
   try {
     const parsed = storedGuideState.safeParse(JSON.parse(raw));
-    if (!parsed.success || parsed.data.version !== GUIDE_VERSION) return new Set();
-    return new Set(parsed.data.seen);
+    if (!parsed.success) return new Set();
+    return new Set(
+      parsed.data.seen.flatMap((value) => {
+        const id = guideId.safeParse(value);
+        return id.success ? [id.data] : [];
+      }),
+    );
   } catch {
     return new Set();
   }
 }
 
 export function serializeSeenTours(seen: ReadonlySet<string>): string {
-  return JSON.stringify({
-    version: GUIDE_VERSION,
-    seen: [...seen].sort(),
-  });
+  return JSON.stringify({ version: 1, seen: [...seen].sort() });
 }
 
 export type GuideVideoChapter = {
@@ -494,7 +507,7 @@ export type GuideVideoChapter = {
   summary: string;
 };
 
-/** Mục lục 8 phần của Video HDSD SeedGW (PA1), đồng bộ mốc thời gian với scripts/tao-video-hdsd.mjs. */
+/** Mục lục 8 phần của Video HDSD SeedGW, đồng bộ mốc thời gian với scripts/tao-video-hdsd.mjs. */
 export const GUIDE_VIDEO_CHAPTERS: readonly GuideVideoChapter[] = [
   {
     id: 'intro',

@@ -1,14 +1,6 @@
 'use client';
 
-import {
-  CheckCircle2,
-  Download,
-  Play,
-  PlayCircle,
-  RotateCcw,
-  Smartphone,
-  Sparkles,
-} from 'lucide-react';
+import { CheckCircle2, Download, Play, PlayCircle, Smartphone, Sparkles } from 'lucide-react';
 import { useRef, useState } from 'react';
 import {
   GUIDE_VIDEO_CHAPTERS,
@@ -26,21 +18,19 @@ function formatClock(sec: number): string {
 }
 
 type GuideCenterProps = {
-  /** Đường dẫn file video HDSD (PA1) nếu đã dựng xong trong public/hdsd. */
+  /** Đường dẫn file video HDSD nếu đã dựng xong trong public/hdsd. */
   videoSrc: string | null;
   videoFileName: string | null;
 };
 
 /**
- * Trung tâm Hướng dẫn sử dụng kết hợp cả 2 phương án:
- * - PA2: Khởi chạy hướng dẫn tương tác trực tiếp (spotlight từng phần) cho từng trang web và xem 6 bước app.
- * - PA1: Trình phát Video HDSD đầy đủ kèm mục lục nhảy nhanh tới từng thao tác và nút tải về.
+ * Trang Hướng dẫn sử dụng: mở lại hướng dẫn từng trang web (chỉ tự hiện một lần cho mỗi tài khoản) và
+ * video thao tác đầy đủ kèm mục lục tua nhanh.
  */
 export function GuideCenter({ videoSrc, videoFileName }: GuideCenterProps) {
   const { state, actions, meta } = useGuide();
   const videoRef = useRef<HTMLVideoElement>(null);
   const [activeChapterId, setActiveChapterId] = useState(GUIDE_VIDEO_CHAPTERS[0]?.id ?? 'intro');
-  const [resetNotice, setResetNotice] = useState(false);
 
   const webTours = listAvailableWebTours(meta.roleContext);
 
@@ -67,46 +57,27 @@ export function GuideCenter({ videoSrc, videoFileName }: GuideCenterProps) {
 
   return (
     <div className="mt-5 grid gap-6">
-      {/* Phương án 2: Hướng dẫn tương tác trực tiếp theo từng trang Website */}
+      {/* Hướng dẫn tương tác trực tiếp theo từng trang Website */}
       <section className="tech-panel tech-reveal rounded-2xl p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border/70 pb-4">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <StatusBadge tone="brand">Phương án 2</StatusBadge>
+              <StatusBadge tone="brand">Từng trang</StatusBadge>
               <span className="text-xs font-bold text-text-muted uppercase">
-                Tự bật khi vào lần đầu
+                Tự hiện một lần duy nhất
               </span>
             </div>
             <h2 className="mt-2 text-lg font-bold text-brand">
               Hướng dẫn tương tác trực tiếp trên từng trang Website
             </h2>
             <p className="mt-1 text-sm text-text-muted">
-              Khi tài khoản truy cập lần đầu vào mỗi trang (Check-in, Tổng hợp, Bản đồ, Hỗ trợ, Hồ
-              sơ...), hệ thống tự khoét sáng từng khu vực và giải thích thao tác ngay trên màn hình.
-              Bấm nút bên dưới để chạy lại bất kỳ trang nào.
+              Lần đầu tài khoản vào mỗi trang (Check-in, Tổng hợp, Bản đồ, Hỗ trợ, Hồ sơ), hướng dẫn
+              tự hiện một lần và làm nổi từng khu vực kèm giải thích. Những lần sau hướng dẫn không
+              tự hiện nữa, kể cả khi đổi máy hay trình duyệt. Muốn xem lại, bấm nút bên dưới hoặc
+              nút Hướng dẫn trên thanh xanh.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                actions.resetAllTours();
-                setResetNotice(true);
-              }}
-              className="tech-btn-outline inline-flex h-9.5 items-center gap-1.5 rounded-xl px-4 text-sm font-bold"
-            >
-              <RotateCcw size={15} aria-hidden />
-              Bật lại chế độ lần đầu cho tất cả trang
-            </button>
-          </div>
         </div>
-
-        {resetNotice ? (
-          <p className="mt-4 rounded-xl border border-tech-emerald/30 bg-tech-mint-soft/70 px-4 py-2.5 text-sm font-bold text-brand">
-            Đã đặt lại trạng thái hướng dẫn cho tài khoản {meta.employeeCode}. Lần tới bạn mở bất kỳ
-            trang nào, hướng dẫn tương tác sẽ tự động hiện lên.
-          </p>
-        ) : null}
 
         <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {webTours.map((tour) => {
@@ -150,12 +121,12 @@ export function GuideCenter({ videoSrc, videoFileName }: GuideCenterProps) {
         </div>
       </section>
 
-      {/* Phương án 1: Video hướng dẫn toàn bộ thao tác */}
+      {/* Video hướng dẫn toàn bộ thao tác */}
       <section className="tech-panel tech-reveal tech-delay-1 rounded-2xl p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border/70 pb-4">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <StatusBadge tone="brand">Phương án 1</StatusBadge>
+              <StatusBadge tone="brand">Video</StatusBadge>
               <span className="text-xs font-bold text-text-muted uppercase">
                 8 phần, thao tác App và Website
               </span>

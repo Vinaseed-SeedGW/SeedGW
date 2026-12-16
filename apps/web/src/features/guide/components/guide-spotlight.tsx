@@ -240,19 +240,14 @@ export function GuideSpotlight({
             ) : null}
           </mask>
         </defs>
-        <rect
-          width="100%"
-          height="100%"
-          fill="rgb(0 28 16 / 0.58)"
-          mask="url(#seedgw-guide-mask)"
-        />
+        <rect width="100%" height="100%" fill="var(--guide-scrim)" mask="url(#seedgw-guide-mask)" />
       </svg>
 
       {/* Viền phát sáng ngọc lục bảo quanh vùng đang được hướng dẫn. */}
       {spot ? (
         <div
           aria-hidden
-          className="pointer-events-none fixed rounded-2xl border-2 border-tech-mint-bright shadow-[0_0_0_4px_rgb(16_185_129_/_0.22),0_12px_36px_-8px_rgb(0_45_27_/_0.45)] transition-all duration-200 ease-out"
+          className="pointer-events-none fixed rounded-2xl border-2 border-tech-mint-bright shadow-(--guide-ring-shadow) transition-all duration-200 ease-out"
           style={{
             top: spot.top,
             left: spot.left,

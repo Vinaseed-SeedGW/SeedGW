@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PushTarget } from '@seedgw/contracts/push';
 import { useFonts } from 'expo-font';
 import brandBold from './assets/fonts/UTMNeoSansIntel-Bold.ttf';
@@ -33,6 +33,7 @@ import { installErrorReporter } from './src/sync/error-report';
 import { onPushOpened, registerForPush } from './src/sync/push';
 import { hasSeenMobileGuide, markMobileGuideSeen } from './src/sync/track-db';
 import { GuideOverlay } from './src/components/guide-overlay';
+import { markMobileGuideSeenOnServer } from './src/api/guide';
 import { HistoryTab } from './src/components/history-tab';
 import { LoginScreen } from './src/components/login-screen';
 import { MeTab } from './src/components/me-tab';
@@ -100,18 +101,29 @@ function Main({ signedIn }: { signedIn: boolean }) {
 
   const employeeCode = session?.user.employeeCode ?? null;
 
-  // Mở hướng dẫn tương tác lần đầu ngay sau khi người dùng đã đồng ý chia sẻ vị trí.
+  // Hướng dẫn chỉ tự hiện một lần cho mỗi tài khoản (16/12/2026): máy chủ phải xác nhận chưa từng hiện, và ghi
+  // đã xem ngay lúc mở, nên đóng app giữa chừng, cài lại hay đổi máy cũng không hiện lại. Sau đó chỉ mở được
+  // bằng nút Hướng dẫn ở thanh tiêu đề hoặc tab Tôi.
+  const guideDecidedFor = useRef<string | null>(null);
   useEffect(() => {
-    if (consent !== 'accepted') return;
-    if (!hasSeenMobileGuide(employeeCode)) {
-      setGuideOpen(true);
+    if (consent !== 'accepted' || !capabilities || !employeeCode) return;
+    if (guideDecidedFor.current === employeeCode) return;
+    guideDecidedFor.current = employeeCode;
+    const seenHere = hasSeenMobileGuide(employeeCode);
+    if (seenHere || capabilities.guideSeen !== false) {
+      if (capabilities.guideSeen === true) markMobileGuideSeen(employeeCode);
+      // Đã xem trên máy này từ bản trước nhưng máy chủ chưa biết: ghi bù.
+      if (seenHere && capabilities.guideSeen === false) void markMobileGuideSeenOnServer();
+      return;
     }
-  }, [consent, employeeCode]);
+    markMobileGuideSeen(employeeCode);
+    void markMobileGuideSeenOnServer();
+    setGuideOpen(true);
+  }, [capabilities, consent, employeeCode]);
 
   const closeGuide = useCallback(() => {
-    markMobileGuideSeen(employeeCode);
     setGuideOpen(false);
-  }, [employeeCode]);
+  }, []);
 
   useEffect(() => {
     if (!session || overlay !== null) return;

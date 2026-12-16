@@ -27,6 +27,8 @@ export type Capabilities = {
   canProposeDealer: boolean;
   /** A12: Quản trị đơn vị, dòng Điểm mới chờ duyệt dẫn lên web. */
   canApproveDealerProposal: boolean;
+  /** 16/12/2026: tài khoản đã từng được tự hiện hướng dẫn app chưa; null khi máy chủ cũ chưa trả. */
+  guideSeen: boolean | null;
 };
 
 export async function loadCapabilities(): Promise<Capabilities | null> {
@@ -38,6 +40,7 @@ export async function loadCapabilities(): Promise<Capabilities | null> {
     pendingApprovalCount: result.data.pendingApprovalCount ?? 0,
     canProposeDealer: result.data.canProposeDealer === true,
     canApproveDealerProposal: result.data.canApproveDealerProposal === true,
+    guideSeen: typeof result.data.guideSeen === 'boolean' ? result.data.guideSeen : null,
   };
 }
 

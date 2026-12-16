@@ -34,5 +34,6 @@ export default async function middleware(request: NextRequest, event: NextFetchE
 }
 
 export const config = {
-  matcher: ['/((?!api|_next/static|_next/image|favicon.ico|icon.svg|brand/|hdsd/).*)'],
+  // Video HDSD (/hdsd/) vẫn đi qua middleware: chỉ người đã đăng nhập mới xem được.
+  matcher: ['/((?!api|_next/static|_next/image|favicon.ico|icon.svg|brand/).*)'],
 };

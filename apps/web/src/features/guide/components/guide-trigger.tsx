@@ -1,20 +1,17 @@
 'use client';
 
-import { BookOpen, CircleHelp, PlayCircle, RotateCcw, Sparkles } from 'lucide-react';
-import Link from 'next/link';
-import { useState } from 'react';
+import { CircleHelp, PlayCircle, Sparkles } from 'lucide-react';
 import { WEB_GUIDE_TOURS } from '@seedgw/contracts/guide';
 import { GUIDE_PATH } from '@seedgw/contracts/landing';
 import { AppShell } from '@seedgw/ui/app-shell';
 import { useGuide } from './guide-provider';
 
 /**
- * Nút Hướng dẫn trên thanh xanh góc phải: bật lại hướng dẫn tương tác cho trang hiện tại,
- * đặt lại chế độ hướng dẫn lần đầu hoặc mở trang Video và tài liệu HDSD.
+ * Nút Hướng dẫn trên thanh xanh góc phải: cách duy nhất để xem lại hướng dẫn tương tác của trang hiện tại
+ * sau lần tự hiện đầu tiên, hoặc mở trang Video và tài liệu HDSD.
  */
 export function GuideTrigger() {
   const { state, actions } = useGuide();
-  const [resetDone, setResetDone] = useState(false);
   const currentTour = state.currentTourId ? WEB_GUIDE_TOURS[state.currentTourId] : null;
 
   return (
@@ -39,46 +36,15 @@ export function GuideTrigger() {
         </AppShell.DropdownNote>
         <AppShell.DropdownDivider />
         {currentTour ? (
-          <button
-            type="button"
-            className="app-dropdown-item"
-            onClick={() => {
-              setResetDone(false);
-              actions.startCurrentTour();
-            }}
-          >
+          <button type="button" className="app-dropdown-item" onClick={actions.startCurrentTour}>
             <Sparkles aria-hidden />
             <span>Hướng dẫn {currentTour.title.toLowerCase()}</span>
           </button>
         ) : null}
         <AppShell.DropdownLink href={GUIDE_PATH}>
           <PlayCircle aria-hidden />
-          <span>Video và tài liệu HDSD</span>
+          <span>Video và hướng dẫn từng trang</span>
         </AppShell.DropdownLink>
-        <AppShell.DropdownDivider />
-        <button
-          type="button"
-          className="app-dropdown-item"
-          onClick={() => {
-            actions.resetAllTours();
-            setResetDone(true);
-            if (currentTour) {
-              actions.startCurrentTour();
-            }
-          }}
-        >
-          <RotateCcw aria-hidden />
-          <span>{resetDone ? 'Đã bật lại hướng dẫn lần đầu' : 'Bật lại hướng dẫn lần đầu'}</span>
-        </button>
-        <div className="px-3.5 pt-1 pb-2">
-          <Link
-            href={GUIDE_PATH}
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-tech-emerald hover:text-brand"
-          >
-            <BookOpen size={13} aria-hidden />
-            Mở trung tâm hướng dẫn theo từng trang
-          </Link>
-        </div>
       </AppShell.Dropdown>
     </div>
   );

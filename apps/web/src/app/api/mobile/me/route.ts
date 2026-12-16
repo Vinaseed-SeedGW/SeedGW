@@ -1,16 +1,20 @@
 import { FEATURES } from '@seedgw/contracts/features';
+import { MOBILE_GUIDE_ID } from '@seedgw/contracts/guide';
 import { NextResponse } from 'next/server';
 import { mobileRoute, requireMobileUser } from '@/server/auth/mobile';
 import { countPendingForApprover } from '@/server/services/approvals';
+import { hasSeenGuide } from '@/server/services/guide-views';
 import { getMobileProfile } from '@/server/services/mobile-auth';
 
 // App gọi khi mở để biết tài khoản còn dùng được không và lấy giờ máy chủ.
 export const GET = mobileRoute(async (request: Request) => {
   const user = await requireMobileUser(request);
   const canReview = user.permissions.has('sales.approval.review');
-  const [profile, pendingApprovalCount] = await Promise.all([
+  const [profile, pendingApprovalCount, guideSeen] = await Promise.all([
     getMobileProfile(user),
     canReview ? countPendingForApprover(user.id) : Promise.resolve(0),
+    // Lỗi đọc thì coi như đã xem: hướng dẫn không bao giờ tự hiện lại ngoài ý muốn.
+    hasSeenGuide(user.id, MOBILE_GUIDE_ID).catch(() => true),
   ]);
   return NextResponse.json({
     user: profile,
@@ -25,6 +29,8 @@ export const GET = mobileRoute(async (request: Request) => {
     canProposeDealer: user.permissions.has('sales.dealer.propose'),
     // A12 (09/12/2026): Quản trị đơn vị thấy dòng Điểm mới chờ duyệt dẫn lên web. App cũ bỏ qua.
     canApproveDealerProposal: user.permissions.has('admin.dealer-proposal.approve'),
+    // 16/12/2026: hướng dẫn app chỉ tự hiện khi tài khoản chưa từng được hiện. App cũ bỏ qua.
+    guideSeen,
     serverTime: new Date().toISOString(),
   });
 });

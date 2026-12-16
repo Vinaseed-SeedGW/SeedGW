@@ -121,6 +121,7 @@ model User {
   supportEvents            SupportEvent[]
   supportReads             SupportRead[]
   pushTokens               PushToken[]
+  guideViews               GuideView[]
   pushMessages             PushMessage[]
   createdAt                DateTime                 @default(now()) @map("created_at")
   updatedAt                DateTime                 @updatedAt @map("updated_at")
@@ -1354,4 +1355,17 @@ model ErrorLog {
 
   @@index([resolvedAt, lastSeenAt(sort: Desc)])
   @@map("error_logs")
+}
+
+// Hướng dẫn tương tác đã tự hiện cho tài khoản (16/12/2026): mỗi mã chỉ tự hiện một lần, ghi ngay lúc hiện.
+// Mã theo `guideId` trong @seedgw/contracts/guide. Chỉ người dùng tự đọc, tự ghi của mình.
+model GuideView {
+  id      String   @id @default(uuid()) @db.Uuid
+  userId  String   @map("user_id") @db.Uuid
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  guideId String   @map("guide_id")
+  seenAt  DateTime @default(now()) @map("seen_at")
+
+  @@unique([userId, guideId])
+  @@map("guide_views")
 }

@@ -15,14 +15,16 @@ import {
 import {
   WEB_GUIDE_TOURS,
   getWebTourSteps,
-  guideStorageKey,
+  legacyGuideStorageKey,
   parseSeenTours,
   resolveWebTourForPath,
   serializeSeenTours,
+  type GuideId,
   type GuideRoleContext,
   type WebGuideStep,
   type WebGuideTourId,
 } from '@seedgw/contracts/guide';
+import { markGuideSeenAction } from '@/server/actions/guide';
 import { GuideSpotlight } from './guide-spotlight';
 
 type ActiveTour = {
@@ -36,12 +38,11 @@ type GuideContextValue = {
   state: {
     activeTour: ActiveTour | null;
     currentTourId: WebGuideTourId | null;
-    seenTours: ReadonlySet<string>;
+    seenTours: ReadonlySet<GuideId>;
   };
   actions: {
     startCurrentTour: () => void;
     startTourForPage: (tourId: WebGuideTourId) => void;
-    resetAllTours: () => void;
   };
   meta: {
     employeeCode: string;
@@ -72,7 +73,7 @@ function filterMountedSteps(steps: readonly WebGuideStep[]): WebGuideStep[] {
   return steps.filter((step) => hasVisibleTarget(step.target));
 }
 
-function readSeenFromStorage(key: string): ReadonlySet<string> {
+function readSeenFromStorage(key: string): ReadonlySet<GuideId> {
   try {
     return parseSeenTours(window.localStorage.getItem(key));
   } catch {
@@ -80,7 +81,7 @@ function readSeenFromStorage(key: string): ReadonlySet<string> {
   }
 }
 
-function writeSeenToStorage(key: string, seen: ReadonlySet<string>): void {
+function writeSeenToStorage(key: string, seen: ReadonlySet<GuideId>): void {
   try {
     window.localStorage.setItem(key, serializeSeenTours(seen));
   } catch {
@@ -91,20 +92,20 @@ function writeSeenToStorage(key: string, seen: ReadonlySet<string>): void {
 /** Tách riêng useSearchParams trong Suspense để không làm chậm hay lỗi build Next.js App Router. */
 function GuideAutoLauncher({
   hydrated,
+  autoLaunch,
   currentTourId,
   pathname,
   roleContext,
   seenTours,
-  resetEpoch,
   onOpen,
 }: {
   hydrated: boolean;
+  autoLaunch: boolean;
   currentTourId: WebGuideTourId | null;
   pathname: string;
   roleContext: GuideRoleContext;
-  seenTours: ReadonlySet<string>;
-  resetEpoch: number;
-  onOpen: (tour: ActiveTour) => void;
+  seenTours: ReadonlySet<GuideId>;
+  onOpen: (tour: ActiveTour, auto: boolean) => void;
 }) {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -112,14 +113,14 @@ function GuideAutoLauncher({
 
   useEffect(() => {
     autoTriggeredRef.current = null;
-  }, [pathname, resetEpoch]);
+  }, [pathname]);
 
   useEffect(() => {
     if (!hydrated || !currentTourId) return;
+    // ?huong-dan=1 chỉ có khi người dùng tự bấm mở hướng dẫn của trang khác.
     const forced = searchParams.get('huong-dan') === '1';
-    const alreadySeen = seenTours.has(currentTourId);
-    if (!forced && alreadySeen) return;
-    const triggerKey = `${pathname}:${resetEpoch}:${forced ? 'forced' : 'auto'}`;
+    if (!forced && (!autoLaunch || seenTours.has(currentTourId))) return;
+    const triggerKey = `${pathname}:${forced ? 'forced' : 'auto'}`;
     if (autoTriggeredRef.current === triggerKey) return;
 
     let attempts = 0;
@@ -140,7 +141,7 @@ function GuideAutoLauncher({
       if (mounted.length > 0 && (hasPageSpecificTarget || attempts >= maxAttempts)) {
         autoTriggeredRef.current = triggerKey;
         const tour = WEB_GUIDE_TOURS[currentTourId];
-        onOpen({ id: currentTourId, title: tour.title, steps: mounted, index: 0 });
+        onOpen({ id: currentTourId, title: tour.title, steps: mounted, index: 0 }, !forced);
         if (forced) {
           const cleaned = new URLSearchParams(searchParams.toString());
           cleaned.delete('huong-dan');
@@ -157,11 +158,11 @@ function GuideAutoLauncher({
     timerId = window.setTimeout(tryLaunch, 450);
     return () => window.clearTimeout(timerId);
   }, [
+    autoLaunch,
     currentTourId,
     hydrated,
     onOpen,
     pathname,
-    resetEpoch,
     roleContext,
     router,
     searchParams,
@@ -175,33 +176,59 @@ type GuideProviderProps = {
   employeeCode: string;
   isTeamViewer: boolean;
   hasAdminAccess: boolean;
+  /** Danh sách đã tự hiện, đọc từ máy chủ; null khi không đọc được (khi đó không tự mở). */
+  seenOnServer: readonly GuideId[] | null;
+  /** false khi đang xem dưới tên người khác: không tự mở, không ghi đã xem thay người đó. */
+  canAutoLaunch: boolean;
   children: ReactNode;
 };
 
+/**
+ * Hướng dẫn tương tác chỉ tự mở đúng một lần cho mỗi trang của mỗi tài khoản: ghi đã xem ngay khi mở (máy
+ * chủ và bộ nhớ trình duyệt), nên tải lại, đóng giữa chừng, đổi máy hay xoá bộ nhớ đều không hiện lại.
+ * Sau đó chỉ mở khi người dùng bấm nút Hướng dẫn hoặc vào trang Hướng dẫn sử dụng.
+ */
 export function GuideProvider({
   employeeCode,
   isTeamViewer,
   hasAdminAccess,
+  seenOnServer,
+  canAutoLaunch,
   children,
 }: GuideProviderProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const storageKey = useMemo(() => guideStorageKey(employeeCode), [employeeCode]);
+  const storageKey = useMemo(() => legacyGuideStorageKey(employeeCode), [employeeCode]);
   const roleContext = useMemo<GuideRoleContext>(
     () => ({ isTeamViewer, hasAdminAccess }),
     [isTeamViewer, hasAdminAccess],
   );
 
-  const [seenTours, setSeenTours] = useState<ReadonlySet<string>>(() => new Set());
+  const [seenTours, setSeenTours] = useState<ReadonlySet<GuideId>>(
+    () => new Set(seenOnServer ?? []),
+  );
   const [hydrated, setHydrated] = useState(false);
   const [activeTour, setActiveTour] = useState<ActiveTour | null>(null);
-  const [resetEpoch, setResetEpoch] = useState(0);
+  const autoLaunch = canAutoLaunch && seenOnServer !== null;
 
   const currentTourId = useMemo(() => resolveWebTourForPath(pathname), [pathname]);
 
+  // Gộp danh sách máy chủ với bản trong trình duyệt; tour chỉ có ở trình duyệt (xem từ bản 11/12) thì ghi lên máy chủ.
   useEffect(() => {
-    setSeenTours(readSeenFromStorage(storageKey));
+    const server = new Set(seenOnServer ?? []);
+    const local = readSeenFromStorage(storageKey);
+    const merged = new Set<GuideId>([...server, ...local]);
+    setSeenTours(merged);
+    if (canAutoLaunch) {
+      writeSeenToStorage(storageKey, merged);
+      if (seenOnServer !== null) {
+        for (const id of local) {
+          if (!server.has(id)) void markGuideSeenAction({ guideId: id }).catch(() => undefined);
+        }
+      }
+    }
     setHydrated(true);
+    // Chỉ chạy khi đổi tài khoản; danh sách máy chủ chỉ dùng làm giá trị đầu.
   }, [storageKey]);
 
   // Chuyển sang trang khác thì đóng tour cũ.
@@ -218,8 +245,18 @@ export function GuideProvider({
         writeSeenToStorage(storageKey, next);
         return next;
       });
+      void markGuideSeenAction({ guideId: tourId }).catch(() => undefined);
     },
     [storageKey],
+  );
+
+  // Ghi đã xem ngay lúc tự mở, không đợi bấm Xong hay Bỏ qua.
+  const openTour = useCallback(
+    (tour: ActiveTour, auto: boolean) => {
+      setActiveTour(tour);
+      if (auto) markSeen(tour.id);
+    },
+    [markSeen],
   );
 
   const launchTour = useCallback(
@@ -251,31 +288,18 @@ export function GuideProvider({
     [currentTourId, launchTour, router],
   );
 
-  const resetAllTours = useCallback(() => {
-    const empty = new Set<string>();
-    setSeenTours(empty);
-    writeSeenToStorage(storageKey, empty);
-    setResetEpoch((value) => value + 1);
-  }, [storageKey]);
-
-  const closeAndMarkSeen = useCallback(() => {
-    setActiveTour((current) => {
-      if (current) markSeen(current.id);
-      return null;
-    });
-  }, [markSeen]);
+  const closeTour = useCallback(() => setActiveTour(null), []);
 
   const value = useMemo<GuideContextValue>(
     () => ({
       state: { activeTour, currentTourId, seenTours },
-      actions: { startCurrentTour, startTourForPage, resetAllTours },
+      actions: { startCurrentTour, startTourForPage },
       meta: { employeeCode, roleContext },
     }),
     [
       activeTour,
       currentTourId,
       employeeCode,
-      resetAllTours,
       roleContext,
       seenTours,
       startCurrentTour,
@@ -289,12 +313,12 @@ export function GuideProvider({
       <Suspense fallback={null}>
         <GuideAutoLauncher
           hydrated={hydrated}
+          autoLaunch={autoLaunch}
           currentTourId={currentTourId}
           pathname={pathname}
           roleContext={roleContext}
           seenTours={seenTours}
-          resetEpoch={resetEpoch}
-          onOpen={setActiveTour}
+          onOpen={openTour}
         />
       </Suspense>
       {activeTour ? (
@@ -321,8 +345,8 @@ export function GuideProvider({
                 : null,
             )
           }
-          onSkip={closeAndMarkSeen}
-          onFinish={closeAndMarkSeen}
+          onSkip={closeTour}
+          onFinish={closeTour}
         />
       ) : null}
     </GuideContext>

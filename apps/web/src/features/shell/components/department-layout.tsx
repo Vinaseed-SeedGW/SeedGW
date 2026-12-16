@@ -25,6 +25,7 @@ import { getNavCounts } from '@/features/shell/nav-counts';
 import { ADMIN_NAV, MAIN_NAV, USER_MENU_PAGES } from '@/features/shell/navigation';
 import { LastPageTracker } from '@/features/support/components/last-page-tracker';
 import { can, requireDepartmentAccess } from '@/server/auth/can';
+import { getSeenGuides } from '@/server/queries/guide';
 
 type DepartmentLayoutProps = {
   slug: DepartmentSlug;
@@ -55,7 +56,10 @@ export async function DepartmentLayout({ slug, children }: DepartmentLayoutProps
         ? adminHrefs[0]
         : adminLanding;
 
-  const counts = await getNavCounts([...mainItems.map((item) => item.href), ...adminHrefs]);
+  const [counts, seenGuides] = await Promise.all([
+    getNavCounts([...mainItems.map((item) => item.href), ...adminHrefs]),
+    getSeenGuides(),
+  ]);
   const countOf = (href: string) => counts.get(href) ?? 0;
   const adminCount = adminHrefs.reduce((sum, href) => sum + countOf(href), 0);
   const pageHrefs = [
@@ -75,6 +79,8 @@ export async function DepartmentLayout({ slug, children }: DepartmentLayoutProps
       employeeCode={user.employeeCode}
       isTeamViewer={can(user, 'sales.dashboard.read')}
       hasAdminAccess={adminGroups.length > 0}
+      seenOnServer={seenGuides}
+      canAutoLaunch={user.impersonator === null}
     >
       <AppShell.Root navHrefs={mainItems.map((item) => item.href)}>
         <AppShell.Header>

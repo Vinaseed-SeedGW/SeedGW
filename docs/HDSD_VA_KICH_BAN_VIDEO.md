@@ -2,8 +2,8 @@
 
 Tài liệu kèm theo hai phương án HDSD đã tích hợp trực tiếp vào phần mềm **SeedGW** (Phòng ĐMST&CĐS, Vinaseed):
 
-- **Phương án 2 (Hướng dẫn tương tác trực tiếp):** Tự động bật khi tài khoản lần đầu truy cập từng trang trên Website (`Check-in`, `Tổng hợp`, `Bản đồ`, `Hỗ trợ`, `Hồ sơ`, `Quản trị`) và lần đầu mở App điện thoại (`Hôm nay`, `Lịch sử`, `Tôi`). Mở lại bất cứ lúc nào qua nút **Hướng dẫn** ở góc phải thanh xanh (Web) hoặc thanh tiêu đề / tab **Tôi** (App).
-- **Phương án 1 (Video HDSD toàn bộ thao tác):** Tệp video dựng bằng `node scripts/tao-video-hdsd.mjs`, lưu tại `apps/web/public/hdsd/` và phát trực tiếp kèm mục lục tua nhanh tại trang `/kinh-doanh/huong-dan`.
+- **Phương án 2 (Hướng dẫn tương tác trực tiếp):** Tự hiện đúng **một lần** cho mỗi tài khoản khi lần đầu vào từng trang trên Website (`Check-in`, `Tổng hợp`, `Bản đồ`, `Hỗ trợ`, `Hồ sơ`, `Quản trị`) và lần đầu mở App điện thoại (`Hôm nay`, `Lịch sử`, `Tôi`). Hệ thống ghi nhận trên máy chủ ngay lúc hiện (bảng `guide_views`), nên tải lại trang, đóng giữa chừng, đổi máy, đổi trình duyệt hay cài lại app đều không hiện lại. Sau đó chỉ xem được khi người dùng tự bấm nút **Hướng dẫn** ở góc phải thanh xanh (Web), trang Hướng dẫn sử dụng, hoặc nút Hướng dẫn ở thanh tiêu đề / tab **Tôi** (App).
+- **Phương án 1 (Video HDSD toàn bộ thao tác):** Tệp video dựng bằng `node scripts/tao-video-hdsd.mjs`, lưu tại `apps/web/public/hdsd/` (chỉ tải được sau khi đăng nhập) và phát trực tiếp kèm mục lục tua nhanh tại trang `/kinh-doanh/huong-dan`.
 
 ## Mục lục và lời đọc thuyết minh Video HDSD (92 giây, 8 phần)
 
