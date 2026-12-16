@@ -631,3 +631,33 @@ export async function updateDirectReports(
     })),
   ];
 }
+
+/**
+ * Bỏ liên kết VNS-SSO (16/12/2026), ví dụ khi liên kết nhầm người. Lần đăng nhập SSO sau sẽ khớp lại theo mã nhân
+ * viên hoặc email. Thu hồi phiên web đang mở để người đang dùng liên kết cũ phải đăng nhập lại.
+ */
+export async function unlinkUserSso(
+  actor: CurrentUser,
+  id: string,
+): Promise<{ employeeCode: string; ssoUsername: string | null } | null> {
+  const scoped = await getScopedDb();
+  const target = await scoped.user.findUnique({
+    where: { id },
+    select: { employeeCode: true, ssoUsername: true, ssoLinkedAt: true, roles: USER_ROLES_SELECT },
+  });
+  if (!target) return null;
+  assertWithinActor(actor, target.roles);
+  if (!target.ssoLinkedAt) {
+    throw new DomainError('CONFLICT', 'Tài khoản này chưa liên kết VNS-SSO');
+  }
+  await db.user.update({
+    where: { id },
+    data: {
+      ssoSubject: null,
+      ssoUsername: null,
+      ssoLinkedAt: null,
+      sessionVersion: { increment: 1 },
+    },
+  });
+  return { employeeCode: target.employeeCode, ssoUsername: target.ssoUsername };
+}

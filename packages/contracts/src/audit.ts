@@ -27,6 +27,8 @@ export const AUDIT_ACTION_LABEL = {
   'user.unlock': 'Mở khoá tài khoản',
   'user.reset-password': 'Đặt lại mật khẩu',
   'user.change-password': 'Đổi mật khẩu',
+  'user.sso-link': 'Liên kết đăng nhập VNS-SSO',
+  'user.sso-unlink': 'Bỏ liên kết đăng nhập VNS-SSO',
   'user.impersonate-start': 'Bắt đầu đăng nhập thay',
   'user.impersonate-stop': 'Kết thúc đăng nhập thay',
   'user.device-approve': 'Duyệt thiết bị',

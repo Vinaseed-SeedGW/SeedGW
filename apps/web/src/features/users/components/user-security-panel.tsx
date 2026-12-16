@@ -6,9 +6,13 @@ import type { UserDetail } from '@seedgw/contracts/users';
 import { ConfirmDialog } from '@seedgw/ui/confirm-dialog';
 import { UserPasswordDialog } from '@/features/users/components/user-password-dialog';
 import { UserStatusBadge } from '@/features/users/components/user-status-badge';
-import { setUsersActiveAction, startImpersonationAction } from '@/server/actions/users';
+import {
+  setUsersActiveAction,
+  startImpersonationAction,
+  unlinkUserSsoAction,
+} from '@/server/actions/users';
 
-type PanelDialog = 'LOCK' | 'UNLOCK' | 'RESET' | 'IMPERSONATE';
+type PanelDialog = 'LOCK' | 'UNLOCK' | 'RESET' | 'IMPERSONATE' | 'UNLINK_SSO';
 
 const ACTION_CLASS =
   'h-9.5 rounded-md border border-brand bg-surface px-4 font-bold text-brand hover:bg-brand-soft';
@@ -30,6 +34,12 @@ export function UserSecurityPanel({ user }: { user: UserDetail }) {
         </dd>
         <dt className="text-text-muted">Mật khẩu</dt>
         <dd>{user.mustChangePassword ? 'Chờ người dùng đổi mật khẩu' : 'Đang dùng'}</dd>
+        <dt className="text-text-muted">VNS-SSO</dt>
+        <dd>
+          {user.sso
+            ? `Đã liên kết${user.sso.username ? ` với ${user.sso.username}` : ''} từ ${formatDateTime(user.sso.linkedAt)}`
+            : 'Chưa liên kết. Tự liên kết ở lần đầu đăng nhập VNS-SSO nếu tên đăng nhập trùng mã nhân viên hoặc email đã xác minh trùng email ở đây.'}
+        </dd>
         {user.loginLockedUntil ? (
           <>
             <dt className="text-text-muted">Đăng nhập</dt>
@@ -44,6 +54,11 @@ export function UserSecurityPanel({ user }: { user: UserDetail }) {
         {user.allowed.resetPassword ? (
           <button type="button" className={ACTION_CLASS} onClick={() => setDialog('RESET')}>
             Đặt lại mật khẩu
+          </button>
+        ) : null}
+        {user.allowed.resetPassword && user.sso ? (
+          <button type="button" className={ACTION_CLASS} onClick={() => setDialog('UNLINK_SSO')}>
+            Bỏ liên kết VNS-SSO
           </button>
         ) : null}
         {user.allowed.impersonate ? (
@@ -88,6 +103,22 @@ export function UserSecurityPanel({ user }: { user: UserDetail }) {
           onConfirm={() => setUsersActiveAction({ ids: [user.id], isActive: true })}
         >
           <p>{user.fullName} có thể đăng nhập lại. Thiết bị di động đã thu hồi cần đăng ký lại.</p>
+        </ConfirmDialog>
+      ) : null}
+
+      {dialog === 'UNLINK_SSO' ? (
+        <ConfirmDialog
+          title="Bỏ liên kết VNS-SSO"
+          confirmLabel="Bỏ liên kết"
+          tone="danger"
+          successMessage="Đã bỏ liên kết VNS-SSO"
+          onClose={closeDialog}
+          onConfirm={() => unlinkUserSsoAction({ id: user.id })}
+        >
+          <p>
+            {user.fullName} bị đăng xuất trên web. Lần đăng nhập VNS-SSO tiếp theo sẽ liên kết lại
+            theo mã nhân viên hoặc email. Dùng khi liên kết nhầm người.
+          </p>
         </ConfirmDialog>
       ) : null}
 

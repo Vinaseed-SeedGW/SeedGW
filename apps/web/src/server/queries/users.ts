@@ -35,6 +35,7 @@ export const USER_SUMMARY_SELECT = {
   fullName: true,
   jobTitle: true,
   isActive: true,
+  ssoLinkedAt: true,
   createdAt: true,
   orgUnit: { select: { name: true } },
   managerLinks: MANAGER_LINKS_SELECT,
@@ -53,6 +54,7 @@ export function toUserSummary(row: UserSummaryRow): UserSummary {
     managerLabel: managersLabel(row.managerLinks.map((link) => link.manager)),
     roleNames: row.roles.map((userRole) => userRole.role.name),
     status: row.isActive ? 'ACTIVE' : 'LOCKED',
+    ssoLinked: row.ssoLinkedAt !== null,
     createdAt: row.createdAt.toISOString(),
   };
 }
@@ -108,6 +110,8 @@ export async function getUserDetail(id: string): Promise<UserDetail | null> {
       isActive: true,
       mustChangePassword: true,
       loginLockedUntil: true,
+      ssoUsername: true,
+      ssoLinkedAt: true,
       roles: USER_ROLES_SELECT,
       mobileDevices: {
         orderBy: { createdAt: 'desc' },
@@ -141,6 +145,9 @@ export async function getUserDetail(id: string): Promise<UserDetail | null> {
     status: row.isActive ? 'ACTIVE' : 'LOCKED',
     mustChangePassword: row.mustChangePassword,
     loginLockedUntil: isLoginLocked ? (row.loginLockedUntil?.toISOString() ?? null) : null,
+    sso: row.ssoLinkedAt
+      ? { username: row.ssoUsername, linkedAt: row.ssoLinkedAt.toISOString() }
+      : null,
     devices: row.mobileDevices.map((device) => ({
       ...device,
       lastSeenAt: device.lastSeenAt?.toISOString() ?? null,

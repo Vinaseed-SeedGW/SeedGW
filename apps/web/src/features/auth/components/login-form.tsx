@@ -1,13 +1,21 @@
 'use client';
 
 import { ArrowRight, Eye, EyeOff, LoaderCircle, Lock, UserRound } from 'lucide-react';
-import { useActionState, useState } from 'react';
+import { useActionState, useState, type ReactNode } from 'react';
 import { loginAction } from '@/server/actions/auth';
 
 const LABEL_CLASS = 'mb-1.5 block text-sm font-bold text-text';
 const INPUT_CLASS = 'tech-input h-11 w-full rounded-xl pl-10 pr-3 text-sm';
 
-export function LoginForm({ callbackUrl }: { callbackUrl?: string }) {
+type LoginFormProps = {
+  callbackUrl?: string;
+  /** Thông báo đặt trên cùng, ví dụ lỗi đăng nhập VNS-SSO. */
+  notice?: ReactNode;
+  /** Cách đăng nhập khác đặt dưới nút Đăng nhập, nằm trong cùng form để dùng chung Ghi nhớ đăng nhập. */
+  alternative?: ReactNode;
+};
+
+export function LoginForm({ callbackUrl, notice, alternative }: LoginFormProps) {
   const [result, submit, pending] = useActionState(loginAction, null);
   // Giu ma nhan vien sau khi dang nhap sai, React tu xoa cac o khong kiem soat.
   const [employeeCode, setEmployeeCode] = useState('');
@@ -16,6 +24,7 @@ export function LoginForm({ callbackUrl }: { callbackUrl?: string }) {
   return (
     <form action={submit} className="mt-5">
       {callbackUrl ? <input type="hidden" name="callbackUrl" value={callbackUrl} /> : null}
+      {notice}
       <div>
         <label htmlFor="employeeCode" className={LABEL_CLASS}>
           Mã nhân viên
@@ -107,6 +116,7 @@ export function LoginForm({ callbackUrl }: { callbackUrl?: string }) {
           </>
         )}
       </button>
+      {alternative}
     </form>
   );
 }

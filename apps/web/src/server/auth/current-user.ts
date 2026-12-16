@@ -77,7 +77,9 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     roleCodes: roles.map((role) => role.code),
     permissions,
     dataScope: widestDataScope(roles.map((role) => role.dataScope)),
-    mustChangePassword: !impersonation && record.mustChangePassword,
+    // Vào bằng VNS-SSO thì mật khẩu do VNS-SSO quản lý, không bắt đổi mật khẩu SeedGW.
+    mustChangePassword:
+      !impersonation && session.user.authMethod !== 'sso' && record.mustChangePassword,
     // Chỉ hỏi người có quyền check-in, vì vị trí chỉ thu khi check-in trên app.
     needsLocationConsent:
       !impersonation && permissions.has('sales.check-in.create') && record.consents.length === 0,

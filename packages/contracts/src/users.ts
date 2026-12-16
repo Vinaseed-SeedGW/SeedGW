@@ -15,6 +15,8 @@ export const userSummary = z.object({
   managerLabel: z.string().nullable(),
   roleNames: z.array(z.string()),
   status: userStatus,
+  /** Đã liên kết đăng nhập VNS-SSO (16/12/2026). */
+  ssoLinked: z.boolean(),
   createdAt: z.iso.datetime(),
 });
 export type UserSummary = z.infer<typeof userSummary>;
@@ -214,6 +216,8 @@ export type UserDetail = {
   status: UserStatus;
   mustChangePassword: boolean;
   loginLockedUntil: string | null;
+  /** Liên kết VNS-SSO: tên đăng nhập SSO và lúc liên kết; null khi chưa liên kết. */
+  sso: { username: string | null; linkedAt: string } | null;
   devices: UserDevice[];
   allowed: UserAllowedActions;
 };

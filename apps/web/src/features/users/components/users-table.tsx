@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { formatDate } from '@seedgw/contracts/format';
 import type { ListUsersResult, UserStatus, UserSummary } from '@seedgw/contracts/users';
 import { DataTable, selectionColumn, type ColumnDef } from '@seedgw/ui/data-table';
+import { StatusBadge } from '@seedgw/ui/status-badge';
 import { USER_STATUS_LABEL, UserStatusBadge } from '@/features/users/components/user-status-badge';
 
 const STATUS_OPTIONS = (Object.keys(USER_STATUS_LABEL) as UserStatus[]).map((value) => ({
@@ -59,6 +60,17 @@ export const DETAIL_COLUMNS: ColumnDef<UserSummary>[] = [
     header: 'Trạng thái',
     meta: { label: 'Trạng thái' },
     cell: ({ row }) => <UserStatusBadge status={row.original.status} />,
+  },
+  {
+    accessorKey: 'ssoLinked',
+    header: 'VNS-SSO',
+    meta: { label: 'VNS-SSO', className: SECONDARY_COLUMN },
+    cell: ({ row }) =>
+      row.original.ssoLinked ? (
+        <StatusBadge tone="brand">Đã liên kết</StatusBadge>
+      ) : (
+        <StatusBadge tone="neutral">Chưa liên kết</StatusBadge>
+      ),
   },
   {
     accessorKey: 'createdAt',

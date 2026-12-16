@@ -67,6 +67,10 @@ model User {
   searchText               String?                  @default(dbgenerated()) @map("search_text")
   phone                    String?
   email                    String?
+  // Liên kết VNS-SSO (16/12/2026): mã sub của Keycloak, ghi lần đầu đăng nhập SSO khớp tài khoản.
+  ssoSubject               String?                  @unique @map("sso_subject")
+  ssoUsername              String?                  @map("sso_username")
+  ssoLinkedAt              DateTime?                @map("sso_linked_at")
   jobTitle                 String?                  @map("job_title")
   hiredAt                  DateTime?                @map("hired_at") @db.Date
   orgUnitId                String?                  @map("org_unit_id") @db.Uuid

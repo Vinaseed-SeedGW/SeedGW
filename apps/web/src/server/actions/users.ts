@@ -22,6 +22,7 @@ import {
   type UserSummary,
 } from '@seedgw/contracts/users';
 import { DEFAULT_LANDING_PATH } from '@seedgw/contracts/landing';
+import { unlinkSsoInput } from '@seedgw/contracts/sso';
 import { toActionError, validationError } from '@/server/auth/action-error';
 import { assertCan } from '@/server/auth/can';
 import { requireUser } from '@/server/auth/current-user';
@@ -36,6 +37,7 @@ import {
   setUserPassword,
   setMobileDeviceStatus,
   setUsersActive,
+  unlinkUserSso,
   updateDirectReports,
   updateUser,
 } from '@/server/services/users';
@@ -57,6 +59,11 @@ const USER_EXPORT_COLUMNS: ReadonlyArray<ExcelColumn<UserSummary>> = [
     header: 'Trạng thái',
     width: 14,
     value: (row) => (row.status === 'ACTIVE' ? 'Hoạt động' : 'Đã khoá'),
+  },
+  {
+    header: 'VNS-SSO',
+    width: 16,
+    value: (row) => (row.ssoLinked ? 'Đã liên kết' : 'Chưa liên kết'),
   },
   { header: 'Ngày tạo', width: 14, value: (row) => formatDate(row.createdAt) },
 ];
@@ -370,6 +377,37 @@ export async function exportUsersAction(
       rows.map(toUserSummary),
     );
     return { ok: true, data: { fileName: 'tai-khoan.xlsx', base64 } };
+  } catch (error) {
+    return toActionError(error);
+  }
+}
+
+/** Bỏ liên kết đăng nhập VNS-SSO của một tài khoản (16/12/2026). */
+export async function unlinkUserSsoAction(raw: unknown): Promise<ActionResult<{ id: string }>> {
+  try {
+    const user = await requireUser();
+    assertCan(user, 'admin.user.manage');
+
+    const parsed = unlinkSsoInput.safeParse(raw);
+    if (!parsed.success) return validationError(parsed.error);
+    const { id } = parsed.data;
+
+    const [outcome, ip] = await Promise.all([unlinkUserSso(user, id), getClientIp()]);
+    if (!outcome) return NOT_FOUND_RESULT;
+
+    after(() =>
+      writeAudit({
+        actor: user,
+        action: 'user.sso-unlink',
+        entityType: 'User',
+        entityId: id,
+        entityLabel: outcome.employeeCode,
+        changes: auditChanges({ ssoUsername: outcome.ssoUsername }, { ssoUsername: null }),
+        ip,
+      }),
+    );
+    revalidateAccounts();
+    return { ok: true, data: { id } };
   } catch (error) {
     return toActionError(error);
   }

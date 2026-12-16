@@ -16,11 +16,13 @@ import {
 import type { ActionResult } from '@seedgw/contracts/common';
 import { safeLandingPath } from '@seedgw/contracts/landing';
 import { DEFAULT_LANDING_PATH } from '@seedgw/contracts/landing';
+import { SSO_PROVIDER_ID } from '@seedgw/contracts/sso';
 import { toActionError, validationError } from '@/server/auth/action-error';
 import { LOGIN_LOCKED_CODE, signIn, signOut } from '@/server/auth/auth';
 import { getCurrentUser } from '@/server/auth/current-user';
 import { getClientIp, writeAudit } from '@/server/services/audit';
 import { stopImpersonation } from '@/server/services/impersonation';
+import { isSsoEnabled } from '@/server/services/sso';
 import { changeOwnPassword } from '@/server/services/users';
 
 const REMEMBER_MAX_AGE_SECONDS = REMEMBER_LOGIN_DAYS * 86_400;
@@ -99,6 +101,31 @@ export async function loginAction(
     // Next.js dung loi noi bo de chuyen huong sau khi dang nhap thanh cong.
     throw error;
   }
+}
+
+/**
+ * Nút Đăng nhập bằng tài khoản Vinaseed: lưu lựa chọn Ghi nhớ đăng nhập rồi chuyển sang VNS-SSO.
+ * Đăng nhập xong VNS-SSO quay về /api/auth/callback/vns-sso, Auth.js khớp tài khoản (server/services/sso.ts).
+ */
+export async function ssoLoginAction(formData: FormData): Promise<void> {
+  if (!isSsoEnabled()) redirect('/login?sso=loi');
+  const landing = formData.get('callbackUrl');
+  const host = (await headers()).get('host') ?? undefined;
+  const store = await cookies();
+  if (formData.get('remember') === 'on') {
+    store.set(REMEMBER_LOGIN_COOKIE, '1', {
+      maxAge: REMEMBER_MAX_AGE_SECONDS,
+      httpOnly: true,
+      sameSite: 'lax',
+      path: '/',
+      secure: process.env.AUTH_URL?.startsWith('https://') ?? false,
+    });
+  } else {
+    store.delete(REMEMBER_LOGIN_COOKIE);
+  }
+  await signIn(SSO_PROVIDER_ID, {
+    redirectTo: safeLandingPath(typeof landing === 'string' ? landing : null, host),
+  });
 }
 
 export async function changePasswordAction(raw: unknown): Promise<ActionResult<never>> {
