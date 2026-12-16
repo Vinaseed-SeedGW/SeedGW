@@ -53,9 +53,10 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
   ...authConfig,
   callbacks: {
     ...authConfig.callbacks,
-    signIn({ user, account }) {
+    signIn({ account }) {
       if (account?.provider !== SSO_PROVIDER_ID) return true;
-      const id = user.id ?? '';
+      // id do profile() trả về nằm ở providerAccountId; user.id là UUID ngẫu nhiên của Auth.js.
+      const id = account.providerAccountId;
       return id.startsWith(SSO_REJECT_PREFIX)
         ? `/login?sso=${id.slice(SSO_REJECT_PREFIX.length)}`
         : true;

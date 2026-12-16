@@ -28,8 +28,11 @@ export const authConfig = {
     jwt({ token, user, account }) {
       const now = Math.floor(Date.now() / 1000);
       if (user?.id) {
-        token.authMethod = account?.provider === SSO_PROVIDER_ID ? 'sso' : 'password';
-        token.userId = user.id;
+        const viaSso = account?.provider === SSO_PROVIDER_ID;
+        token.authMethod = viaSso ? 'sso' : 'password';
+        // Với VNS-SSO, Auth.js thay user.id bằng UUID ngẫu nhiên; id tài khoản SeedGW do profile() trả về nằm ở
+        // account.providerAccountId (auth.ts).
+        token.userId = viaSso && account ? account.providerAccountId : user.id;
         token.employeeCode = user.employeeCode;
         token.fullName = user.fullName;
         token.sessionVersion = user.sessionVersion;
