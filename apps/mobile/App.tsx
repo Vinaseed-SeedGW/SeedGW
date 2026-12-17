@@ -3,16 +3,8 @@ import type { PushTarget } from '@seedgw/contracts/push';
 import { useFonts } from 'expo-font';
 import brandBold from './assets/fonts/UTMNeoSansIntel-Bold.ttf';
 import brandRegular from './assets/fonts/UTMNeoSansIntel-Regular.ttf';
-import {
-  ActivityIndicator,
-  Alert,
-  Linking,
-  Platform,
-  SafeAreaView,
-  StatusBar,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Alert, Linking, StatusBar, StyleSheet, View } from 'react-native';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FEATURES } from '@seedgw/contracts/features';
 import { logout } from './src/api/client';
 import { loadConsentState, recordConsent, type ConsentState } from './src/api/consent';
@@ -57,6 +49,15 @@ const BRAND_FONTS = {
 };
 
 export function App() {
+  return (
+    <SafeAreaProvider>
+      <AppShell />
+    </SafeAreaProvider>
+  );
+}
+
+function AppShell() {
+  const insets = useSafeAreaInsets();
   const { ready: sessionReady, session } = useSession();
   // Nạp font lỗi thì vẫn chạy bằng font hệ thống, không chặn check-in.
   const [fontsLoaded, fontError] = useFonts(BRAND_FONTS);
@@ -64,9 +65,23 @@ export function App() {
   const needsLogin = serverEnabled() && !session;
 
   return (
-    <SafeAreaView style={[styles.root, !needsLogin && ready && styles.rootBrand]}>
+    // Khoảng trống tai thỏ và thanh trạng thái lấy màu xanh của đầu trang; khoảng trống vạch vuốt (iPhone) và nút
+    // điều hướng (Android, app vẽ tràn màn hình) lấy màu nền của thanh tab, để thanh tab không bị đè hay hở dải xanh.
+    <View
+      style={[
+        styles.root,
+        !needsLogin && ready && styles.rootBrand,
+        { paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right },
+      ]}
+    >
       <StatusBar barStyle={ready ? 'light-content' : 'dark-content'} />
-      <View style={[styles.body, !needsLogin && ready && styles.bodyCanvas]}>
+      <View
+        style={[
+          styles.body,
+          !needsLogin && ready && styles.bodyCanvas,
+          { paddingBottom: insets.bottom },
+        ]}
+      >
         {!ready ? (
           <ActivityIndicator style={styles.loading} color={COLORS.brand} />
         ) : needsLogin ? (
@@ -75,7 +90,7 @@ export function App() {
           <Main signedIn={session !== null} />
         )}
       </View>
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -356,7 +371,7 @@ function Main({ signedIn }: { signedIn: boolean }) {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: COLORS.brandDark },
   rootBrand: { backgroundColor: COLORS.brand },
-  body: { flex: 1, paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight ?? 0) : 0 },
+  body: { flex: 1 },
   bodyCanvas: { backgroundColor: COLORS.canvas },
   loading: { marginTop: 80 },
   fill: { flex: 1, backgroundColor: COLORS.canvas },

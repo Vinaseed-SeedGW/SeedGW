@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MOBILE_GUIDE_STEPS, type MobileGuideTab } from '@seedgw/contracts/guide';
 import { COLORS, FONT, FONT_SCALE, RADIUS, SHADOW, SPACE } from '../theme';
 import { Button } from './button';
@@ -17,6 +18,7 @@ type Props = {
  * mở lại bất cứ lúc nào từ thanh tiêu đề hoặc tab Tôi. Tự chuyển tab nền theo từng bước.
  */
 export function GuideOverlay({ visible, onSwitchTab, onClose }: Props) {
+  const insets = useSafeAreaInsets();
   const [index, setIndex] = useState(0);
   const step = MOBILE_GUIDE_STEPS[index] ?? MOBILE_GUIDE_STEPS[0];
   const isLast = index >= MOBILE_GUIDE_STEPS.length - 1;
@@ -34,7 +36,7 @@ export function GuideOverlay({ visible, onSwitchTab, onClose }: Props) {
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.backdrop}>
+      <View style={[styles.backdrop, { paddingBottom: SPACE.lg + insets.bottom }]}>
         <Pressable
           style={styles.dismissArea}
           onPress={onClose}
