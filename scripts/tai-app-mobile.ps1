@@ -83,8 +83,11 @@ function Show-QrForLatestBuilds {
             continue
         }
         $buildId = $build.id
-        $projectSlug = $build.project.slug
-        $owner = $build.project.ownerAccount.name
+        # eas-cli moi tra thong tin du an o truong `app`, ban cu o `project`; thieu ca hai thi QR iPhone tro thang
+        # file .ipa ma Safari khong cai duoc (17/12/2026).
+        $projectInfo = if ($build.app) { $build.app } else { $build.project }
+        $projectSlug = $projectInfo.slug
+        $owner = $projectInfo.ownerAccount.name
         $apkUrl = $build.artifacts.buildUrl
         # iOS internal distribution cai qua trang install cua Expo (tu dong goi itms-services tren Safari).
         # Android APK co the tai thang file .apk hoac qua trang cai dat Expo.
